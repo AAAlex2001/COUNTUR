@@ -1,6 +1,6 @@
-import type { FeedbackStatus, StatusFilter } from "../model/types";
+import type { StatusFilter } from "@/entities/feedback";
 
-export const FEEDBACK_STATUS_LABELS: Record<FeedbackStatus, string> = {
+export const FEEDBACK_STATUS_LABELS = {
   new: "Ждёт ответа",
   answered: "Отвечено",
 };

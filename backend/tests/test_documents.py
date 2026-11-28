@@ -4,7 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.documents.content import sanitize_content
-from app.documents.schemas import DocumentUpdateSchema
+from app.documents.admin_schemas import DocumentUpdateSchema
 
 
 def test_document_title_cannot_be_whitespace() -> None:

@@ -1,28 +1,27 @@
 "use client";
 
-import { useReducer } from "react";
-import { updateProfile, useUser, type UserChanges } from "@/entities/user";
+import { useState } from "react";
+import { useUser, type UserChanges } from "@/entities/user";
 import { errorMessage } from "@/shared/lib/errors";
 import { useToast } from "@/shared/ui/toaster";
-import { notificationsReducer } from "./reducers";
 
 /** Переключатели уведомлений: каждое изменение сразу сохраняется в аккаунт. */
 export const useNotifications = () => {
-  const { setUser } = useUser();
+  const { saveProfile } = useUser();
   const toast = useToast();
-  const [state, dispatch] = useReducer(notificationsReducer, { pending: false });
+  const [pending, setPending] = useState(false);
 
   const toggle = async (changes: UserChanges) => {
-    dispatch({ type: "save/start" });
+    setPending(true);
 
     try {
-      setUser(await updateProfile(changes));
+      await saveProfile(changes);
     } catch (failure) {
-      toast(errorMessage(failure, "Не удалось сохранить настройку"), "error");
+      toast({ text: errorMessage(failure, "Не удалось сохранить настройку"), tone: "error" });
     } finally {
-      dispatch({ type: "save/finish" });
+      setPending(false);
     }
   };
 
-  return { state, toggle };
+  return { pending, toggle };
 };

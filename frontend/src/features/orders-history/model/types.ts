@@ -10,10 +10,11 @@ export type OrdersFilterOption = {
 
 export type OrdersState = {
   orders: Order[];
-  loaded: boolean;
+  status: "loading" | "ready" | "error";
   filter: OrdersFilter;
 };
 
 export type OrdersAction =
   | { type: "load/finish"; orders: Order[] }
+  | { type: "load/error" }
   | { type: "filter/change"; filter: OrdersFilter };

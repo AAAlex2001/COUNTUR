@@ -1,3 +1,5 @@
+from typing import Annotated
+
 from fastapi import APIRouter, Depends
 
 from app.contacts.dependencies import get_store_contacts_usecase
@@ -9,7 +11,7 @@ router = APIRouter(prefix="/contacts", tags=["contacts"])
 
 @router.get("")
 async def get_contacts(
-    usecase: GetStoreContactsUseCase = Depends(get_store_contacts_usecase),
+    usecase: Annotated[GetStoreContactsUseCase, Depends(get_store_contacts_usecase)],
 ) -> ContactsSettingsSchema:
     """Показать контакты магазина."""
 

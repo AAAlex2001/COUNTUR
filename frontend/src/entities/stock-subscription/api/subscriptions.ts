@@ -11,18 +11,18 @@ export async function fetchSubscriptions(signal: AbortSignal): Promise<number[]>
 }
 
 /** Сохранить подписку на товар. */
-async function updateSubscription(productId: number, method: "PUT" | "DELETE"): Promise<void> {
-  const response = await fetch(`${SUBSCRIPTIONS_URL}/${productId}`, { method, credentials: "include" });
+async function updateSubscription(productId: number, method: "PUT" | "DELETE", signal?: AbortSignal): Promise<void> {
+  const response = await fetch(`${SUBSCRIPTIONS_URL}/${productId}`, { method, credentials: "include", signal });
 
   if (!response.ok) throw new Error(await readErrorMessage(response));
 }
 
 /** Подписаться на поступление. */
-export function subscribeToStock(productId: number) {
-  return updateSubscription(productId, "PUT");
+export function subscribeToStock(productId: number, signal?: AbortSignal) {
+  return updateSubscription(productId, "PUT", signal);
 }
 
 /** Отменить подписку на поступление. */
-export function unsubscribeFromStock(productId: number) {
-  return updateSubscription(productId, "DELETE");
+export function unsubscribeFromStock(productId: number, signal?: AbortSignal) {
+  return updateSubscription(productId, "DELETE", signal);
 }

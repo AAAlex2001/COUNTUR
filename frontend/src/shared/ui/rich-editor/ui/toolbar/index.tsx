@@ -2,6 +2,7 @@
 
 import type { Editor } from "@tiptap/react";
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { LinkIcon, RedoIcon, UndoIcon } from "@/shared/ui/icons";
 import { TOOLBAR_GROUPS } from "../../model/actions";
 import LinkModal from "../link-modal";
@@ -76,13 +77,16 @@ const Toolbar = ({ editor }: ToolbarProps) => {
         </ToolButton>
       </div>
 
-      <LinkModal
-        open={linkOpen}
-        href={href}
-        onChange={setHref}
-        onSave={saveLink}
-        onClose={() => setLinkOpen(false)}
-      />
+      {createPortal(
+        <LinkModal
+          open={linkOpen}
+          href={href}
+          onChange={setHref}
+          onSave={saveLink}
+          onClose={() => setLinkOpen(false)}
+        />,
+        document.body,
+      )}
     </div>
   );
 };

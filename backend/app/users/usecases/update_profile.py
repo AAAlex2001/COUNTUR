@@ -1,6 +1,6 @@
 from app.users.models import User
-from app.users.repository import UserRepository
-from app.users.schemas import UserUpdateSchema
+from app.users.repo import UserRepository
+from app.users.schemas import UserSchema, UserUpdateSchema
 from app.users.validators import normalize_email
 
 
@@ -12,7 +12,7 @@ class UpdateProfileUseCase:
 
         self.users = users
 
-    async def execute(self, user: User, payload: UserUpdateSchema) -> User:
+    async def execute(self, user: User, payload: UserUpdateSchema) -> UserSchema:
         """Обновить профиль покупателя."""
 
         if payload.name is not None:
@@ -30,4 +30,6 @@ class UpdateProfileUseCase:
         if payload.notify_promo is not None:
             user.notify_promo = payload.notify_promo
 
-        return await self.users.save(user)
+        user = await self.users.save(user)
+
+        return UserSchema.model_validate(user)

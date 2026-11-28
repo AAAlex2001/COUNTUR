@@ -1,10 +1,13 @@
+from typing import Annotated
+
 from fastapi import APIRouter, Depends
 
 from app.admin.dependencies import require_admin
-from app.contacts.dependencies import get_contacts_repository, get_update_contacts_usecase
-from app.contacts.repository import ContactsSettingsRepository
+from app.contacts.admin_dependencies import get_contacts_usecase, get_update_contacts_usecase
+from app.contacts.admin_schemas import UpdateContactsSchema
 from app.contacts.schemas import ContactsSettingsSchema
-from app.contacts.usecases.update_contacts import UpdateContactsUseCase
+from app.contacts.usecases.admin.get_contacts_settings import GetContactsSettingsUseCase
+from app.contacts.usecases.admin.update_contacts import UpdateContactsUseCase
 
 router = APIRouter(
     prefix="/admin/contacts",
@@ -15,20 +18,18 @@ router = APIRouter(
 
 @router.get("")
 async def get_contacts(
-    contacts: ContactsSettingsRepository = Depends(get_contacts_repository),
+    usecase: Annotated[GetContactsSettingsUseCase, Depends(get_contacts_usecase)],
 ) -> ContactsSettingsSchema:
     """Открыть настройки контактов."""
 
-    settings = await contacts.get()
-    return ContactsSettingsSchema.model_validate(settings)
+    return await usecase.execute()
 
 
 @router.put("")
 async def update_contacts(
-    payload: ContactsSettingsSchema,
-    usecase: UpdateContactsUseCase = Depends(get_update_contacts_usecase),
+    payload: UpdateContactsSchema,
+    usecase: Annotated[UpdateContactsUseCase, Depends(get_update_contacts_usecase)],
 ) -> ContactsSettingsSchema:
     """Сохранить настройки контактов."""
 
-    settings = await usecase.execute(payload)
-    return ContactsSettingsSchema.model_validate(settings)
+    return await usecase.execute(payload)

@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+/** Открыть оформление заказа. */
 export default function CheckoutRoute() {
   return (
     <main>

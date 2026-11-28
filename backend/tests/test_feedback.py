@@ -1,17 +1,19 @@
 """Тесты сценария ответа на обращение без БД и почты."""
 
 import asyncio
+from datetime import UTC, datetime
 from unittest.mock import create_autospec
 
 import pytest
 from pydantic import ValidationError
 
+from app.core.mail import EmailClient, MailDeliveryError
+from app.core.mail_content import MailContent
+from app.feedback.admin_schemas import FeedbackReplySchema
 from app.feedback.exceptions import FeedbackNotFoundError
 from app.feedback.models import FeedbackMessage, FeedbackStatus
-from app.feedback.schemas import FeedbackCreateSchema, FeedbackReplySchema
-from app.feedback.usecases.reply_feedback import ReplyFeedbackUseCase
-from app.mail import EmailClient, MailDeliveryError
-from app.mail_content import MailContent
+from app.feedback.schemas import FeedbackCreateSchema
+from app.feedback.usecases.admin.reply_feedback import ReplyFeedbackUseCase
 
 
 class FakeRepository:
@@ -38,6 +40,7 @@ def make_message() -> FeedbackMessage:
         subject="Где заказ?",
         message="Оформил неделю назад, статус не меняется.",
         status=FeedbackStatus.NEW,
+        created_at=datetime.now(UTC),
     )
 
 

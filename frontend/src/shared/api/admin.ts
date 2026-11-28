@@ -2,12 +2,12 @@ import { API_URL } from "./config";
 import { readErrorMessage } from "./errors";
 
 /** Запрос к админскому API. Cookie со входом браузер прикладывает сам. */
-export const adminRequest = async <T>(path: string, init?: RequestInit): Promise<T> => {
+export const adminRequest = async (path: string, init?: RequestInit): Promise<Response> => {
   const response = await fetch(`${API_URL}/v1/admin${path}`, { credentials: "include", ...init });
 
   if (!response.ok) throw new Error(await readErrorMessage(response));
 
-  return response.status === 204 ? (undefined as T) : response.json();
+  return response;
 };
 
 /** Параметры запроса с JSON в теле. */

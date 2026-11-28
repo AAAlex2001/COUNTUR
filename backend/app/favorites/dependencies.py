@@ -1,36 +1,27 @@
-"""Избранное: репозиторий и фабрики сценариев."""
-
-from fastapi import Depends
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.catalog.dependencies import get_product_repository
-from app.catalog.repositories.products import ProductRepository
-from app.database import get_session
-from app.favorites.repository import FavoriteRepository
+from app.catalog.products_repo import ProductRepository
+from app.core.database import DatabaseSession
+from app.favorites.repo import FavoriteRepository
 from app.favorites.usecases.add_favorite import AddFavoriteUseCase
+from app.favorites.usecases.get_favorites import GetFavoritesUseCase
 from app.favorites.usecases.remove_favorite import RemoveFavoriteUseCase
 
 
-def get_favorite_repository(
-    session: AsyncSession = Depends(get_session),
-) -> FavoriteRepository:
-    """Репозиторий избранного с сессией текущего запроса."""
-
-    return FavoriteRepository(session)
-
-
-def get_add_favorite_usecase(
-    favorites: FavoriteRepository = Depends(get_favorite_repository),
-    products: ProductRepository = Depends(get_product_repository),
-) -> AddFavoriteUseCase:
+def get_add_favorite_usecase(db: DatabaseSession) -> AddFavoriteUseCase:
     """Сценарий добавления в избранное."""
 
-    return AddFavoriteUseCase(favorites, products)
+    return AddFavoriteUseCase(
+        favorites=FavoriteRepository(db),
+        products=ProductRepository(db),
+    )
 
 
-def get_remove_favorite_usecase(
-    favorites: FavoriteRepository = Depends(get_favorite_repository),
-) -> RemoveFavoriteUseCase:
+def get_remove_favorite_usecase(db: DatabaseSession) -> RemoveFavoriteUseCase:
     """Сценарий удаления из избранного."""
 
-    return RemoveFavoriteUseCase(favorites)
+    return RemoveFavoriteUseCase(favorites=FavoriteRepository(db))
+
+
+def get_favorites_usecase(db: DatabaseSession) -> GetFavoritesUseCase:
+    """Показать избранное."""
+
+    return GetFavoritesUseCase(favorites=FavoriteRepository(db))

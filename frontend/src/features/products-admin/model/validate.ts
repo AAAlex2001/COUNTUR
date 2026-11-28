@@ -1,10 +1,5 @@
-import type {
-  AdminCategory,
-  AttributeErrors,
-  AttributePayload,
-  ProductErrors,
-  ProductFields,
-} from "./types";
+import type { AdminCategory, AttributePayload } from "@/entities/product";
+import type { AttributeErrors, ProductErrors, ProductFields } from "./types";
 
 const PRICE_PATTERN = /^\d+([.,]\d{1,2})?$/;
 const COUNT_PATTERN = /^\d+$/;
@@ -25,6 +20,7 @@ export const validateProduct = (
   if (!PRICE_PATTERN.test(fields.price.trim())) errors.price = "Укажите цену числом, например 12990";
   if (oldPrice && !PRICE_PATTERN.test(oldPrice)) errors.oldPrice = "Цена числом или пусто";
   if (stock && !COUNT_PATTERN.test(stock)) errors.stockQuantity = "Целое число или пусто";
+  if (!Number.isSafeInteger(Number(fields.sortOrder))) errors.sortOrder = "Укажите целое число";
 
   if (highlights.length > HIGHLIGHTS_LIMIT) {
     errors.highlights = `Не больше ${HIGHLIGHTS_LIMIT} строк, сейчас ${highlights.length}`;

@@ -1,4 +1,4 @@
-import { load } from "@/shared/api/server";
+import { getServerResponse } from "@/shared/api/server";
 import type { HeroContent } from "../model/types";
 
 const DEFAULT_HERO_CONTENT: HeroContent = {
@@ -19,4 +19,12 @@ const DEFAULT_HERO_CONTENT: HeroContent = {
 };
 
 /** Загружает первый экран с резервным текстом на случай ошибки API. */
-export const getHeroContent = () => load("/v1/landing/hero/content", DEFAULT_HERO_CONTENT);
+export const getHeroContent = async (): Promise<HeroContent> => {
+  try {
+    const response = await getServerResponse("/v1/landing/hero/content");
+
+    return await response.json();
+  } catch {
+    return DEFAULT_HERO_CONTENT;
+  }
+};

@@ -5,12 +5,11 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
+from app.core.config import BotSettings
+from app.core.database import create_bot_engine
+from app.support.models import TelegramReply
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
-
-from app.config import BotSettings
-from app.database import create_bot_engine
-from app.models import TelegramReply
 
 
 def import_replies(path: Path, session: Session) -> int:
@@ -43,7 +42,9 @@ def main() -> None:
     """Импортировать адресатов поддержки."""
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("source", type=Path, help="Путь к прежнему файлу support_requests.sqlite3")
+    parser.add_argument(
+        "source", type=Path, help="Путь к прежнему файлу support_requests.sqlite3"
+    )
     source = parser.parse_args().source
     engine = create_bot_engine(BotSettings().database_url)
     try:

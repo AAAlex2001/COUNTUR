@@ -1,9 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
-import { AVAILABILITY_LABELS } from "@/entities/product";
+import { AVAILABILITY_LABELS, type AdminProduct } from "@/entities/product";
 import { adminProductPath } from "@/shared/lib/admin-paths";
 import { formatRub } from "@/shared/lib/money";
-import type { AdminProduct } from "../../model/types";
 import StatusLabel from "../status-label";
 import styles from "./style.module.scss";
 

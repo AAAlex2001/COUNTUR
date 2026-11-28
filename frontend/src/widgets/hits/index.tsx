@@ -1,4 +1,9 @@
-import { CATALOG_PATH, ProductCard, type ProductActions, type ProductCardData } from "@/entities/product";
+import {
+  CATALOG_PATH,
+  ProductCard,
+  type ProductActions,
+  type ProductCardData,
+} from "@/entities/product";
 import SectionHeading from "@/shared/ui/section-heading";
 import Slider from "@/shared/ui/slider";
 import styles from "./style.module.scss";

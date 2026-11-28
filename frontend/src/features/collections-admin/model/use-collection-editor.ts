@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useReducer } from "react";
-import { fetchCollection } from "../api/collections";
+import { fetchCollection, type AdminCollection } from "@/entities/collection";
 import { editorReducer } from "./reducers";
-import type { AdminCollection } from "./types";
 
 /** Страница подборки в админке. Без collectionId — новая подборка. */
 export const useCollectionEditor = (collectionId?: number) => {

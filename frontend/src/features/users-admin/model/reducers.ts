@@ -1,12 +1,6 @@
-import type {
-  PagedAction,
-  PagedState,
-  UserAction,
-  UserState,
-  UsersListAction,
-  UsersListState,
-} from "./types";
+import type { UsersListAction, UsersListState } from "./types";
 
+/** Обновляет список покупателей. */
 export const usersListReducer = (state: UsersListState, action: UsersListAction): UsersListState => {
   switch (action.type) {
     case "search/change":
@@ -20,38 +14,6 @@ export const usersListReducer = (state: UsersListState, action: UsersListAction)
 
     case "load/error":
       return { ...state, loading: false, failed: true };
-
-    default:
-      return state;
-  }
-};
-
-export const userReducer = (state: UserState, action: UserAction): UserState => {
-  switch (action.type) {
-    case "load/success":
-      return { user: action.user, failed: false };
-
-    case "load/error":
-      return { ...state, failed: true };
-
-    default:
-      return state;
-  }
-};
-
-export const pagedReducer = <T>(state: PagedState<T>, action: PagedAction<T>): PagedState<T> => {
-  switch (action.type) {
-    case "load/start":
-      return { ...state, page: action.page, loading: true, failed: false };
-
-    case "load/success":
-      return { ...state, ...action.page, loading: false };
-
-    case "load/error":
-      return { ...state, loading: false, failed: true };
-
-    case "items/update":
-      return { ...state, items: action.update(state.items) };
 
     default:
       return state;

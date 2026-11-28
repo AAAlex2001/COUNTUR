@@ -1,16 +1,12 @@
 "use client";
 
-import { useState } from "react";
 import Input from "@/shared/ui/input";
-import RangeSlider, { type Range } from "@/shared/ui/range-slider";
-import { useCatalogParams } from "../../model/catalog-params";
+import RangeSlider from "@/shared/ui/range-slider";
+import { usePriceFilter } from "../../model/use-price-filter";
 import FilterGroup from "../filter-group";
 import styles from "./style.module.scss";
 
 const SLIDER_STEP = 10;
-
-/** Число из текста поля: всё, кроме цифр, отбрасывается. */
-const toNumber = (text: string): number => Number(text.replace(/\D/g, ""));
 
 type PriceFilterProps = {
   min: number;
@@ -19,20 +15,7 @@ type PriceFilterProps = {
 
 /** Фильтр по цене: поля «от» и «до» и ползунок между границами каталога. */
 const PriceFilter = ({ min, max }: PriceFilterProps) => {
-  const { searchParams, update } = useCatalogParams();
-
-  const [range, setRange] = useState<Range>([
-    Number(searchParams.get("price_min") ?? min),
-    Number(searchParams.get("price_max") ?? max),
-  ]);
-  const [low, high] = range;
-
-  /** Записать диапазон в адрес. Значение на границе каталога фильтром не считается. */
-  const apply = () =>
-    update({
-      price_min: low > min ? String(low) : null,
-      price_max: high < max ? String(high) : null,
-    });
+  const { low, high, range, changeLow, changeHigh, apply, slide } = usePriceFilter(min, max);
 
   return (
     <FilterGroup title="Цена, ₽">
@@ -43,8 +26,8 @@ const PriceFilter = ({ min, max }: PriceFilterProps) => {
           prefix="от"
           inputMode="numeric"
           ariaLabel="Цена от"
-          value={String(low)}
-          onChange={(text) => setRange([toNumber(text), high])}
+          value={low}
+          onChange={changeLow}
           onBlur={apply}
         />
         <Input
@@ -53,8 +36,8 @@ const PriceFilter = ({ min, max }: PriceFilterProps) => {
           prefix="до"
           inputMode="numeric"
           ariaLabel="Цена до"
-          value={String(high)}
-          onChange={(text) => setRange([low, toNumber(text)])}
+          value={high}
+          onChange={changeHigh}
           onBlur={apply}
         />
       </div>
@@ -64,7 +47,7 @@ const PriceFilter = ({ min, max }: PriceFilterProps) => {
         max={max}
         step={SLIDER_STEP}
         value={range}
-        onChange={setRange}
+        onChange={slide}
         onCommit={apply}
       />
     </FilterGroup>

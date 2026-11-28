@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getProduct, getProductReviews, productPath } from "@/entities/product";
+import {
+  getProduct,
+  getProductReviews,
+  productPath,
+  productStructuredData,
+} from "@/entities/product";
 import { absoluteUrl } from "@/shared/config/site";
 import JsonLd from "@/shared/ui/json-ld";
 import ProductDetails from "@/widgets/product-details";
@@ -41,42 +46,13 @@ export default async function ProductRoute({ params }: { params: Params }) {
 
   if (!product) notFound();
 
-  const reviews = await getProductReviews(slug);
-
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: product.name,
-    sku: product.sku ?? undefined,
-    description: product.short_description ?? undefined,
-    image: product.images.map((image) => absoluteUrl(image.url)),
-    brand: product.brand ? { "@type": "Brand", name: product.brand.name } : undefined,
-    category: product.category.name,
-    offers: {
-      "@type": "Offer",
-      url: absoluteUrl(productPath(product.slug)),
-      price: product.price,
-      priceCurrency: "RUB",
-      availability:
-        product.availability === "in_stock"
-          ? "https://schema.org/InStock"
-          : product.availability === "expected"
-            ? "https://schema.org/PreOrder"
-            : "https://schema.org/OutOfStock",
-    },
-    aggregateRating:
-      product.rating && product.reviews_count > 0
-        ? {
-            "@type": "AggregateRating",
-            ratingValue: product.rating,
-            reviewCount: product.reviews_count,
-          }
-        : undefined,
-  };
+  const reviews = product.reviews_count > 0
+    ? await getProductReviews(slug)
+    : { reviews: [], total: 0 };
 
   return (
     <main>
-      <JsonLd data={jsonLd} />
+      <JsonLd data={productStructuredData(product)} />
       <ProductDetails product={product} reviews={reviews} />
     </main>
   );

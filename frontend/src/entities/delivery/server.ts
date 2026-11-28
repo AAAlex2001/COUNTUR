@@ -1,7 +1,13 @@
-import { load } from "@/shared/api/server";
+import { getServerResponse } from "@/shared/api/server";
 
 /** Проверяет, настроен ли расчёт тарифов на сервере. */
 export async function isDeliveryAvailable(): Promise<boolean> {
-  const settings = await load("/v1/delivery/availability", { available: false });
-  return settings.available;
+  try {
+    const response = await getServerResponse("/v1/delivery/availability");
+    const settings: { available: boolean } = await response.json();
+
+    return settings.available;
+  } catch {
+    return false;
+  }
 }

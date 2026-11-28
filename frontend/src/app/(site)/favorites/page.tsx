@@ -7,6 +7,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+/** Показать сохранённые покупателем товары. */
 export default function FavoritesRoute() {
   return (
     <main>

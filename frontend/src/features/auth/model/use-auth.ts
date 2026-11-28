@@ -23,7 +23,7 @@ export const useAuth = () => {
     const error = validateAuth(tab, fields);
 
     if (error) {
-      toast(error, "error");
+      toast({ text: error, tone: "error" });
 
       return;
     }
@@ -40,10 +40,10 @@ export const useAuth = () => {
       dispatch({ type: "submit/success" });
       setUser(user);
       closeAuth();
-      toast(tab === "login" ? `С возвращением, ${user.name}` : `Добро пожаловать, ${user.name}`);
+      toast({ text: tab === "login" ? `С возвращением, ${user.name}` : `Добро пожаловать, ${user.name}` });
     } catch (failure) {
       dispatch({ type: "submit/error" });
-      toast(errorMessage(failure, "Не удалось войти"), "error");
+      toast({ text: errorMessage(failure, "Не удалось войти"), tone: "error" });
     }
   };
 

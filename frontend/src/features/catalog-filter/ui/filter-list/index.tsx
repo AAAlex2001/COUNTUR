@@ -1,7 +1,6 @@
 "use client";
 
 import type { CatalogFilters, Category } from "@/entities/product";
-import { useCatalogParams } from "../../model/catalog-params";
 import CheckboxFilter from "../checkbox-filter";
 import PriceFilter from "../price-filter";
 import styles from "./style.module.scss";
@@ -13,7 +12,6 @@ type FilterListProps = {
 
 /** Все фильтры каталога по порядку: категории, цена, наличие, бренды, характеристики. */
 const FilterList = ({ categories, filters }: FilterListProps) => {
-  const { searchParams } = useCatalogParams();
   const minPrice = Math.floor(Number(filters.price_min));
   const maxPrice = Math.ceil(Number(filters.price_max));
 
@@ -35,7 +33,7 @@ const FilterList = ({ categories, filters }: FilterListProps) => {
 
       {maxPrice > minPrice && (
         <>
-          <PriceFilter key={searchParams.toString()} min={minPrice} max={maxPrice} />
+          <PriceFilter min={minPrice} max={maxPrice} />
           <hr className={styles.divider} />
         </>
       )}

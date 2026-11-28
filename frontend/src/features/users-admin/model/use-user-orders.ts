@@ -1,17 +1,37 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { fetchUserOrders, updateOrder, type Order, type OrderChanges } from "@/entities/order";
 import { errorMessage } from "@/shared/lib/errors";
 import { useToast } from "@/shared/ui/toaster";
-import { fetchUserOrders, updateOrder } from "../api/users";
-import type { OrderChanges } from "./types";
-import { usePagedList } from "./use-paged-list";
+import { PAGE_SIZE, useUserPage } from "./use-user-page";
 
-/** Управлять заказами покупателя. */
+/** Загрузить заказы покупателя для админки. */
 export function useUserOrders(userId: number) {
-  const orders = usePagedList(fetchUserOrders, userId);
+  const [items, setItems] = useState<Order[]>([]);
   const [savingIds, setSavingIds] = useState<number[]>([]);
   const toast = useToast();
+
+  const { state, pages, openPage, dispatch } = useUserPage();
+  const page = state.page;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const offset = (page - 1) * PAGE_SIZE;
+
+    fetchUserOrders(userId, PAGE_SIZE, offset, controller.signal)
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        setItems(result.orders);
+        dispatch({ type: "loaded", total: result.total });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) dispatch({ type: "failed" });
+      });
+
+    return () => controller.abort();
+  }, [userId, page, dispatch]);
+
 
   /** Сохранить изменения заказа. */
   async function save(orderId: number, changes: OrderChanges) {
@@ -20,14 +40,14 @@ export function useUserOrders(userId: number) {
 
     try {
       const updated = await updateOrder(orderId, changes);
-      orders.updateItems((items) => items.map((order) => order.id === orderId ? updated : order));
-      toast("Заказ обновлён");
+      setItems((orders) => orders.map((order) => order.id === orderId ? updated : order));
+      toast({ text: "Заказ обновлён" });
     } catch (error) {
-      toast(errorMessage(error, "Не удалось изменить заказ"), "error");
+      toast({ text: errorMessage(error, "Не удалось изменить заказ"), tone: "error" });
     } finally {
       setSavingIds((ids) => ids.filter((id) => id !== orderId));
     }
   }
 
-  return { ...orders, savingIds, save };
+  return { state, pages, openPage, items, savingIds, save };
 }

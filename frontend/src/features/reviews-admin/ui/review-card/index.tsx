@@ -1,9 +1,8 @@
-import { Stars } from "@/entities/product";
+import { Stars, type AdminReview } from "@/entities/product";
 import { formatDate } from "@/shared/lib/date";
+import { TrashIcon } from "@/shared/ui/icons";
 import Button from "@/shared/ui/button";
 import IconButton from "@/shared/ui/icon-button";
-import { TrashIcon } from "@/shared/ui/icons";
-import type { AdminReview } from "../../model/types";
 import styles from "./style.module.scss";
 
 type ReviewCardProps = {

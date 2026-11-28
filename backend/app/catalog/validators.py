@@ -3,9 +3,9 @@
 import re
 from decimal import Decimal
 
+from app.catalog.admin_schemas import ProductUpdateSchema, SpecInSchema
 from app.catalog.exceptions import InvalidFilterError, InvalidProductError
 from app.catalog.models import Availability, Category, Product, ProductSpec
-from app.catalog.schemas import ProductUpdateSchema, SpecInSchema
 
 SPEC_FILTER_SEPARATOR = ":"
 
@@ -60,9 +60,7 @@ def validate_prices(price: Decimal, old_price: Decimal | None) -> None:
         raise InvalidProductError("Цена до скидки должна быть больше текущей цены")
 
 
-def availability_for_stock(
-    stock_quantity: int | None, availability: Availability
-) -> Availability:
+def availability_for_stock(stock_quantity: int | None, availability: Availability) -> Availability:
     """Не показывать товар в наличии, если его учтённый остаток равен нулю."""
 
     if stock_quantity == 0 and availability == Availability.IN_STOCK:
@@ -125,4 +123,4 @@ def natural_key(value: str) -> list[int | str]:
 
     parts = re.split(r"(\d+)", value.casefold())
 
-    return [int(part) if part.isdigit() else part for part in parts]
+    return [int(part) if part.isdecimal() else part for part in parts]

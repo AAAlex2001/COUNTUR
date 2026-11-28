@@ -1,13 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useReducer } from "react";
+import { useState } from "react";
+import { deleteProduct, setProductStatus, type AdminProduct } from "@/entities/product";
 import { ADMIN_PRODUCTS_PATH } from "@/shared/lib/admin-paths";
 import { errorMessage } from "@/shared/lib/errors";
 import { useToast } from "@/shared/ui/toaster";
-import { deleteProduct, setProductStatus } from "../api/products";
-import { actionsReducer } from "./reducers";
-import type { AdminProduct } from "./types";
 
 /** Публикация товара и его удаление через подтверждение. */
 export const useProductActions = (
@@ -16,38 +14,40 @@ export const useProductActions = (
 ) => {
   const router = useRouter();
   const toast = useToast();
-  const [state, dispatch] = useReducer(actionsReducer, { pending: false, confirming: false });
+  const [pending, setPending] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const published = product.status === "published";
 
   const togglePublication = async () => {
-    dispatch({ type: "request/start" });
+    setPending(true);
 
     try {
       onChange(await setProductStatus(product.id, published ? "unpublished" : "published"));
-      toast(published ? "Товар снят с публикации" : "Товар опубликован");
+      toast({ text: published ? "Товар снят с публикации" : "Товар опубликован" });
     } catch (failure) {
-      toast(errorMessage(failure, "Не удалось изменить публикацию"), "error");
+      toast({ text: errorMessage(failure, "Не удалось изменить публикацию"), tone: "error" });
     } finally {
-      dispatch({ type: "request/finish" });
+      setPending(false);
     }
   };
 
   const remove = async () => {
-    dispatch({ type: "request/start" });
+    setConfirming(false);
+    setPending(true);
 
     try {
       await deleteProduct(product.id);
-      toast("Товар удалён");
+      toast({ text: "Товар удалён" });
       router.replace(ADMIN_PRODUCTS_PATH);
     } catch (failure) {
-      toast(errorMessage(failure, "Не удалось удалить товар"), "error");
+      toast({ text: errorMessage(failure, "Не удалось удалить товар"), tone: "error" });
     } finally {
-      dispatch({ type: "request/finish" });
+      setPending(false);
     }
   };
 
-  const askRemove = () => dispatch({ type: "remove/ask" });
-  const cancelRemove = () => dispatch({ type: "remove/cancel" });
+  const askRemove = () => setConfirming(true);
+  const cancelRemove = () => setConfirming(false);
 
-  return { state, published, togglePublication, remove, askRemove, cancelRemove };
+  return { pending, confirming, published, togglePublication, remove, askRemove, cancelRemove };
 };

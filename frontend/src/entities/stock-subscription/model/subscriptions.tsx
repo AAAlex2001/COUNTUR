@@ -1,75 +1,72 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { fetchSubscriptions } from "../api/subscriptions";
-
-type AccountSubscriptions = {
-  userId: number;
-  productIds: number[];
-  status: "ready" | "error";
-};
+import { usePendingItems } from "@/shared/lib/use-pending-items";
+import { fetchSubscriptions, subscribeToStock, unsubscribeFromStock } from "../api/subscriptions";
 
 type StockSubscriptions = {
   productIds: number[];
   status: "loading" | "ready" | "error";
   reload: () => void;
-  setSubscribed: (productId: number, subscribed: boolean) => void;
+  savingIds: number[];
+  saveSubscription: (productId: number, subscribed: boolean) => Promise<boolean>;
 };
 
 const StockSubscriptionsContext = createContext<StockSubscriptions | null>(null);
 
-type StockSubscriptionsProviderProps = { userId?: number; children: ReactNode };
+type StockSubscriptionsProviderProps = {
+  signedIn: boolean;
+  session: AbortSignal;
+  children: ReactNode;
+};
 
 /** Хранить подписки покупателя. */
-export function StockSubscriptionsProvider({ userId, children }: StockSubscriptionsProviderProps) {
-  const [account, setAccount] = useState<AccountSubscriptions | null>(null);
-  const [attempt, setAttempt] = useState(0);
+export function StockSubscriptionsProvider({ signedIn, session, children }: StockSubscriptionsProviderProps) {
+  const [owner, setOwner] = useState(session);
+  const [productIds, setProductIds] = useState<number[]>([]);
+  const [status, setStatus] = useState<StockSubscriptions["status"]>(signedIn ? "loading" : "ready");
+  const { savingIds, start, finish } = usePendingItems(session);
+
+  if (owner !== session) {
+    setOwner(session);
+    setProductIds([]);
+    setStatus(signedIn ? "loading" : "ready");
+  }
 
   useEffect(() => {
-    if (userId === undefined) return;
+    if (status !== "loading" || !signedIn) return;
     const controller = new AbortController();
 
     fetchSubscriptions(controller.signal)
-      .then((productIds) => {
-        if (!controller.signal.aborted) setAccount({ userId, productIds, status: "ready" });
+      .then((ids) => {
+        if (controller.signal.aborted || session.aborted) return;
+        setProductIds(ids);
+        setStatus("ready");
       })
       .catch(() => {
-        if (!controller.signal.aborted) setAccount({ userId, productIds: [], status: "error" });
+        if (!controller.signal.aborted && !session.aborted) setStatus("error");
       });
 
-    return () => {
-      controller.abort();
-      setAccount(null);
-    };
-  }, [userId, attempt]);
+    return () => controller.abort();
+  }, [status, signedIn, session]);
 
-  /** Перечитать подписки. */
-  function reload() {
-    setAccount(null);
-    setAttempt((current) => current + 1);
+  /** Подписать покупателя на товар или отменить подписку. */
+  async function saveSubscription(id: number, subscribed: boolean) {
+    if (!signedIn || session.aborted || !start(id)) return false;
+
+    try {
+      if (subscribed) await subscribeToStock(id, session);
+      else await unsubscribeFromStock(id, session);
+
+      if (session.aborted) return false;
+      setProductIds((ids) => subscribed ? [...ids, id] : ids.filter((item) => item !== id));
+      return true;
+    } finally {
+      finish(id);
+    }
   }
 
-  /** Обновить подписку на товар. */
-  function setSubscribed(productId: number, subscribed: boolean) {
-    setAccount((current) => {
-      if (!current || current.userId !== userId) return current;
-      if (current.productIds.includes(productId) === subscribed) return current;
-
-      const productIds = subscribed
-        ? [...current.productIds, productId]
-        : current.productIds.filter((id) => id !== productId);
-
-      return { ...current, productIds };
-    });
-  }
-
-  const current = account?.userId === userId ? account : null;
-  const value: StockSubscriptions = {
-    productIds: current?.productIds ?? [],
-    status: current?.status ?? (userId === undefined ? "ready" : "loading"),
-    reload,
-    setSubscribed,
-  };
+  const value = { productIds, status, savingIds, saveSubscription, reload: () => setStatus("loading") };
 
   return <StockSubscriptionsContext.Provider value={value}>{children}</StockSubscriptionsContext.Provider>;
 }

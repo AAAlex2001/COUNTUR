@@ -1,5 +1,6 @@
 "use client";
 
+import type { DocumentFields } from "@/entities/document";
 import Button from "@/shared/ui/button";
 import Field from "@/shared/ui/field";
 import FieldGrid from "@/shared/ui/field-grid";
@@ -7,7 +8,6 @@ import Input from "@/shared/ui/input";
 import Panel from "@/shared/ui/panel";
 import RichEditor from "@/shared/ui/rich-editor";
 import Textarea from "@/shared/ui/textarea";
-import type { DocumentFields } from "../../model/types";
 import styles from "./style.module.scss";
 
 type DocumentFormProps = {

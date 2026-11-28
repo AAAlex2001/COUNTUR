@@ -1,26 +1,32 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useReducer } from "react";
+import { useEffect, useState } from "react";
+import { fetchMe, logout } from "@/entities/admin";
 import { ADMIN_LOGIN_PATH } from "@/shared/lib/admin-paths";
-import { fetchMe, logout } from "../api/auth";
-import { sessionReducer } from "./reducers";
+import { errorMessage } from "@/shared/lib/errors";
+import { useToast } from "@/shared/ui/toaster";
 
 /** Проверка входа в админку. Без входа уводит на страницу входа. */
 export const useAdminSession = () => {
   const router = useRouter();
-  const [state, dispatch] = useReducer(sessionReducer, { ready: false });
+  const toast = useToast();
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     fetchMe()
-      .then(() => dispatch({ type: "session/confirmed" }))
+      .then(() => setReady(true))
       .catch(() => router.replace(ADMIN_LOGIN_PATH));
   }, [router]);
 
   const exit = async () => {
-    await logout().catch(() => undefined);
-    router.replace(ADMIN_LOGIN_PATH);
+    try {
+      await logout();
+      router.replace(ADMIN_LOGIN_PATH);
+    } catch (failure) {
+      toast({ text: errorMessage(failure, "Не удалось выйти из админки"), tone: "error" });
+    }
   };
 
-  return { state, exit };
+  return { ready, exit };
 };

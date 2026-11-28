@@ -5,3 +5,9 @@ export type LegalDocument = {
   content: string;
   updated_at: string;
 };
+
+export type DocumentFields = {
+  title: string;
+  description: string;
+  content: string;
+};

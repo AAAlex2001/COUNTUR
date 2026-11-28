@@ -1,7 +1,7 @@
-from app.config import get_settings
-from app.database import SessionLocal
-from app.mail import EmailClient
-from app.stock_notifications.repository import StockSubscriptionRepository
+from app.core.config import get_settings
+from app.core.database import SessionLocal
+from app.core.mail import EmailClient
+from app.stock_notifications.repo import StockSubscriptionRepository
 from app.stock_notifications.usecases.send_stock_notification import SendStockNotificationUseCase
 
 

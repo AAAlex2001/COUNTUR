@@ -1,6 +1,6 @@
 from app.feedback.models import FeedbackMessage
-from app.feedback.repository import FeedbackRepository
-from app.feedback.schemas import FeedbackCreateSchema
+from app.feedback.repo import FeedbackRepository
+from app.feedback.schemas import FeedbackCreatedSchema, FeedbackCreateSchema
 
 
 class CreateFeedbackUseCase:
@@ -11,7 +11,7 @@ class CreateFeedbackUseCase:
 
         self.messages = messages
 
-    async def execute(self, payload: FeedbackCreateSchema) -> FeedbackMessage:
+    async def execute(self, payload: FeedbackCreateSchema) -> FeedbackCreatedSchema:
         """Создать обращение покупателя."""
 
         message = FeedbackMessage(
@@ -20,4 +20,6 @@ class CreateFeedbackUseCase:
             subject=payload.subject,
             message=payload.message,
         )
-        return await self.messages.add(message)
+        message = await self.messages.add(message)
+
+        return FeedbackCreatedSchema.model_validate(message)

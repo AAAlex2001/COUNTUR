@@ -13,3 +13,8 @@ export type User = {
 export type UserChanges = Partial<
   Pick<User, "name" | "last_name" | "email" | "phone" | "address" | "notify_orders" | "notify_promo">
 >;
+
+export type AdminUserList = {
+  users: User[];
+  total: number;
+};

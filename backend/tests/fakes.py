@@ -1,9 +1,10 @@
 """Репозитории в памяти для тестов сценариев без БД."""
 
+from datetime import UTC, datetime
 from decimal import Decimal
 
 from app.cart.models import CartItem
-from app.catalog.models import Availability, Product, PublicationStatus
+from app.catalog.models import Availability, Category, Product, PublicationStatus
 from app.orders.models import Order
 from app.users.models import User
 
@@ -20,9 +21,17 @@ def make_product(
     return Product(
         id=product_id,
         slug=f"product-{product_id}",
+        category=Category(id=1, slug="test", name="Категория"),
+        category_id=1,
+        is_hit=False,
+        reviews_count=0,
+        sort_order=0,
+        created_at=datetime.now(UTC),
+        updated_at=datetime.now(UTC),
         name=f"Товар {product_id}",
         sku=f"SKU-{product_id}",
         price=Decimal(price),
+        highlights=[],
         stock_quantity=stock_quantity,
         availability=availability,
         status=status,
@@ -35,19 +44,17 @@ class FakeProductRepository:
     def __init__(self, products: list[Product]) -> None:
         self.items = {product.id: product for product in products}
 
-    async def get_published_by_id(self, product_id: int, lock: bool = False) -> Product | None:
+    async def lock_published_by_id(self, product_id: int) -> Product | None:
         product = self.items.get(product_id)
         if product is None or product.status != PublicationStatus.PUBLISHED:
             return None
 
         return product
 
-    async def lock_published(self, product_ids: list[int]) -> list[Product]:
-        found = [await self.get_published_by_id(product_id) for product_id in product_ids]
+    async def lock_for_stock(self, product_ids: list[int]) -> dict[int, Product]:
+        return {product.id: product for product in await self.list_by_ids(product_ids)}
 
-        return [product for product in found if product is not None]
-
-    async def list_by_ids(self, product_ids: list[int], lock: bool = False) -> list[Product]:
+    async def list_by_ids(self, product_ids: list[int]) -> list[Product]:
         return [self.items[product_id] for product_id in product_ids if product_id in self.items]
 
 
@@ -58,7 +65,7 @@ class FakeCartRepository:
         self.products = products
         self.items: list[CartItem] = []
 
-    async def lock_owner(self, user_id: int) -> User:
+    async def lock_cart(self, user_id: int) -> User:
         return User(id=user_id, notify_orders=True)
 
     def put(self, user_id: int, product_id: int, quantity: int) -> None:
@@ -82,12 +89,10 @@ class FakeCartRepository:
 
         return None
 
-    async def add(self, item: CartItem) -> None:
+    async def save_item(self, item: CartItem) -> None:
         item.product = self.products.items[item.product_id]
-        self.items.append(item)
-
-    async def save(self) -> None:
-        return None
+        if item not in self.items:
+            self.items.append(item)
 
     async def remove(self, item: CartItem) -> None:
         self.items.remove(item)
@@ -107,6 +112,8 @@ class FakeOrderRepository:
 
     async def add(self, order: Order) -> None:
         order.id = len(self.items) + 1
+        order.created_at = datetime.now(UTC)
+        order.updated_at = order.created_at
         self.items.append(order)
 
     async def lock_by_id(self, order_id: int) -> Order | None:

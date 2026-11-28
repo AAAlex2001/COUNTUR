@@ -1,42 +1,44 @@
 "use client";
 
-import { useReducer } from "react";
-import { addCartItem, useCart } from "@/entities/cart";
+import { useState } from "react";
+import { useCart } from "@/entities/cart";
 import { useUser } from "@/entities/user";
 import { errorMessage } from "@/shared/lib/errors";
 import { useToast } from "@/shared/ui/toaster";
-import { addToCartReducer } from "./reducer";
 
 /** Добавление товара в корзину. Без входа открывает окно входа. */
 export const useAddToCart = (productId: number) => {
-  const { user, openAuth } = useUser();
-  const { setCart } = useCart();
+  const { user, openAuth, sessionSignal } = useUser();
+  const { addItem } = useCart();
   const toast = useToast();
-  const [state, dispatch] = useReducer(addToCartReducer, { pending: false });
+  const [pending, setPending] = useState(false);
 
   /** Добавить quantity штук. Возвращает true, если получилось. */
   const add = async (quantity: number): Promise<boolean> => {
+    if (pending) return false;
     if (!user) {
       openAuth();
 
       return false;
     }
 
-    dispatch({ type: "add/start" });
+    setPending(true);
 
     try {
-      setCart(await addCartItem(productId, quantity));
-      toast("Товар добавлен в корзину");
+      const added = await addItem(productId, quantity);
+      if (!added) return false;
+      toast({ text: "Товар добавлен в корзину" });
 
       return true;
     } catch (failure) {
-      toast(errorMessage(failure, "Не удалось добавить товар в корзину"), "error");
+      if (sessionSignal.aborted) return false;
+      toast({ text: errorMessage(failure, "Не удалось добавить товар в корзину"), tone: "error" });
 
       return false;
     } finally {
-      dispatch({ type: "add/finish" });
+      setPending(false);
     }
   };
 
-  return { state, add };
+  return { pending, add };
 };

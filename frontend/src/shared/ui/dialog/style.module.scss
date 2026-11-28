@@ -1,16 +1,39 @@
 .dialog {
-  box-sizing: border-box;
-  margin: auto;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
   padding: 0;
-
+  border: 0;
+  background: transparent;
   color: #f2f7f8;
-  border: none;
 }
 
-.dialog:not([open]) {
-  display: none;
+.dialog[open] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .dialog::backdrop {
   background: rgba(4, 6, 8, 0.72);
+}
+
+.panel {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
 }

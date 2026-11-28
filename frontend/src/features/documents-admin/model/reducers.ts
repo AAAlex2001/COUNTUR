@@ -1,5 +1,5 @@
-import type { LegalDocument } from "@/entities/document";
-import type { DocumentFields, EditorAction, EditorState, ListAction, ListState } from "./types";
+import type { LegalDocument, DocumentFields } from "@/entities/document";
+import type { EditorAction, EditorState, ListAction, ListState } from "./types";
 
 /** Поля формы из документа. */
 const toFields = (document: LegalDocument): DocumentFields => ({
@@ -8,6 +8,7 @@ const toFields = (document: LegalDocument): DocumentFields => ({
   content: document.content,
 });
 
+/** Обновляет список юридических документов. */
 export const listReducer = (state: ListState, action: ListAction): ListState => {
   switch (action.type) {
     case "load/success":
@@ -21,6 +22,7 @@ export const listReducer = (state: ListState, action: ListAction): ListState => 
   }
 };
 
+/** Обновляет редактируемый документ и состояние сохранения. */
 export const editorReducer = (state: EditorState, action: EditorAction): EditorState => {
   switch (action.type) {
     case "load/success":

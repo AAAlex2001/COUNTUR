@@ -1,6 +1,7 @@
 """Тесты сценариев корзины без БД."""
 
 import asyncio
+from decimal import Decimal
 
 import pytest
 
@@ -9,9 +10,9 @@ from app.cart.exceptions import (
     NotEnoughStockError,
     ProductUnavailableError,
 )
-from app.cart.usecases.add_item import AddCartItemUseCase
-from app.cart.usecases.remove_item import RemoveCartItemUseCase
-from app.cart.usecases.set_quantity import SetCartItemQuantityUseCase
+from app.cart.usecases.add_cart_item import AddCartItemUseCase
+from app.cart.usecases.remove_cart_item import RemoveCartItemUseCase
+from app.cart.usecases.set_cart_item_quantity import SetCartItemQuantityUseCase
 from app.cart.validators import MAX_QUANTITY
 from app.catalog.exceptions import ProductNotFoundError
 from app.catalog.models import Availability, PublicationStatus
@@ -30,11 +31,12 @@ def test_add_puts_new_item() -> None:
     cart, products = make_repositories(make_product(1))
     usecase = AddCartItemUseCase(cart, products)
 
-    items = asyncio.run(usecase.execute(USER, 1, 2))
+    result = asyncio.run(usecase.execute(USER, 1, 2))
 
-    assert len(items) == 1
-    assert items[0].product_id == 1
-    assert items[0].quantity == 2
+    assert len(result.items) == 1
+    assert result.items[0].product.id == 1
+    assert result.items[0].quantity == result.total_quantity == 2
+    assert result.items[0].subtotal == result.total == Decimal("2000")
 
 
 def test_add_same_product_sums_quantity() -> None:
@@ -42,10 +44,10 @@ def test_add_same_product_sums_quantity() -> None:
     usecase = AddCartItemUseCase(cart, products)
 
     asyncio.run(usecase.execute(USER, 1, 2))
-    items = asyncio.run(usecase.execute(USER, 1, 3))
+    result = asyncio.run(usecase.execute(USER, 1, 3))
 
-    assert len(items) == 1
-    assert items[0].quantity == 5
+    assert len(result.items) == 1
+    assert result.items[0].quantity == result.total_quantity == 5
 
 
 def test_add_keeps_carts_of_users_apart() -> None:
@@ -53,9 +55,9 @@ def test_add_keeps_carts_of_users_apart() -> None:
     usecase = AddCartItemUseCase(cart, products)
 
     asyncio.run(usecase.execute(USER, 1, 1))
-    items = asyncio.run(usecase.execute(2, 1, 4))
+    result = asyncio.run(usecase.execute(2, 1, 4))
 
-    assert [item.quantity for item in items] == [4]
+    assert [item.quantity for item in result.items] == [4]
 
 
 def test_add_rejects_unknown_and_unpublished_product() -> None:
@@ -107,9 +109,10 @@ def test_set_quantity_replaces_quantity() -> None:
     cart.put(USER, 1, 1)
     usecase = SetCartItemQuantityUseCase(cart)
 
-    items = asyncio.run(usecase.execute(USER, 1, 5))
+    result = asyncio.run(usecase.execute(USER, 1, 5))
 
-    assert items[0].quantity == 5
+    assert result.items[0].quantity == result.total_quantity == 5
+    assert result.total == Decimal("5000")
 
     with pytest.raises(NotEnoughStockError):
         asyncio.run(usecase.execute(USER, 1, 6))
@@ -131,9 +134,11 @@ def test_remove_deletes_only_requested_item() -> None:
     cart.put(USER, 2, 3)
     usecase = RemoveCartItemUseCase(cart)
 
-    items = asyncio.run(usecase.execute(USER, 1))
+    result = asyncio.run(usecase.execute(USER, 1))
 
-    assert [item.product_id for item in items] == [2]
+    assert [item.product.id for item in result.items] == [2]
+    assert result.total_quantity == 3
+    assert result.total == Decimal("3000")
 
     with pytest.raises(CartItemNotFoundError):
         asyncio.run(usecase.execute(USER, 1))

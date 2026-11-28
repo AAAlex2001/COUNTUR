@@ -1,73 +1,59 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import type { ProductCardData } from "@/entities/product";
-import { useUser } from "@/entities/user";
-import { fetchFavorites } from "../api/favorites";
+import { usePendingItems } from "@/shared/lib/use-pending-items";
+import { addFavorite, removeFavorite } from "../api/favorites";
+import { useFavoriteProducts } from "./use-favorite-products";
 
 type FavoritesValue = {
   products: ProductCardData[];
   ids: number[];
   loaded: boolean;
   error: boolean;
-  setProducts: (products: ProductCardData[]) => void;
+  savingIds: number[];
+  saveFavorite: (product: ProductCardData, active: boolean) => Promise<boolean>;
+  reload: () => void;
 };
 
 const FavoritesContext = createContext<FavoritesValue | null>(null);
 
-const NO_PRODUCTS: ProductCardData[] = [];
-
 type FavoritesProviderProps = {
-  initialProducts: ProductCardData[];
+  signedIn: boolean;
+  session: AbortSignal;
+  initialProducts: ProductCardData[] | null;
   children: ReactNode;
 };
 
 /** Хранит товары избранного: с сервера приходят готовыми, после смены аккаунта перечитываются. */
-export const FavoritesProvider = ({ initialProducts, children }: FavoritesProviderProps) => {
-  const { user } = useUser();
-  const [products, setProducts] = useState(initialProducts);
-  const [loadedFor, setLoadedFor] = useState(user?.id ?? null);
-  const [errorFor, setErrorFor] = useState<number | null>(null);
+export const FavoritesProvider = ({ signedIn, session, initialProducts, children }: FavoritesProviderProps) => {
+  const { products, loaded, error, updateProduct, reload } = useFavoriteProducts(signedIn, session, initialProducts);
+  const { savingIds, start, finish } = usePendingItems(session);
 
-  useEffect(() => {
-    if (!user || user.id === loadedFor) return;
+  /** Сохранить выбор и обновить все кнопки этого товара. */
+  async function saveFavorite(product: ProductCardData, active: boolean) {
+    if (!signedIn || session.aborted || !start(product.id)) return false;
 
-    const userId = user.id;
-    let isActive = true;
+    try {
+      if (active) await addFavorite(product.id, session);
+      else await removeFavorite(product.id, session);
 
-    fetchFavorites()
-      .then((nextProducts) => {
-        if (!isActive) return;
-
-        setProducts(nextProducts);
-        setLoadedFor(userId);
-      })
-      .catch(() => {
-        if (!isActive) return;
-
-        setProducts(NO_PRODUCTS);
-        setErrorFor(userId);
-        setLoadedFor(userId);
-      });
-
-    return () => {
-      isActive = false;
-    };
-  }, [user, loadedFor]);
-
-  const ready = user !== null && loadedFor === user.id;
-  const error = user !== null && errorFor === user.id;
-  const visible = ready ? products : NO_PRODUCTS;
+      if (session.aborted) return false;
+      updateProduct(product, active);
+      return true;
+    } finally {
+      finish(product.id);
+    }
+  }
 
   const value = {
-    products: visible,
-    ids: visible.map((product) => product.id),
-    loaded: user === null || ready,
+    products,
+    ids: products.map((product) => product.id),
+    loaded,
     error,
-    setProducts: (nextProducts: ProductCardData[]) => {
-      setProducts(nextProducts);
-      setErrorFor(null);
-    },
+    savingIds,
+    saveFavorite,
+    reload,
   };
 
   return <FavoritesContext.Provider value={value}>{children}</FavoritesContext.Provider>;

@@ -1,8 +1,7 @@
 "use client";
 
 import { formatRub } from "@/shared/lib/money";
-import { fetchUserCart } from "../../api/users";
-import { usePagedList } from "../../model/use-paged-list";
+import { useUserCart } from "../../model/use-user-cart";
 import PagedPanel from "../paged-panel";
 import ProductRow from "../product-row";
 
@@ -12,7 +11,7 @@ type UserCartProps = {
 
 /** Корзина покупателя: товары, количество и стоимость строк. */
 const UserCart = ({ userId }: UserCartProps) => {
-  const { state, pages, openPage } = usePagedList(fetchUserCart, userId);
+  const { state, items, pages, openPage } = useUserCart(userId);
 
   return (
     <PagedPanel
@@ -23,7 +22,7 @@ const UserCart = ({ userId }: UserCartProps) => {
       pages={pages}
       onPage={openPage}
     >
-      {state.items.map((item) => (
+      {items.map((item) => (
         <ProductRow
           key={item.product.id}
           image={item.product.image_url}

@@ -1,29 +1,25 @@
 """Тесты правил каталога без БД."""
 
 import asyncio
+from datetime import UTC, datetime
 from decimal import Decimal
 from unittest.mock import AsyncMock
 
 import pytest
 
+from app.catalog.admin_schemas import ProductCreateSchema, ProductUpdateSchema, SpecInSchema
 from app.catalog.exceptions import InvalidFilterError, InvalidProductError
-<<<<<<< HEAD
-from app.catalog.models import Attribute, Category, Product, ProductImage, ProductSpec
-from app.catalog.schemas import ProductUpdateSchema, SpecInSchema
-from app.catalog.usecases.get_catalog_filters import GetCatalogFiltersUseCase
-=======
 from app.catalog.models import (
-    Availability,
     Attribute,
+    Availability,
     Category,
     Product,
     ProductImage,
     ProductSpec,
 )
-from app.catalog.schemas import ProductCreateSchema, ProductUpdateSchema, SpecInSchema
-from app.catalog.usecases.create_product import CreateProductUseCase
->>>>>>> fd35b3f (Harden and simplify COUNTUR application)
-from app.catalog.usecases.update_product import UpdateProductUseCase
+from app.catalog.usecases.admin.create_product import CreateProductUseCase
+from app.catalog.usecases.admin.update_product import UpdateProductUseCase
+from app.catalog.usecases.get_catalog_filters import GetCatalogFiltersUseCase
 from app.catalog.validators import (
     apply_specs,
     natural_key,
@@ -158,12 +154,13 @@ def test_product_patch_preserves_omitted_fields_and_applies_empty_values() -> No
     product.highlights = ["DDR5"]
     product.old_price = Decimal("1200")
     products = AsyncMock()
+    products.lock_by_id.return_value = product
     products.save.return_value = product
     update = UpdateProductUseCase(products, AsyncMock(), AsyncMock())
 
     result = asyncio.run(
         update.execute(
-            product,
+            product.id,
             ProductUpdateSchema(
                 old_price=None,
                 price=0,
@@ -187,8 +184,16 @@ def test_product_creation_with_zero_stock_is_not_in_stock() -> None:
     categories = AsyncMock()
     categories.get_by_id.return_value = make_category()
     products = AsyncMock()
-    products.unique_slug.return_value = "zero-stock-product"
-    products.add.side_effect = lambda product: product
+
+    def save_product(product: Product) -> Product:
+        product.id = 1
+        product.category = categories.get_by_id.return_value
+        product.reviews_count = 0
+        product.created_at = datetime.now(UTC)
+        product.updated_at = product.created_at
+        return product
+
+    products.add.side_effect = save_product
     create = CreateProductUseCase(products, categories, AsyncMock())
 
     result = asyncio.run(
@@ -209,8 +214,10 @@ def test_product_creation_with_zero_stock_is_not_in_stock() -> None:
 def test_product_patch_rejects_clearing_required_price() -> None:
     products = AsyncMock()
     update = UpdateProductUseCase(products, AsyncMock(), AsyncMock())
+    products.lock_by_id.return_value = make_product(1)
+
     with pytest.raises(InvalidProductError, match="price"):
-        asyncio.run(update.execute(make_product(1), ProductUpdateSchema(price=None)))
+        asyncio.run(update.execute(1, ProductUpdateSchema(price=None)))
     products.save.assert_not_awaited()
 
 

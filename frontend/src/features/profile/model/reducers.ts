@@ -1,8 +1,6 @@
 import type {
   AddressAction,
   AddressState,
-  NotificationsAction,
-  NotificationsState,
   PasswordAction,
   PasswordState,
   ProfileAction,
@@ -11,6 +9,7 @@ import type {
 
 export const EMPTY_PASSWORD = { current: "", next: "", confirm: "" };
 
+/** Обновляет форму профиля покупателя. */
 export const profileReducer = (state: ProfileState, action: ProfileAction): ProfileState => {
   switch (action.type) {
     case "fields/change":
@@ -30,6 +29,7 @@ export const profileReducer = (state: ProfileState, action: ProfileAction): Prof
   }
 };
 
+/** Обновляет форму адреса доставки. */
 export const addressReducer = (state: AddressState, action: AddressAction): AddressState => {
   switch (action.type) {
     case "edit/open":
@@ -52,6 +52,7 @@ export const addressReducer = (state: AddressState, action: AddressAction): Addr
   }
 };
 
+/** Обновляет форму смены пароля. */
 export const passwordReducer = (state: PasswordState, action: PasswordAction): PasswordState => {
   switch (action.type) {
     case "modal/open":
@@ -68,22 +69,6 @@ export const passwordReducer = (state: PasswordState, action: PasswordAction): P
 
     case "save/finish":
       return { ...state, pending: false };
-
-    default:
-      return state;
-  }
-};
-
-export const notificationsReducer = (
-  state: NotificationsState,
-  action: NotificationsAction,
-): NotificationsState => {
-  switch (action.type) {
-    case "save/start":
-      return { pending: true };
-
-    case "save/finish":
-      return { pending: false };
 
     default:
       return state;

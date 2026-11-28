@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useReducer } from "react";
+import { fetchMessage, replyToMessage } from "@/entities/feedback";
 import { errorMessage, INVALID_FORM_MESSAGE } from "@/shared/lib/errors";
 import { useToast } from "@/shared/ui/toaster";
-import { fetchMessage, replyToMessage } from "../api/feedback";
 import { messageReducer } from "./reducers";
 
 const REPLY_MIN_LENGTH = 2;
@@ -31,22 +31,25 @@ export const useFeedbackMessage = (messageId: number) => {
 
   /** Отправить ответ. Письмо уходит на email отправителя, обращение становится отвеченным. */
   const send = async () => {
+    if (state.pending) return;
+
     const text = state.reply.trim();
 
     if (text.length < REPLY_MIN_LENGTH) {
       dispatch({ type: "errors/show" });
-      toast(INVALID_FORM_MESSAGE, "error");
+      toast({ text: INVALID_FORM_MESSAGE, tone: "error" });
       return;
     }
 
     dispatch({ type: "send/start" });
 
     try {
-      dispatch({ type: "send/success", message: await replyToMessage(messageId, text) });
-      toast("Ответ отправлен на почту");
+      const message = await replyToMessage(messageId, text);
+      dispatch({ type: "send/success", message, sentDraft: state.reply });
+      toast({ text: "Ответ отправлен на почту" });
     } catch (failure) {
       dispatch({ type: "send/error" });
-      toast(errorMessage(failure, "Не удалось отправить ответ"), "error");
+      toast({ text: errorMessage(failure, "Не удалось отправить ответ"), tone: "error" });
     }
   };
 

@@ -1,5 +1,11 @@
 import { categoryPath } from "@/entities/product";
-import { ABOUT_PATH, CONTACTS_PATH, DELIVERY_PATH, RETURNS_URL, SITE_DOCUMENTS } from "@/shared/config/site";
+import {
+  ABOUT_PATH,
+  CONTACTS_PATH,
+  DELIVERY_PATH,
+  RETURNS_URL,
+  SITE_DOCUMENTS,
+} from "@/shared/config/site";
 import { ASSEMBLY_HELP_URL, TELEGRAM_SUPPORT_URL } from "@/shared/config/telegram";
 import type { FooterColumn } from "./types";
 

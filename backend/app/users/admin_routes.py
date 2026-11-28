@@ -1,19 +1,24 @@
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, Query
 
 from app.admin.dependencies import require_admin
-from app.cart.dependencies import get_cart_repository
-from app.cart.repository import CartRepository
-from app.cart.schemas import CartPageSchema, build_cart_rows
-from app.catalog.schemas import ProductCardSchema, ProductListSchema
-from app.favorites.dependencies import get_favorite_repository
-from app.favorites.repository import FavoriteRepository
-from app.orders.dependencies import get_order_repository
-from app.orders.repositories.orders import OrderFilter, OrderRepository
-from app.orders.schemas import OrderAdminListSchema, OrderAdminSchema
-from app.users.dependencies import get_user_by_id, get_user_repository
-from app.users.models import User
-from app.users.repository import UserRepository
+from app.cart.schemas import CartPageSchema
+from app.catalog.product_details import ProductListSchema
+from app.orders.admin_schemas import OrderAdminListSchema
+from app.users.admin_dependencies import (
+    get_list_user_cart_usecase,
+    get_list_user_favorites_usecase,
+    get_list_user_orders_usecase,
+    get_list_users_usecase,
+    get_user_usecase,
+)
 from app.users.schemas import UserAdminListSchema, UserSchema
+from app.users.usecases.admin.get_user import GetUserUseCase
+from app.users.usecases.admin.get_user_cart import GetUserCartUseCase
+from app.users.usecases.admin.list_user_favorites import ListUserFavoritesUseCase
+from app.users.usecases.admin.list_user_orders import ListUserOrdersUseCase
+from app.users.usecases.admin.list_users import ListUsersUseCase
 
 router = APIRouter(
     prefix="/admin/users",
@@ -24,76 +29,57 @@ router = APIRouter(
 
 @router.get("")
 async def list_users(
-    q: str | None = Query(None, max_length=100, description="Поиск по имени и email"),
-    limit: int = Query(50, ge=1, le=200),
-    offset: int = Query(0, ge=0),
-    users: UserRepository = Depends(get_user_repository),
+    usecase: Annotated[ListUsersUseCase, Depends(get_list_users_usecase)],
+    q: Annotated[str | None, Query(max_length=100, description="Поиск по имени и email")] = None,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
 ) -> UserAdminListSchema:
-    """Покупатели, новые первыми."""
+    """Показать покупателей."""
 
-    search = q.strip() if q else None
-    items = await users.list_users(search, limit, offset)
-    total = await users.count_users(search)
-
-    return UserAdminListSchema(
-        users=[UserSchema.model_validate(item) for item in items], total=total
-    )
+    return await usecase.execute(q, limit, offset)
 
 
 @router.get("/{user_id}")
-async def get_user(user: User = Depends(get_user_by_id)) -> UserSchema:
-    """Карточка покупателя."""
+async def get_user(
+    user_id: int,
+    usecase: Annotated[GetUserUseCase, Depends(get_user_usecase)],
+) -> UserSchema:
+    """Показать покупателя."""
 
-    return UserSchema.model_validate(user)
+    return await usecase.execute(user_id)
 
 
 @router.get("/{user_id}/orders")
 async def list_user_orders(
-    limit: int = Query(10, ge=1, le=50),
-    offset: int = Query(0, ge=0),
-    user: User = Depends(get_user_by_id),
-    orders: OrderRepository = Depends(get_order_repository),
+    user_id: int,
+    usecase: Annotated[ListUserOrdersUseCase, Depends(get_list_user_orders_usecase)],
+    limit: Annotated[int, Query(ge=1, le=50)] = 10,
+    offset: Annotated[int, Query(ge=0)] = 0,
 ) -> OrderAdminListSchema:
-    """Заказы покупателя, свежие первыми. Статусы меняются через /admin/orders."""
+    """Показать заказы покупателя."""
 
-    filters = OrderFilter(user_id=user.id)
-    items = await orders.list_orders(filters, limit, offset)
-    total = await orders.count_orders(filters)
-
-    return OrderAdminListSchema(
-        orders=[OrderAdminSchema.model_validate(item) for item in items],
-        total=total,
-    )
+    return await usecase.execute(user_id, limit, offset)
 
 
 @router.get("/{user_id}/favorites")
 async def list_user_favorites(
-    limit: int = Query(10, ge=1, le=50),
-    offset: int = Query(0, ge=0),
-    user: User = Depends(get_user_by_id),
-    favorites: FavoriteRepository = Depends(get_favorite_repository),
+    user_id: int,
+    usecase: Annotated[ListUserFavoritesUseCase, Depends(get_list_user_favorites_usecase)],
+    limit: Annotated[int, Query(ge=1, le=50)] = 10,
+    offset: Annotated[int, Query(ge=0)] = 0,
 ) -> ProductListSchema:
-    """Избранное покупателя."""
+    """Показать избранное покупателя."""
 
-    products = await favorites.list_products(user.id, limit, offset)
-    total = await favorites.count_products(user.id)
-
-    return ProductListSchema(
-        products=[ProductCardSchema.model_validate(product) for product in products],
-        total=total,
-    )
+    return await usecase.execute(user_id, limit, offset)
 
 
 @router.get("/{user_id}/cart")
 async def list_user_cart(
-    limit: int = Query(10, ge=1, le=50),
-    offset: int = Query(0, ge=0),
-    user: User = Depends(get_user_by_id),
-    cart: CartRepository = Depends(get_cart_repository),
+    user_id: int,
+    usecase: Annotated[GetUserCartUseCase, Depends(get_list_user_cart_usecase)],
+    limit: Annotated[int, Query(ge=1, le=50)] = 10,
+    offset: Annotated[int, Query(ge=0)] = 0,
 ) -> CartPageSchema:
-    """Корзина покупателя."""
+    """Показать корзину покупателя."""
 
-    items = await cart.page_items(user.id, limit, offset)
-    total = await cart.count_items(user.id)
-
-    return CartPageSchema(items=build_cart_rows(items), total=total)
+    return await usecase.execute(user_id, limit, offset)

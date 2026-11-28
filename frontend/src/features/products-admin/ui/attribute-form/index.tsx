@@ -1,10 +1,10 @@
 "use client";
 
+import type { AdminCategory } from "@/entities/product";
 import Button from "@/shared/ui/button";
 import Field from "@/shared/ui/field";
 import Input from "@/shared/ui/input";
 import { useAttributeForm } from "../../model/use-attribute-form";
-import type { AdminCategory } from "../../model/types";
 import styles from "./style.module.scss";
 
 type AttributeFormProps = {
@@ -18,7 +18,7 @@ const AttributeForm = ({ category, onSaved }: AttributeFormProps) => {
   const { fields } = state;
 
   return (
-    <div className={styles.form}>
+    <div className={styles.form} inert={state.pending}>
       <Field label="Группа" error={errors.group}>
         <Input
           ariaLabel="Группа параметра"

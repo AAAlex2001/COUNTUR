@@ -1,61 +1,63 @@
 "use client";
 
 import cn from "classnames";
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useReducer, type ReactNode } from "react";
 import styles from "./style.module.scss";
 
-const HEADER_GAP = 15;
-
-type Tone = "success" | "error";
-
-type Toast = {
-  id: number;
+type ToastMessage = {
   text: string;
-  tone: Tone;
-  top: number;
+  tone?: "success" | "error";
 };
 
-type ShowToast = (text: string, tone?: Tone) => void;
+type ToastState = {
+  id: number;
+  message: ToastMessage | null;
+};
 
-const ToastContext = createContext<ShowToast>(() => undefined);
+const ToastContext = createContext<(message: ToastMessage) => void>(() => undefined);
 
-/** Показывает уведомление справа под шапкой. Оно само уезжает, когда добегает полоска времени. */
-export const ToastProvider = ({ children }: { children: ReactNode }) => {
-  const [toast, setToast] = useState<Toast | null>(null);
-  const box = useRef<HTMLDivElement>(null);
+/** Начать анимацию заново при каждом сообщении. */
+function nextToast(state: ToastState, message: ToastMessage | null): ToastState {
+  return { id: state.id + 1, message };
+}
 
-  useEffect(() => {
-    if (box.current && !box.current.matches(":popover-open")) box.current.showPopover();
-  }, [toast]);
+/** Разместить уведомление под шапкой, в том числе поверх диалога. */
+function showPopover(element: HTMLDivElement | null) {
+  if (!element) return;
 
-  const show: ShowToast = (text, tone = "success") => {
-    const header = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
+  const header = document.querySelector("header");
+  const top = header?.getBoundingClientRect().bottom ?? 0;
+  element.style.top = `${top + 15}px`;
+  element.showPopover?.();
+}
 
-    setToast({ id: Date.now(), text, tone, top: header + HEADER_GAP });
-  };
+/** Показать последнее уведомление и закрыть его после анимации. */
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [toast, show] = useReducer(nextToast, { id: 0, message: null });
+  const { message } = toast;
+  const tone = message?.tone ?? "success";
 
   return (
     <ToastContext.Provider value={show}>
       {children}
 
-      {toast && (
+      {message && (
         <div
           key={toast.id}
-          ref={box}
+          ref={showPopover}
           popover="manual"
-          className={cn(styles.toast, styles[toast.tone])}
-          style={{ top: toast.top }}
+          className={cn(styles.toast, styles[tone])}
           role="status"
-          onAnimationEnd={() => setToast(null)}
+          onAnimationEnd={() => show(null)}
         >
-          <span className={styles.icon}>{toast.tone === "success" ? "✓" : "!"}</span>
-          <p className={styles.text}>{toast.text}</p>
+          <span className={styles.icon}>{tone === "success" ? "✓" : "!"}</span>
+          <p className={styles.text}>{message.text}</p>
           <span className={styles.timer} />
         </div>
       )}
     </ToastContext.Provider>
   );
-};
+}
 
-/** Функция показа уведомления: toast("Сохранено") или toast("Не удалось", "error"). */
+/** Получить функцию показа уведомлений. */
 export const useToast = () => useContext(ToastContext);

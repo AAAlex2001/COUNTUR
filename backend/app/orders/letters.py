@@ -1,8 +1,8 @@
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
-from app.config import Settings
-from app.mail_content import MailContent
+from app.core.config import Settings
+from app.core.mail_content import MailContent
 from app.orders.models import DeliveryMethod, Order, OrderItem
 
 REPLY_EMAIL = "SOHINALEKSANDR638@GMAIL.COM"

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useReducer } from "react";
-import { fetchCollections } from "../api/collections";
+import { fetchCollections } from "@/entities/collection";
 import { listReducer } from "./reducers";
 
 /** Список подборок админки. */

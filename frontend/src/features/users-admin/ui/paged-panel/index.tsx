@@ -3,21 +3,21 @@ import { plural } from "@/shared/lib/text";
 import LoadingArea from "@/shared/ui/loading-area";
 import Pagination from "@/shared/ui/pagination";
 import Panel from "@/shared/ui/panel";
-import type { PagedState } from "../../model/types";
+import type { PageStatus } from "../../model/types";
 import styles from "./style.module.scss";
 
-type PagedPanelProps<T> = {
+type PagedPanelProps = {
   title: string;
   unit: [string, string, string];
   empty: string;
-  state: PagedState<T>;
+  state: PageStatus;
   pages: number;
   onPage: (page: number) => void;
   children: ReactNode;
 };
 
 /** Панель со списком покупателя: счётчик в заголовке, пустое состояние, лоадер и листание. Дети — строки `<li>`. */
-const PagedPanel = <T,>({ title, unit, empty, state, pages, onPage, children }: PagedPanelProps<T>) => (
+const PagedPanel = ({ title, unit, empty, state, pages, onPage, children }: PagedPanelProps) => (
   <Panel
     title={title}
     action={
@@ -35,7 +35,7 @@ const PagedPanel = <T,>({ title, unit, empty, state, pages, onPage, children }: 
     )}
 
     <LoadingArea className={styles.body} loading={state.loading}>
-      {state.items.length > 0 && <ul className={styles.list}>{children}</ul>}
+      {state.total > 0 && !state.loading && !state.failed && <ul className={styles.list}>{children}</ul>}
 
       <Pagination page={state.page} pages={pages} disabled={state.loading} onChange={onPage} />
     </LoadingArea>

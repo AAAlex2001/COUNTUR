@@ -1,16 +1,15 @@
 "use client";
 
-import { useState } from "react";
-import { subscribeToStock, unsubscribeFromStock, useStockSubscriptions } from "@/entities/stock-subscription";
+import { useStockSubscriptions } from "@/entities/stock-subscription";
 import { useUser } from "@/entities/user";
 import { errorMessage } from "@/shared/lib/errors";
 import { useToast } from "@/shared/ui/toaster";
 
 /** Управлять уведомлением о поступлении. */
 export function useStockNotification(productId: number) {
-  const { user, openAuth } = useUser();
-  const { productIds, status, reload, setSubscribed } = useStockSubscriptions();
-  const [saving, setSaving] = useState(false);
+  const { user, openAuth, sessionSignal } = useUser();
+  const { productIds, status, reload, savingIds, saveSubscription } = useStockSubscriptions();
+  const saving = savingIds.includes(productId);
   const toast = useToast();
   const subscribed = productIds.includes(productId);
 
@@ -20,23 +19,23 @@ export function useStockNotification(productId: number) {
       openAuth();
       return;
     }
+
     if (status === "error") {
-      toast("Не удалось загрузить подписки. Обновляем список.", "error");
+      toast({ text: "Не удалось загрузить подписки. Обновляем список.", tone: "error" });
       reload();
       return;
     }
+
     if (saving || status === "loading") return;
 
-    setSaving(true);
     try {
-      const save = subscribed ? unsubscribeFromStock : subscribeToStock;
-      await save(productId);
-      setSubscribed(productId, !subscribed);
-      toast(subscribed ? "Уведомление отключено" : "Сообщим на почту, когда товар появится");
+      const saved = await saveSubscription(productId, !subscribed);
+      if (!saved) return;
+
+      toast({ text: subscribed ? "Уведомление отключено" : "Сообщим на почту, когда товар появится" });
     } catch (error) {
-      toast(errorMessage(error, "Не удалось изменить подписку"), "error");
-    } finally {
-      setSaving(false);
+      if (sessionSignal.aborted) return;
+      toast({ text: errorMessage(error, "Не удалось изменить подписку"), tone: "error" });
     }
   }
 

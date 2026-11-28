@@ -28,3 +28,5 @@ export type Promotion = {
   image_url: string | null;
   is_visible: boolean;
 };
+
+export type PromotionFields = Omit<Promotion, "image_url">;

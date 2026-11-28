@@ -21,6 +21,7 @@ const LinkModal = ({ open, href, onChange, onSave, onClose }: LinkModalProps) =>
       className={styles.form}
       onSubmit={(event) => {
         event.preventDefault();
+        event.stopPropagation();
         onSave();
       }}
     >

@@ -11,12 +11,12 @@ type AddToCartButtonProps = {
 
 /** Добавить товар в корзину. */
 const AddToCartButton = ({ productId, productName }: AddToCartButtonProps) => {
-  const { state, add } = useAddToCart(productId);
+  const { pending, add } = useAddToCart(productId);
 
   return (
     <IconButton
       ariaLabel={`Добавить в корзину: ${productName}`}
-      loading={state.pending}
+      loading={pending}
       onClick={() => add(1)}
     >
       <CartIcon />

@@ -39,7 +39,7 @@ export const usePassword = () => {
     const error = validate(state.fields);
 
     if (error) {
-      toast(error, "error");
+      toast({ text: error, tone: "error" });
 
       return;
     }
@@ -50,9 +50,9 @@ export const usePassword = () => {
       await changePassword(state.fields.current, state.fields.next);
       setUser(null);
       dispatch({ type: "modal/close" });
-      toast("Пароль изменён");
+      toast({ text: "Пароль изменён" });
     } catch (failure) {
-      toast(errorMessage(failure, "Не удалось изменить пароль"), "error");
+      toast({ text: errorMessage(failure, "Не удалось изменить пароль"), tone: "error" });
     } finally {
       dispatch({ type: "save/finish" });
     }

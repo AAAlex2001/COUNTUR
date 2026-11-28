@@ -64,7 +64,7 @@ const ProductEditor = ({ productId }: ProductEditorProps) => {
       />
 
       {product && <ProductCollections productId={product.id} />}
-      {product && <ReviewsManager productId={product.id} />}
+      {product && <ReviewsManager key={product.id} productId={product.id} />}
     </section>
   );
 };

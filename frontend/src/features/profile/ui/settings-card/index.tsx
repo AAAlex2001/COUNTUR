@@ -45,7 +45,7 @@ const SettingsCard = ({ user }: SettingsCardProps) => {
         <Switch
           ariaLabel="Уведомления о заказах"
           checked={user.notify_orders}
-          disabled={notifications.state.pending}
+          disabled={notifications.pending}
           onChange={(notify_orders) => notifications.toggle({ notify_orders })}
         />
       </div>
@@ -59,7 +59,7 @@ const SettingsCard = ({ user }: SettingsCardProps) => {
         <Switch
           ariaLabel="Акции и новинки"
           checked={user.notify_promo}
-          disabled={notifications.state.pending}
+          disabled={notifications.pending}
           onChange={(notify_promo) => notifications.toggle({ notify_promo })}
         />
       </div>

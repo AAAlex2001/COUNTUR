@@ -1,20 +1,4 @@
-import type { Review } from "@/entities/product";
-
-export type AdminReview = Review & {
-  is_published: boolean;
-};
-
-export type AdminReviewList = {
-  reviews: AdminReview[];
-  total: number;
-};
-
-export type ReviewChanges = {
-  author_name?: string;
-  rating?: number;
-  text?: string;
-  is_published?: boolean;
-};
+import type { AdminReview, AdminReviewList } from "@/entities/product";
 
 export type ReviewFields = {
   author: string;
@@ -26,6 +10,7 @@ export type ReviewsState = {
   list: AdminReviewList;
   page: number;
   loading: boolean;
+  failedPage: number | null;
   pending: boolean;
   editingId: number | null;
   fields: ReviewFields;
@@ -33,11 +18,13 @@ export type ReviewsState = {
 };
 
 export type ReviewsAction =
-  | { type: "load/start"; page: number }
-  | { type: "load/finish"; list: AdminReviewList }
+  | { type: "load/start" }
+  | { type: "load/error"; page: number }
+  | { type: "load/finish"; page: number; list: AdminReviewList }
   | { type: "request/start" }
   | { type: "request/error" }
   | { type: "review/updated"; review: AdminReview }
+  | { type: "review/removed"; id: number }
   | { type: "edit/open"; review: AdminReview }
   | { type: "edit/close" }
   | { type: "fields/change"; changes: Partial<ReviewFields> }

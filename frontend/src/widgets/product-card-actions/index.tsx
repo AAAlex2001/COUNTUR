@@ -7,10 +7,12 @@ import { FavoriteButton } from "@/features/toggle-favorite";
 import styles from "./style.module.scss";
 
 /** Показать действия с товаром. */
-export default function ProductCardActions({ id, name, availability }: ProductActionsProps) {
+export default function ProductCardActions({ product }: ProductActionsProps) {
+  const { id, name, availability } = product;
+
   return (
     <div className={styles.actions}>
-      <FavoriteButton productId={id} size="md" />
+      <FavoriteButton product={product} size="md" />
       {availability === "in_stock" ? (
         <AddToCartButton productId={id} productName={name} />
       ) : (

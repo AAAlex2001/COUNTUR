@@ -8,16 +8,17 @@ import pytest
 from fastapi import UploadFile
 from PIL import Image
 
-from app import uploads
-from app.config import Settings
+from app.core import uploads
+from app.core.config import Settings
+from app.core.uploads import UploadError
+from app.landing.admin_schemas import HeroContentUpdateSchema, PromotionUpdateSchema
+from app.landing.content import HeroStatisticSchema
 from app.landing.models import Hero, HeroContent, Promotion
-from app.landing.schemas import HeroContentSchema, HeroStatisticSchema, PromotionUpdateSchema
-from app.landing.usecases.delete_hero_image import DeleteHeroImageUseCase
-from app.landing.usecases.set_hero_image import SetHeroImageUseCase
-from app.landing.usecases.set_promotion_image import SetPromotionImageUseCase
-from app.landing.usecases.update_hero_content import UpdateHeroContentUseCase
-from app.landing.usecases.update_promotion import UpdatePromotionUseCase
-from app.uploads import UploadError
+from app.landing.usecases.admin.delete_hero_image import DeleteHeroImageUseCase
+from app.landing.usecases.admin.set_hero_image import SetHeroImageUseCase
+from app.landing.usecases.admin.set_promotion_image import SetPromotionImageUseCase
+from app.landing.usecases.admin.update_hero_content import UpdateHeroContentUseCase
+from app.landing.usecases.admin.update_promotion import UpdatePromotionUseCase
 
 
 class FakeRepository:
@@ -37,7 +38,9 @@ class FakeRepository:
 
     async def edit_promotion(self):
         if self.item is None:
-            self.item = Promotion()
+            self.item = Promotion(
+                label="", title="", text="", button_label="", button_url="", is_visible=False
+            )
         return self.item
 
     async def save(self, item):
@@ -71,16 +74,19 @@ def media_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 def test_new_hero_image_replaces_previous_file(media_dir: Path) -> None:
-    usecase = SetHeroImageUseCase(FakeRepository())
+    heroes = FakeRepository()
+    usecase = SetHeroImageUseCase(heroes)
 
     first = asyncio.run(usecase.execute(make_upload(png_bytes())))
-    first_path = first.image_path
+    first_path = heroes.item.image_path
+    assert first.image_url == f"/media/{first_path}"
     second = asyncio.run(usecase.execute(make_upload(png_bytes())))
 
-    assert first_path != second.image_path
+    second_path = heroes.item.image_path
+    assert first_path != second_path
     assert not (media_dir / first_path).exists()
-    assert (media_dir / second.image_path).exists()
-    assert second.image_url == f"/media/{second.image_path}"
+    assert (media_dir / second_path).exists()
+    assert second.image_url == f"/media/{second_path}"
 
 
 def test_hero_rejects_file_that_is_not_an_image(media_dir: Path) -> None:
@@ -97,8 +103,8 @@ def test_hero_rejects_file_that_is_not_an_image(media_dir: Path) -> None:
 def test_failed_image_update_keeps_previous_file(usecase, media_dir: Path, monkeypatch) -> None:
     blocks = FakeRepository()
     editor = usecase(blocks)
-    saved = asyncio.run(editor.execute(make_upload(png_bytes())))
-    previous = media_dir / saved.image_path
+    asyncio.run(editor.execute(make_upload(png_bytes())))
+    previous = media_dir / blocks.item.image_path
 
     async def fail_to_save(block):
         raise RuntimeError("Не удалось сохранить")
@@ -112,13 +118,22 @@ def test_failed_image_update_keeps_previous_file(usecase, media_dir: Path, monke
 
 def test_delete_hero_image_clears_path_and_file(media_dir: Path) -> None:
     heroes = FakeRepository()
-    hero = asyncio.run(SetHeroImageUseCase(heroes).execute(make_upload(png_bytes())))
-    image_path = media_dir / hero.image_path
+    asyncio.run(SetHeroImageUseCase(heroes).execute(make_upload(png_bytes())))
+    image_path = media_dir / heroes.item.image_path
 
     deleted = asyncio.run(DeleteHeroImageUseCase(heroes).execute())
 
     assert deleted.image_url is None
     assert not image_path.exists()
+
+
+def test_delete_hero_image_when_hero_is_absent_returns_empty_image() -> None:
+    heroes = FakeRepository()
+
+    result = asyncio.run(DeleteHeroImageUseCase(heroes).execute())
+
+    assert result.image_url is None
+    assert heroes.item is None
 
 
 def test_promotion_update_keeps_image_and_image_keeps_texts(media_dir: Path) -> None:
@@ -137,13 +152,14 @@ def test_promotion_update_keeps_image_and_image_keeps_texts(media_dir: Path) -> 
 
     assert hidden.title == "Новая акция"
     assert hidden.is_visible is False
-    assert (media_dir / hidden.image_path).exists()
+    assert hidden.image_url == with_image.image_url
+    assert (media_dir / promotions.item.image_path).exists()
 
 
 def test_clear_hero_text_and_remove_empty_statistics():
     repository = FakeRepository()
     repository.item = HeroContent(title="Предыдущий заголовок")
-    content = HeroContentSchema(
+    content = HeroContentUpdateSchema(
         is_visible=False,
         title="",
         overline="",
@@ -163,4 +179,4 @@ def test_clear_hero_text_and_remove_empty_statistics():
     assert saved.title == ""
     assert saved.description == "Новый подзаголовок"
     assert saved.is_visible is False
-    assert saved.statistics == [{"value": "24/7", "label": "Поддержка"}]
+    assert saved.statistics == [HeroStatisticSchema(value="24/7", label="Поддержка")]

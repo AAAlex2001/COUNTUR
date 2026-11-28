@@ -1,42 +1,52 @@
 "use client";
 
-import cn from "classnames";
 import { useEffect, useRef, type ReactNode } from "react";
+import cn from "classnames";
 import styles from "./style.module.scss";
 
 type DialogProps = {
   open: boolean;
+  pending?: boolean;
   onClose: () => void;
   ariaLabel: string;
   className: string;
   children: ReactNode;
 };
 
-/** Нативный dialog по центру экрана: закрывается Escape и кликом по фону. Вид задаёт className. */
-const Dialog = ({ open, onClose, ariaLabel, className, children }: DialogProps) => {
-  const dialogRef = useRef<HTMLDialogElement>(null);
+/** Дождаться подтверждённого действия перед закрытием окна. */
+function keepOpen(event: Event) {
+  event.preventDefault();
+}
+
+/** Открыть диалог и вернуть фокус после его закрытия. */
+export default function Dialog({ open, pending, onClose, ariaLabel, className, children }: DialogProps) {
+  const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    const dialog = dialogRef.current;
+    const dialog = ref.current;
     if (!dialog) return;
 
+    dialog.oncancel = pending ? keepOpen : onClose;
     if (open && !dialog.open) dialog.showModal();
     if (!open && dialog.open) dialog.close();
-  }, [open]);
+  }, [open, pending, onClose]);
 
   return (
     <dialog
-      ref={dialogRef}
-      className={cn(styles.dialog, className)}
+      ref={ref}
+      className={styles.dialog}
       aria-label={ariaLabel}
-      onClose={onClose}
-      onClick={(event) => {
-        if (event.target === dialogRef.current) onClose();
-      }}
+      closedby={pending ? "none" : "closerequest"}
     >
-      {children}
+      <div className={cn(styles.panel, className)}>{children}</div>
+      <button
+        className={styles.backdrop}
+        type="button"
+        tabIndex={-1}
+        aria-label="Закрыть окно"
+        disabled={pending}
+        onClick={onClose}
+      />
     </dialog>
   );
-};
-
-export default Dialog;
+}

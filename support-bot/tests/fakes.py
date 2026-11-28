@@ -1,6 +1,5 @@
+from app.support.dependencies import build_handlers
 from requests import ConnectionError
-
-from app.dependencies import build_handlers
 
 
 class FakeBot:

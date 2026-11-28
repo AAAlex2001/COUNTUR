@@ -5,12 +5,12 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from app.config import get_settings
+from app.core.config import get_settings
 from app.contacts.models import ContactsSettings
-from app.contacts.repository import ContactsSettingsRepository
-from app.mail import EmailClient, MailDeliveryError, MailNotConfiguredError
+from app.contacts.repo import ContactsSettingsRepository
+from app.core.mail import EmailClient, MailDeliveryError, MailNotConfiguredError
 from app.orders.models import DeliveryMethod, Order, OrderMail, OrderStatus
-from app.orders.repositories.mail_queue import OrderMailQueue
+from app.orders.mail_queue_repo import OrderMailQueue
 from app.orders.usecases.send_order_mail import SendOrderMailUseCase
 from app.users.models import User
 
@@ -55,7 +55,8 @@ def test_empty_queue(sender):
 
 
 def test_confirm_order_at_checkout_email(sender, order):
-    job = OrderMail(order=order, order_id=order.id, kind="confirmation")
+    job = OrderMail(order_id=order.id, kind="confirmation")
+    sender.queue.get_order.return_value = order
     sender.queue.next_pending.return_value = job
 
     assert asyncio.run(sender.execute()) is True
@@ -69,8 +70,9 @@ def test_confirm_order_at_checkout_email(sender, order):
 def test_send_tracking_number_to_account_email(sender, order, buyer):
     order.customer_email = None
     job = OrderMail(
-        order=order, order_id=order.id, kind="shipment", reference=order.tracking_number
+        order_id=order.id, kind="shipment", reference=order.tracking_number
     )
+    sender.queue.get_order.return_value = order
     sender.queue.next_pending.return_value = job
 
     assert asyncio.run(sender.execute()) is True
@@ -94,7 +96,8 @@ def test_send_tracking_number_to_account_email(sender, order, buyer):
 def test_discard_obsolete_mail(sender, order, buyer, kind, subscribed, status, reference):
     buyer.notify_orders = subscribed
     order.status = status
-    job = OrderMail(order=order, order_id=order.id, kind=kind, reference=reference)
+    job = OrderMail(order_id=order.id, kind=kind, reference=reference)
+    sender.queue.get_order.return_value = order
     sender.queue.next_pending.return_value = job
 
     assert asyncio.run(sender.execute()) is True
@@ -105,7 +108,8 @@ def test_discard_obsolete_mail(sender, order, buyer, kind, subscribed, status, r
 
 @pytest.mark.parametrize("error", [MailDeliveryError, MailNotConfiguredError])
 def test_retry_failed_delivery_in_five_minutes(sender, order, error):
-    job = OrderMail(order=order, order_id=order.id, kind="confirmation")
+    job = OrderMail(order_id=order.id, kind="confirmation")
+    sender.queue.get_order.return_value = order
     sender.queue.next_pending.return_value = job
     sender.mail.send.side_effect = error
     before = datetime.now(UTC)

@@ -1,18 +1,20 @@
 import { API_URL, readErrorMessage } from "@/shared/api";
-import type { Order } from "../model/types";
-
-type OrderList = {
-  orders: Order[];
-  total: number;
-};
+import type { Order, OrderList } from "../model/types";
 
 /** Заказы текущего покупателя, свежие первыми. */
-export const fetchOrders = async (): Promise<Order[]> => {
-  const response = await fetch(`${API_URL}/v1/orders?limit=100`, { credentials: "include" });
+export async function fetchOrders(signal?: AbortSignal): Promise<Order[]> {
+  const orders: Order[] = [];
 
-  if (!response.ok) throw new Error(await readErrorMessage(response));
+  while (true) {
+    const response = await fetch(`${API_URL}/v1/orders?limit=100&offset=${orders.length}`, {
+      credentials: "include",
+      signal,
+    });
 
-  const list: OrderList = await response.json();
+    if (!response.ok) throw new Error(await readErrorMessage(response));
 
-  return list.orders;
-};
+    const page: OrderList = await response.json();
+    orders.push(...page.orders);
+    if (orders.length >= page.total || !page.orders.length) return orders;
+  }
+}

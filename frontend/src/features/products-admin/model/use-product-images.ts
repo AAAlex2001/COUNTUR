@@ -1,12 +1,14 @@
 "use client";
 
-import { useReducer } from "react";
-import { swap } from "@/shared/lib/array";
+import { useState } from "react";
+import {
+  deleteProductImage,
+  reorderProductImages,
+  uploadProductImage,
+  type AdminProduct,
+} from "@/entities/product";
 import { errorMessage } from "@/shared/lib/errors";
 import { useToast } from "@/shared/ui/toaster";
-import { deleteProductImage, reorderProductImages, uploadProductImage } from "../api/products";
-import { imagesReducer } from "./reducers";
-import type { AdminProduct } from "./types";
 
 /** Фото существующего товара: загрузка, порядок и удаление. */
 export const useProductImages = (
@@ -14,19 +16,19 @@ export const useProductImages = (
   onChange: (product: AdminProduct) => void,
 ) => {
   const toast = useToast();
-  const [state, dispatch] = useReducer(imagesReducer, { pending: false });
+  const [pending, setPending] = useState(false);
 
   /** Выполнить запрос, который возвращает обновлённый товар, и показать уведомление. */
   const send = async (request: () => Promise<AdminProduct>, success: string) => {
-    dispatch({ type: "request/start" });
+    setPending(true);
 
     try {
       onChange(await request());
-      toast(success);
+      toast({ text: success });
     } catch (failure) {
-      toast(errorMessage(failure, "Не удалось изменить фото"), "error");
+      toast({ text: errorMessage(failure, "Не удалось изменить фото"), tone: "error" });
     } finally {
-      dispatch({ type: "request/finish" });
+      setPending(false);
     }
   };
 
@@ -37,13 +39,18 @@ export const useProductImages = (
   };
 
   const move = (index: number, shift: number) => {
-    const ids = product.images.map((image) => image.id);
+    const target = index + shift;
+    if (!product.images[index] || !product.images[target]) return;
 
-    return send(() => reorderProductImages(product.id, swap(ids, index, shift)), "Порядок изменён");
+    const ids = product.images.map((image) => image.id);
+    ids[index] = product.images[target].id;
+    ids[target] = product.images[index].id;
+
+    return send(() => reorderProductImages(product.id, ids), "Порядок изменён");
   };
 
   const remove = (index: number) =>
     send(() => deleteProductImage(product.id, product.images[index].id), "Фото удалено");
 
-  return { state, upload, move, remove };
+  return { pending, upload, move, remove };
 };

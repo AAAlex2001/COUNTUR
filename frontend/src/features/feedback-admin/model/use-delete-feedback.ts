@@ -2,10 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { deleteFeedbackMessage } from "@/entities/feedback";
 import { ADMIN_FEEDBACK_PATH } from "@/shared/lib/admin-paths";
 import { errorMessage } from "@/shared/lib/errors";
 import { useToast } from "@/shared/ui/toaster";
-import { deleteFeedbackMessage } from "../api/feedback";
 import type { DeleteFeedbackStatus } from "./types";
 
 /** Управляет подтверждением удаления и возвратом к списку обращений. */
@@ -29,11 +29,11 @@ export const useDeleteFeedback = (messageId: number) => {
 
     try {
       await deleteFeedbackMessage(messageId);
-      toast("Обращение удалено");
+      toast({ text: "Обращение удалено" });
       router.replace(ADMIN_FEEDBACK_PATH);
     } catch (failure) {
       setStatus("confirming");
-      toast(errorMessage(failure, "Не удалось удалить обращение"), "error");
+      toast({ text: errorMessage(failure, "Не удалось удалить обращение"), tone: "error" });
     }
   };
 

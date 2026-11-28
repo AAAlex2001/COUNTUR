@@ -3,7 +3,7 @@ export type Heading = {
   title: string;
 };
 
-const ENTITIES: Record<string, string> = {
+const ENTITIES: { [entity: string]: string } = {
   "&amp;": "&",
   "&lt;": "<",
   "&gt;": ">",

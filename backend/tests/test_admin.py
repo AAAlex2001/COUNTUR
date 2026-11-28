@@ -2,16 +2,17 @@
 
 import asyncio
 from datetime import UTC, datetime, timedelta
+from unittest.mock import AsyncMock
 
 import jwt
 import pytest
 
-from app.auth.repository import AuthSessionRepository
 from app.admin.exceptions import InvalidCredentialsError
 from app.admin.schemas import AdminLoginSchema
-from app.admin.usecases.login import LoginAdminUseCase
-from app.config import Settings, get_settings
-from app.tokens import TokenRole, create_token, read_token
+from app.admin.usecases.login_admin import LoginAdminUseCase
+from app.auth.repo import AuthSessionRepository
+from app.core.config import Settings, get_settings
+from app.core.tokens import TokenRole, create_token, read_token
 
 PASSWORD = "strong-pass-123"
 
@@ -24,7 +25,7 @@ class FakeSession:
         return self.active_session_id
 
 
-def make_usecase() -> LoginAdminUseCase:
+def make_usecase(sessions) -> LoginAdminUseCase:
     settings = Settings(
         database_url="postgresql+asyncpg://test:test@localhost:5432/test",
         jwt_secret="test-jwt-secret-not-for-production-123456",
@@ -32,13 +33,17 @@ def make_usecase() -> LoginAdminUseCase:
         admin_password=PASSWORD,
     )
 
-    return LoginAdminUseCase(settings)
+    return LoginAdminUseCase(settings, sessions)
 
 
 def test_login_returns_normalized_login_for_valid_credentials() -> None:
-    login = make_usecase().execute(AdminLoginSchema(login="ADMIN ", password=PASSWORD))
+    sessions = AsyncMock()
+    admin, token = asyncio.run(
+        make_usecase(sessions).execute(AdminLoginSchema(login="ADMIN ", password=PASSWORD))
+    )
 
-    assert login == "admin"
+    sessions.create.assert_awaited_once_with(token)
+    assert admin.login == token.subject == "admin"
 
 
 @pytest.mark.parametrize(
@@ -47,7 +52,9 @@ def test_login_returns_normalized_login_for_valid_credentials() -> None:
 )
 def test_login_rejects_wrong_login_or_password(login: str, password: str) -> None:
     with pytest.raises(InvalidCredentialsError):
-        make_usecase().execute(AdminLoginSchema(login=login, password=password))
+        asyncio.run(
+            make_usecase(AsyncMock()).execute(AdminLoginSchema(login=login, password=password))
+        )
 
 
 @pytest.mark.parametrize("role", list(TokenRole))
@@ -61,11 +68,14 @@ def test_token_is_valid_only_for_its_role(role: TokenRole) -> None:
     assert read_token(token.value, other_role) is None
     assert read_token(token.value + "x", role) is None
     assert read_token("not-a-token", role) is None
-    assert jwt.decode(
-        token.value,
-        get_settings().jwt_secret,
-        algorithms=["HS256"],
-    )["jti"] == token.session_id
+    assert (
+        jwt.decode(
+            token.value,
+            get_settings().jwt_secret,
+            algorithms=["HS256"],
+        )["jti"]
+        == token.session_id
+    )
 
 
 @pytest.mark.parametrize(
@@ -109,8 +119,6 @@ def test_token_requires_a_stored_session(session_is_stored: bool) -> None:
 
     assert claims is not None
     active_session_id = token.session_id if session_is_stored else None
-    active = asyncio.run(
-        AuthSessionRepository(FakeSession(active_session_id)).is_active(claims)
-    )
+    active = asyncio.run(AuthSessionRepository(FakeSession(active_session_id)).is_active(claims))
 
     assert active is session_is_stored

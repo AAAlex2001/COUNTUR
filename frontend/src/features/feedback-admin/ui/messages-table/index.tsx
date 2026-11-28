@@ -1,7 +1,7 @@
 import Link from "next/link";
+import type { FeedbackMessage } from "@/entities/feedback";
 import { adminFeedbackPath } from "@/shared/lib/admin-paths";
 import { formatShortDate } from "@/shared/lib/date";
-import type { FeedbackMessage } from "../../model/types";
 import StatusBadge from "../status-badge";
 import styles from "./style.module.scss";
 

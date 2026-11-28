@@ -1,9 +1,9 @@
 import logging
 from datetime import UTC, datetime, timedelta
 
-from app.mail import EmailClient, MailDeliveryError, MailNotConfiguredError
+from app.core.mail import EmailClient, MailDeliveryError, MailNotConfiguredError
 from app.stock_notifications.letters import stock_notification
-from app.stock_notifications.repository import StockSubscriptionRepository
+from app.stock_notifications.repo import StockSubscriptionRepository
 
 logger = logging.getLogger(__name__)
 
@@ -23,19 +23,22 @@ class SendStockNotificationUseCase:
     async def execute(self) -> bool:
         """Обработать ближайшую подписку из очереди."""
 
-        notice = await self.subscriptions.next_notice()
-        if notice is None:
+        subscription = await self.subscriptions.next_subscription()
+        if subscription is None:
             return False
 
-        letter = stock_notification(notice.product_name, notice.product_slug, self.site_url)
+        email = await self.subscriptions.recipient_email(subscription.user_id)
+        name, slug = await self.subscriptions.product_details(subscription.product_id)
+        letter = stock_notification(name, slug, self.site_url)
+
         try:
-            await self.mail.send(notice.email, letter)
+            await self.mail.send(email, letter)
         except (MailDeliveryError, MailNotConfiguredError):
-            notice.subscription.next_attempt_at = datetime.now(UTC) + timedelta(minutes=5)
+            subscription.next_attempt_at = datetime.now(UTC) + timedelta(minutes=5)
             logger.warning(
-                "Отложено письмо о поступлении товара %s", notice.subscription.product_id
+                "Отложено письмо о поступлении товара %s", subscription.product_id
             )
         else:
-            await self.subscriptions.mark_notified(notice.subscription)
+            await self.subscriptions.mark_notified(subscription)
 
         return True

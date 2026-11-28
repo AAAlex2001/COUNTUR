@@ -1,4 +1,4 @@
-import type { AuthAction, AuthState, LogoutAction, LogoutState } from "./types";
+import type { AuthAction, AuthState } from "./types";
 
 export const INITIAL_AUTH: AuthState = {
   tab: "login",
@@ -7,6 +7,7 @@ export const INITIAL_AUTH: AuthState = {
   pending: false,
 };
 
+/** Обновляет форму входа или регистрации. */
 export const authReducer = (state: AuthState, action: AuthAction): AuthState => {
   switch (action.type) {
     case "tab/change":
@@ -26,19 +27,6 @@ export const authReducer = (state: AuthState, action: AuthAction): AuthState => 
 
     case "submit/success":
       return INITIAL_AUTH;
-
-    default:
-      return state;
-  }
-};
-
-export const logoutReducer = (state: LogoutState, action: LogoutAction): LogoutState => {
-  switch (action.type) {
-    case "logout/start":
-      return { pending: true };
-
-    case "logout/finish":
-      return { pending: false };
 
     default:
       return state;

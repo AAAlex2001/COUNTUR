@@ -6,9 +6,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from app.config import get_settings
-from app.mail import EmailClient
-from app.mail_content import MailContent
+from app.core.config import get_settings
+from app.core.mail import EmailClient
+from app.core.mail_content import MailContent
 from app.orders.letters import REPLY_EMAIL, order_confirmation
 from app.orders.models import DeliveryMethod, Order, OrderItem
 from app.stock_notifications.letters import stock_notification
@@ -52,7 +52,7 @@ def test_send_multipart_mail(monkeypatch, port, transport) -> None:
         }
     )
     connect = MagicMock()
-    monkeypatch.setattr(f"app.mail.smtplib.{transport}", connect)
+    monkeypatch.setattr(f"app.core.mail.smtplib.{transport}", connect)
     content = MailContent(subject="Ответ", heading="Поддержка", body="a<b\nНовая строка")
     asyncio.run(EmailClient(settings).send("buyer@example.test", content))
 

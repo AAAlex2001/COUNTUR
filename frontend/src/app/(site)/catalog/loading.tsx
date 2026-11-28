@@ -1,4 +1,4 @@
-import CatalogLoading from "@/widgets/catalog/ui/loading";
+import { CatalogLoading } from "@/widgets/catalog";
 
 /** Показывается, пока сервер собирает каталог. */
 export default function Loading() {

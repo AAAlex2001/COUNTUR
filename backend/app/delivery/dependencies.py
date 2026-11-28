@@ -4,9 +4,10 @@ from typing import Annotated
 from fastapi import Depends, Request
 from httpx import AsyncClient
 
-from app.config import Settings, get_settings
+from app.core.config import Settings, get_settings
 from app.delivery.client import CdekClient
 from app.delivery.usecases.estimate_delivery import EstimateDeliveryUseCase
+from app.delivery.usecases.get_delivery_availability import GetDeliveryAvailabilityUseCase
 
 
 async def get_cdek_client(request: Request) -> AsyncIterator[CdekClient]:
@@ -27,3 +28,11 @@ def get_estimate_delivery_usecase(
         origin_code=settings.cdek_origin_city_code,
         enabled=settings.delivery_enabled,
     )
+
+
+def get_availability_usecase(
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> GetDeliveryAvailabilityUseCase:
+    """Проверить доступность доставки."""
+
+    return GetDeliveryAvailabilityUseCase(settings=settings)

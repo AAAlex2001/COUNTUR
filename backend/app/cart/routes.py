@@ -1,113 +1,74 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, status
 
 from app.cart.dependencies import (
     get_add_item_usecase,
-    get_cart_repository,
+    get_cart_usecase,
+    get_clear_cart_usecase,
     get_remove_item_usecase,
     get_set_quantity_usecase,
 )
-from app.cart.exceptions import (
-    CartItemNotFoundError,
-    NotEnoughStockError,
-    ProductUnavailableError,
-)
-from app.cart.repository import CartRepository
-from app.cart.schemas import CartItemAddSchema, CartItemUpdateSchema, CartSchema, build_cart_schema
-from app.cart.usecases.add_item import AddCartItemUseCase
-from app.cart.usecases.remove_item import RemoveCartItemUseCase
-from app.cart.usecases.set_quantity import SetCartItemQuantityUseCase
-from app.catalog.exceptions import ProductNotFoundError
-from app.users.dependencies import require_user
-from app.users.models import User
+from app.cart.schemas import CartItemAddSchema, CartItemUpdateSchema, CartSchema
+from app.cart.usecases.add_cart_item import AddCartItemUseCase
+from app.cart.usecases.clear_cart import ClearCartUseCase
+from app.cart.usecases.get_cart import GetCartUseCase
+from app.cart.usecases.remove_cart_item import RemoveCartItemUseCase
+from app.cart.usecases.set_cart_item_quantity import SetCartItemQuantityUseCase
+from app.users.dependencies import CurrentUser
 
 router = APIRouter(prefix="/cart", tags=["cart"])
 
 
 @router.get("")
 async def get_cart(
-    user: User = Depends(require_user),
-    cart: CartRepository = Depends(get_cart_repository),
+    user: CurrentUser,
+    usecase: Annotated[GetCartUseCase, Depends(get_cart_usecase)],
 ) -> CartSchema:
-    """Корзина покупателя: состав и итоговая стоимость."""
+    """Показать корзину."""
 
-    items = await cart.list_items(user.id)
-
-    return build_cart_schema(items)
+    return await usecase.execute(user.id)
 
 
 @router.post("/items")
 async def add_item(
     payload: CartItemAddSchema,
-    user: User = Depends(require_user),
-    usecase: AddCartItemUseCase = Depends(get_add_item_usecase),
+    user: CurrentUser,
+    usecase: Annotated[AddCartItemUseCase, Depends(get_add_item_usecase)],
 ) -> CartSchema:
     """Добавить товар в корзину. Повторное добавление увеличивает количество."""
 
-    try:
-        items = await usecase.execute(user.id, payload.product_id, payload.quantity)
-    except ProductNotFoundError as error:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Товар не найден",
-        ) from error
-    except (ProductUnavailableError, NotEnoughStockError) as error:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=str(error),
-        ) from error
-
-    return build_cart_schema(items)
+    return await usecase.execute(user.id, payload.product_id, payload.quantity)
 
 
 @router.patch("/items/{product_id}")
 async def set_item_quantity(
     product_id: int,
     payload: CartItemUpdateSchema,
-    user: User = Depends(require_user),
-    usecase: SetCartItemQuantityUseCase = Depends(get_set_quantity_usecase),
+    user: CurrentUser,
+    usecase: Annotated[SetCartItemQuantityUseCase, Depends(get_set_quantity_usecase)],
 ) -> CartSchema:
     """Изменить количество товара в корзине."""
 
-    try:
-        items = await usecase.execute(user.id, product_id, payload.quantity)
-    except CartItemNotFoundError as error:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Товара нет в корзине",
-        ) from error
-    except (ProductUnavailableError, NotEnoughStockError) as error:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=str(error),
-        ) from error
-
-    return build_cart_schema(items)
+    return await usecase.execute(user.id, product_id, payload.quantity)
 
 
 @router.delete("/items/{product_id}")
 async def remove_item(
     product_id: int,
-    user: User = Depends(require_user),
-    usecase: RemoveCartItemUseCase = Depends(get_remove_item_usecase),
+    user: CurrentUser,
+    usecase: Annotated[RemoveCartItemUseCase, Depends(get_remove_item_usecase)],
 ) -> CartSchema:
     """Удалить товар из корзины."""
 
-    try:
-        items = await usecase.execute(user.id, product_id)
-    except CartItemNotFoundError as error:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Товара нет в корзине",
-        ) from error
-
-    return build_cart_schema(items)
+    return await usecase.execute(user.id, product_id)
 
 
 @router.delete("", status_code=status.HTTP_204_NO_CONTENT)
 async def clear_cart(
-    user: User = Depends(require_user),
-    cart: CartRepository = Depends(get_cart_repository),
+    user: CurrentUser,
+    usecase: Annotated[ClearCartUseCase, Depends(get_clear_cart_usecase)],
 ) -> None:
     """Очистить корзину."""
 
-    await cart.clear(user.id)
+    await usecase.execute(user.id)

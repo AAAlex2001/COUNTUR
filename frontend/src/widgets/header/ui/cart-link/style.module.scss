@@ -20,7 +20,7 @@
 }
 
 .cart:hover .total,
-.cart.active .total {
+.cart[aria-current] .total {
   color: #13d8f4;
 }
 

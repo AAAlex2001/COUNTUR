@@ -1,74 +1,63 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { useUser } from "@/entities/user";
-import { fetchCart } from "../api/cart";
-import { EMPTY_CART, type Cart } from "./types";
+import { createContext, useContext, useRef, type ReactNode } from "react";
+import { addCartItem, removeCartItem, setCartItemQuantity } from "../api/cart";
+import type { Cart } from "./types";
+import { useCartContents } from "./use-cart-contents";
 
 type CartValue = {
   cart: Cart;
   loaded: boolean;
   error: boolean;
-  setCart: (cart: Cart) => void;
+  addItem: (productId: number, quantity: number) => Promise<boolean>;
+  setQuantity: (productId: number, quantity: number) => Promise<boolean>;
+  removeItem: (productId: number) => Promise<boolean>;
 };
 
 const CartContext = createContext<CartValue | null>(null);
 
 type CartProviderProps = {
-  initialCart: Cart;
+  signedIn: boolean;
+  session: AbortSignal;
+  initialCart: Cart | null;
   children: ReactNode;
 };
 
 /** Хранит корзину покупателя: с сервера приходит готовой, после смены аккаунта перечитывается. */
-export const CartProvider = ({ initialCart, children }: CartProviderProps) => {
-  const { user } = useUser();
-  const [cart, setCart] = useState(initialCart);
-  const [loadedFor, setLoadedFor] = useState(user?.id ?? null);
-  const [errorFor, setErrorFor] = useState<number | null>(null);
+export const CartProvider = ({ signedIn, session, initialCart, children }: CartProviderProps) => {
+  const { cart, loaded, error, replaceCart } = useCartContents(signedIn, session, initialCart);
+  const queue = useRef({ session, lastChange: Promise.resolve(false) });
 
-  useEffect(() => {
-    if (!user || user.id === loadedFor) return;
+  /** Сохранить изменения корзины в порядке кликов покупателя. */
+  function changeCart(request: () => Promise<Cart>) {
+    const previous = queue.current.session === session ? queue.current.lastChange : Promise.resolve(false);
+    const change = previous.then(async () => {
+      if (!signedIn || session.aborted) return false;
 
-    const userId = user.id;
-    let isActive = true;
+      const updated = await request();
+      if (session.aborted) return false;
 
-    fetchCart()
-      .then((nextCart) => {
-        if (!isActive) return;
+      replaceCart(updated);
+      return true;
+    });
 
-        setCart(nextCart);
-        setLoadedFor(userId);
-      })
-      .catch(() => {
-        if (!isActive) return;
+    queue.current = { session, lastChange: change.catch(() => false) };
+    return change;
+  }
 
-        setCart(EMPTY_CART);
-        setErrorFor(userId);
-        setLoadedFor(userId);
-      });
-
-    return () => {
-      isActive = false;
-    };
-  }, [user, loadedFor]);
-
-  const ready = user !== null && loadedFor === user.id;
-  const error = user !== null && errorFor === user.id;
-
-  const value = {
-    cart: ready ? cart : EMPTY_CART,
-    loaded: user === null || ready,
+  const value: CartValue = {
+    cart,
+    loaded,
     error,
-    setCart: (nextCart: Cart) => {
-      setCart(nextCart);
-      setErrorFor(null);
-    },
+    addItem: (id, quantity) => changeCart(() => addCartItem(id, quantity, session)),
+    setQuantity: (id, quantity) => changeCart(() => setCartItemQuantity(id, quantity, session)),
+    removeItem: (id) => changeCart(() => removeCartItem(id, session)),
   };
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 };
 
-/** Корзина из CartProvider и функция её замены. */
+/** Получить корзину покупателя и действия с её содержимым. */
 export const useCart = (): CartValue => {
   const value = useContext(CartContext);
 

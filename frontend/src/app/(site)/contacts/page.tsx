@@ -5,6 +5,7 @@ import EmptyState from "@/shared/ui/empty-state";
 import { HeadphonesIcon } from "@/shared/ui/icons";
 import Contacts from "@/widgets/contacts";
 
+/** Подставить заголовок и описание из настроек контактов. */
 export const generateMetadata = async (): Promise<Metadata> => {
   const settings = await getContacts();
   return {

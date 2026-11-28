@@ -1,8 +1,8 @@
 type JsonLdProps = {
-  data: Record<string, unknown>;
+  data: object;
 };
 
-/** Структурированные данные schema.org для поисковиков. Рендерится в <head> страницы. */
+/** Добавить на страницу структурированные данные для поисковых систем. */
 const JsonLd = ({ data }: JsonLdProps) => (
   <script
     type="application/ld+json"

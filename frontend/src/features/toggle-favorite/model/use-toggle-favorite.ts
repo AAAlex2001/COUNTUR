@@ -1,19 +1,18 @@
 "use client";
 
-import { useReducer } from "react";
-import { addFavorite, fetchFavorites, removeFavorite, useFavorites } from "@/entities/favorite";
+import { useFavorites } from "@/entities/favorite";
+import type { ProductCardData } from "@/entities/product";
 import { useUser } from "@/entities/user";
 import { errorMessage } from "@/shared/lib/errors";
 import { useToast } from "@/shared/ui/toaster";
-import { favoriteReducer } from "./reducer";
 
 /** Добавление товара в избранное и удаление из него. Без входа открывает окно входа. */
-export const useToggleFavorite = (productId: number) => {
-  const { user, openAuth } = useUser();
-  const { products, ids, setProducts } = useFavorites();
+export const useToggleFavorite = (product: ProductCardData) => {
+  const { user, openAuth, sessionSignal } = useUser();
+  const { ids, loaded, error, reload, savingIds, saveFavorite } = useFavorites();
   const toast = useToast();
-  const [state, dispatch] = useReducer(favoriteReducer, { pending: false });
-  const active = ids.includes(productId);
+  const pending = savingIds.includes(product.id) || !loaded;
+  const active = ids.includes(product.id);
 
   const toggle = async () => {
     if (!user) {
@@ -22,24 +21,23 @@ export const useToggleFavorite = (productId: number) => {
       return;
     }
 
-    dispatch({ type: "toggle/start" });
+    if (pending) return;
+    if (error) {
+      reload();
+      toast({ text: "Не удалось загрузить избранное. Обновляем список.", tone: "error" });
+      return;
+    }
 
     try {
-      if (active) {
-        await removeFavorite(productId);
-        setProducts(products.filter((product) => product.id !== productId));
-        toast("Товар убран из избранного");
-      } else {
-        await addFavorite(productId);
-        setProducts(await fetchFavorites());
-        toast("Товар добавлен в избранное");
-      }
+      const saved = await saveFavorite(product, !active);
+      if (!saved) return;
+
+      toast({ text: active ? "Товар убран из избранного" : "Товар добавлен в избранное" });
     } catch (failure) {
-      toast(errorMessage(failure, "Не удалось изменить избранное"), "error");
-    } finally {
-      dispatch({ type: "toggle/finish" });
+      if (sessionSignal.aborted) return;
+      toast({ text: errorMessage(failure, "Не удалось изменить избранное"), tone: "error" });
     }
   };
 
-  return { state, active, toggle };
+  return { pending, active, toggle };
 };

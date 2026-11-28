@@ -1,8 +1,8 @@
 import cn from "classnames";
 import Link from "next/link";
+import type { AdminCollection } from "@/entities/collection";
 import { adminCollectionPath } from "@/shared/lib/admin-paths";
 import { plural } from "@/shared/lib/text";
-import type { AdminCollection } from "../../model/types";
 import styles from "./style.module.scss";
 
 type CollectionsTableProps = {

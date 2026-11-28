@@ -1,27 +1,24 @@
-from fastapi import APIRouter, Depends, HTTPException
+from typing import Annotated
 
-from app.catalog.exceptions import ProductNotFoundError
+from fastapi import APIRouter, Depends
+
 from app.stock_notifications.dependencies import (
     get_list_subscriptions_usecase,
     get_subscribe_usecase,
     get_unsubscribe_usecase,
 )
-from app.stock_notifications.usecases.list_subscriptions import ListStockSubscriptionsUseCase
-from app.stock_notifications.usecases.subscribe import (
-    ProductAlreadyAvailableError,
-    SubscribeToStockUseCase,
-)
-from app.stock_notifications.usecases.unsubscribe import UnsubscribeFromStockUseCase
-from app.users.dependencies import require_user
-from app.users.models import User
+from app.stock_notifications.usecases.list_stock_subscriptions import ListStockSubscriptionsUseCase
+from app.stock_notifications.usecases.subscribe_to_stock import SubscribeToStockUseCase
+from app.stock_notifications.usecases.unsubscribe_from_stock import UnsubscribeFromStockUseCase
+from app.users.dependencies import CurrentUser
 
 router = APIRouter(prefix="/stock-subscriptions", tags=["stock-subscriptions"])
 
 
 @router.get("")
 async def list_subscriptions(
-    user: User = Depends(require_user),
-    usecase: ListStockSubscriptionsUseCase = Depends(get_list_subscriptions_usecase),
+    user: CurrentUser,
+    usecase: Annotated[ListStockSubscriptionsUseCase, Depends(get_list_subscriptions_usecase)],
 ) -> list[int]:
     """Возвращает активные колокольчики вошедшего покупателя."""
 
@@ -31,24 +28,19 @@ async def list_subscriptions(
 @router.put("/{product_id}", status_code=204)
 async def subscribe(
     product_id: int,
-    user: User = Depends(require_user),
-    usecase: SubscribeToStockUseCase = Depends(get_subscribe_usecase),
+    user: CurrentUser,
+    usecase: Annotated[SubscribeToStockUseCase, Depends(get_subscribe_usecase)],
 ) -> None:
     """Включает разовое уведомление для покупателя."""
 
-    try:
-        await usecase.execute(user.id, product_id)
-    except ProductNotFoundError as error:
-        raise HTTPException(404, "Товар не найден") from error
-    except ProductAlreadyAvailableError as error:
-        raise HTTPException(409, "Товар уже в наличии") from error
+    await usecase.execute(user.id, product_id)
 
 
 @router.delete("/{product_id}", status_code=204)
 async def unsubscribe(
     product_id: int,
-    user: User = Depends(require_user),
-    usecase: UnsubscribeFromStockUseCase = Depends(get_unsubscribe_usecase),
+    user: CurrentUser,
+    usecase: Annotated[UnsubscribeFromStockUseCase, Depends(get_unsubscribe_usecase)],
 ) -> None:
     """Отменяет уведомление для текущего аккаунта."""
 

@@ -1,18 +1,20 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Request, Response, status
 
 from app.admin.dependencies import (
     ADMIN_COOKIE,
     clear_admin_cookie,
-    get_auth_session_repository,
+    get_current_admin_usecase,
     get_login_usecase,
-    require_admin,
     set_admin_cookie,
 )
-from app.admin.exceptions import InvalidCredentialsError
 from app.admin.schemas import AdminLoginSchema, AdminOutSchema
-from app.admin.usecases.login import LoginAdminUseCase
-from app.auth.repository import AuthSessionRepository
-from app.tokens import TokenRole, create_token
+from app.admin.usecases.get_current_admin import GetCurrentAdminUseCase
+from app.admin.usecases.login_admin import LoginAdminUseCase
+from app.auth.dependencies import get_logout_usecase
+from app.auth.usecases.logout import LogoutUseCase
+from app.core.tokens import TokenRole
 
 router = APIRouter(prefix="/admin/auth", tags=["admin: auth"])
 
@@ -21,40 +23,33 @@ router = APIRouter(prefix="/admin/auth", tags=["admin: auth"])
 async def login(
     payload: AdminLoginSchema,
     response: Response,
-    usecase: LoginAdminUseCase = Depends(get_login_usecase),
-    sessions: AuthSessionRepository = Depends(get_auth_session_repository),
+    usecase: Annotated[LoginAdminUseCase, Depends(get_login_usecase)],
 ) -> AdminOutSchema:
     """Вход в административную панель. Выдаёт cookie с токеном."""
 
-    try:
-        admin_login = usecase.execute(payload)
-    except InvalidCredentialsError as error:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Неверный логин или пароль",
-        ) from error
-
-    token = create_token(admin_login, TokenRole.ADMIN)
-    await sessions.create(token)
+    admin, token = await usecase.execute(payload)
     set_admin_cookie(response, token.value)
 
-    return AdminOutSchema(login=admin_login)
+    return admin
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 async def logout(
     request: Request,
     response: Response,
-    sessions: AuthSessionRepository = Depends(get_auth_session_repository),
+    usecase: Annotated[LogoutUseCase, Depends(get_logout_usecase)],
 ) -> None:
     """Отозвать сессию и удалить cookie."""
 
-    await sessions.revoke_token(request.cookies.get(ADMIN_COOKIE), TokenRole.ADMIN)
+    await usecase.execute(request.cookies.get(ADMIN_COOKIE), TokenRole.ADMIN)
     clear_admin_cookie(response)
 
 
 @router.get("/me")
-async def me(admin_login: str = Depends(require_admin)) -> AdminOutSchema:
+async def me(
+    request: Request,
+    usecase: Annotated[GetCurrentAdminUseCase, Depends(get_current_admin_usecase)],
+) -> AdminOutSchema:
     """Текущий администратор по cookie. Панель вызывает при открытии страницы."""
 
-    return AdminOutSchema(login=admin_login)
+    return await usecase.execute(request.cookies.get(ADMIN_COOKIE))

@@ -2,10 +2,9 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.cart.models import CartItem
 from app.cart.validators import MAX_QUANTITY
 from app.catalog.models import Availability
-from app.catalog.schemas import BrandSchema
+from app.catalog.product_details import BrandSchema
 
 
 class CartItemAddSchema(BaseModel):
@@ -40,9 +39,21 @@ class CartProductSchema(BaseModel):
 class CartItemSchema(BaseModel):
     """Строка корзины."""
 
+    model_config = ConfigDict(from_attributes=True)
+
     product: CartProductSchema
     quantity: int = Field(..., description="Количество")
     subtotal: Decimal = Field(..., description="Стоимость строки")
+
+
+class CartSchema(BaseModel):
+    """Корзина целиком: состав и итоговая стоимость."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    items: list[CartItemSchema]
+    total_quantity: int = Field(..., description="Сколько всего штук")
+    total: Decimal = Field(..., description="Итоговая стоимость")
 
 
 class CartPageSchema(BaseModel):
@@ -50,36 +61,3 @@ class CartPageSchema(BaseModel):
 
     items: list[CartItemSchema]
     total: int = Field(..., description="Сколько всего позиций в корзине")
-
-
-class CartSchema(BaseModel):
-    """Корзина целиком: состав и итоговая стоимость."""
-
-    items: list[CartItemSchema]
-    total_quantity: int = Field(..., description="Сколько всего штук")
-    total: Decimal = Field(..., description="Итоговая стоимость")
-
-
-def build_cart_rows(items: list[CartItem]) -> list[CartItemSchema]:
-    """Строки корзины с подытогами."""
-
-    return [
-        CartItemSchema(
-            product=CartProductSchema.model_validate(item.product),
-            quantity=item.quantity,
-            subtotal=item.product.price * item.quantity,
-        )
-        for item in items
-    ]
-
-
-def build_cart_schema(items: list[CartItem]) -> CartSchema:
-    """Собрать корзину для ответа: строки с подытогами и общий итог."""
-
-    rows = build_cart_rows(items)
-
-    return CartSchema(
-        items=rows,
-        total_quantity=sum(row.quantity for row in rows),
-        total=sum((row.subtotal for row in rows), Decimal("0")),
-    )

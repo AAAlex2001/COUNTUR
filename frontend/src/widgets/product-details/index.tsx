@@ -14,13 +14,18 @@ import ProductTabs from "./ui/product-tabs";
 import Purchase from "./ui/purchase";
 import styles from "./style.module.scss";
 
+export { default as ProductLoading } from "./ui/loading";
+
 type ProductDetailsProps = {
   product: Product;
   reviews: ReviewList;
 };
 
 /** Страница товара: галерея, описание с ценой и вкладки с характеристиками и отзывами. */
-const ProductDetails = ({ product, reviews }: ProductDetailsProps) => (
+const ProductDetails = ({
+  product: { images, sku, short_description, description, specs, ...product },
+  reviews,
+}: ProductDetailsProps) => (
   <section className={styles.details}>
     <Breadcrumbs
       items={[
@@ -32,13 +37,13 @@ const ProductDetails = ({ product, reviews }: ProductDetailsProps) => (
     />
 
     <div className={styles.hero}>
-      <Gallery name={product.name} images={product.images} />
+      <Gallery key={product.id} name={product.name} images={images} />
 
       <div className={styles.info}>
         <div className={styles.meta}>
           {product.brand && <span className={styles.brand}>{product.brand.name}</span>}
           {product.is_hit && <Badge>Хит</Badge>}
-          {product.sku && <span className={styles.sku}>Арт. {product.sku}</span>}
+          {sku && <span className={styles.sku}>Арт. {sku}</span>}
         </div>
 
         <h1 className={styles.name}>{product.name}</h1>
@@ -48,8 +53,8 @@ const ProductDetails = ({ product, reviews }: ProductDetailsProps) => (
           <StockStatus availability={product.availability} />
         </div>
 
-        {product.short_description && (
-          <p className={styles.description}>{product.short_description}</p>
+        {short_description && (
+          <p className={styles.description}>{short_description}</p>
         )}
 
         <div className={styles.chips}>
@@ -66,8 +71,8 @@ const ProductDetails = ({ product, reviews }: ProductDetailsProps) => (
 
     <ProductTabs
       slug={product.slug}
-      specs={product.specs}
-      description={product.description}
+      specs={specs}
+      description={description}
       reviews={reviews}
     />
   </section>

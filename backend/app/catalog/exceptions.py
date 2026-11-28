@@ -1,4 +1,4 @@
-"""Ошибки бизнес-логики каталога. Роутеры переводят их в HTTP-коды."""
+"""Ошибки бизнес-логики каталога."""
 
 
 class ProductNotFoundError(LookupError):
@@ -43,3 +43,11 @@ class AttributeAlreadyExistsError(ValueError):
 
 class CategoryInUseError(ValueError):
     """Категорию нельзя удалить, пока в ней есть товары."""
+
+
+class LastProductImageError(ValueError):
+    """Последнее фото опубликованного товара."""
+
+
+class InvalidProductCategoryError(ValueError):
+    """Категория товара отсутствует."""

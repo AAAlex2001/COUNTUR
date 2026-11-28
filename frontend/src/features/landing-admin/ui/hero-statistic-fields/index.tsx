@@ -5,32 +5,16 @@ import FieldGrid from "@/shared/ui/field-grid";
 import Input from "@/shared/ui/input";
 import styles from "./style.module.scss";
 
-const MAX_STATISTICS = 8;
-
 type HeroStatisticFieldsProps = {
   statistics: HeroStatistic[];
-  onChange: (statistics: HeroStatistic[]) => void;
+  canAdd: boolean;
+  onAdd: () => void;
+  onChange: (index: number, fields: Partial<HeroStatistic>) => void;
+  onRemove: (index: number) => void;
 };
 
 /** Редактирует значения и подписи показателей в порядке показа. */
-const HeroStatisticFields = ({ statistics, onChange }: HeroStatisticFieldsProps) => {
-  /** Заменяет показатель на выбранной позиции. */
-  const updateStatistic = (index: number, statistic: HeroStatistic) => {
-    const updated = statistics.slice();
-    updated[index] = statistic;
-    onChange(updated);
-  };
-
-  /** Удаляет показатель из черновика. */
-  const removeStatistic = (index: number) => {
-    onChange(statistics.filter((_, position) => position !== index));
-  };
-
-  /** Добавляет пустую строку для нового показателя. */
-  const addStatistic = () => {
-    onChange(statistics.concat({ value: "", label: "" }));
-  };
-
+const HeroStatisticFields = ({ statistics, canAdd, onAdd, onChange, onRemove }: HeroStatisticFieldsProps) => {
   return (
     <section className={styles.statistics}>
       <h3 className={styles.title}>Показатели</h3>
@@ -42,7 +26,7 @@ const HeroStatisticFields = ({ statistics, onChange }: HeroStatisticFieldsProps)
                 ariaLabel={`Значение показателя ${index + 1}`}
                 maxLength={40}
                 value={statistic.value}
-                onChange={(value) => updateStatistic(index, { value, label: statistic.label })}
+                onChange={(value) => onChange(index, { value })}
               />
             </Field>
             <Field label="Подпись">
@@ -50,11 +34,11 @@ const HeroStatisticFields = ({ statistics, onChange }: HeroStatisticFieldsProps)
                 ariaLabel={`Подпись показателя ${index + 1}`}
                 maxLength={60}
                 value={statistic.label}
-                onChange={(label) => updateStatistic(index, { value: statistic.value, label })}
+                onChange={(label) => onChange(index, { label })}
               />
             </Field>
           </FieldGrid>
-          <Button className={styles.action} variant="ghost" size="sm" onClick={() => removeStatistic(index)}>
+          <Button className={styles.action} variant="ghost" size="sm" onClick={() => onRemove(index)}>
             Удалить показатель
           </Button>
         </div>
@@ -63,8 +47,8 @@ const HeroStatisticFields = ({ statistics, onChange }: HeroStatisticFieldsProps)
       <Button
         className={styles.action}
         variant="outline"
-        disabled={statistics.length >= MAX_STATISTICS}
-        onClick={addStatistic}
+        disabled={!canAdd}
+        onClick={onAdd}
       >
         Добавить показатель
       </Button>

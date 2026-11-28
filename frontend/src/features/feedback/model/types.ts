@@ -1,10 +1,4 @@
-export type FeedbackFields = {
-  name: string;
-  email: string;
-  subject: string;
-  message: string;
-  consent: boolean;
-};
+import type { FeedbackFields } from "@/entities/feedback";
 
 export type FeedbackState = {
   fields: FeedbackFields;

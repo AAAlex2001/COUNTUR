@@ -1,4 +1,5 @@
-import type { FeedbackAction, FeedbackFields, FeedbackState } from "./types";
+import type { FeedbackFields } from "@/entities/feedback";
+import type { FeedbackAction, FeedbackState } from "./types";
 
 export const EMPTY_FIELDS: FeedbackFields = {
   name: "",
@@ -8,6 +9,7 @@ export const EMPTY_FIELDS: FeedbackFields = {
   consent: false,
 };
 
+/** Обновляет форму обращения и результат отправки. */
 export const feedbackReducer = (state: FeedbackState, action: FeedbackAction): FeedbackState => {
   switch (action.type) {
     case "fields/change":

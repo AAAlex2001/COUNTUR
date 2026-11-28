@@ -13,7 +13,7 @@ import styles from "./style.module.scss";
 
 const IMAGE_SIZES = "(min-width: 1440px) 262px, (min-width: 768px) 330px, 100vw";
 
-export type ProductActionsProps = Pick<ProductCardData, "id" | "name" | "availability">;
+export type ProductActionsProps = { product: ProductCardData };
 export type ProductActions = ComponentType<ProductActionsProps>;
 
 type ProductCardProps = {
@@ -73,7 +73,7 @@ const ProductCard = ({ product, actions: Actions, view = "grid" }: ProductCardPr
             <span className={styles.price}>{formatRub(product.price)}</span>
           </div>
 
-          {Actions && <Actions id={product.id} name={product.name} availability={product.availability} />}
+          {Actions && <Actions product={product} />}
         </div>
 
         <StockStatus availability={product.availability} size="sm" />

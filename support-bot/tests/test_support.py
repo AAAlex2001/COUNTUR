@@ -1,13 +1,20 @@
+from itertools import count
 from types import SimpleNamespace
 from unittest.mock import Mock
 
-from sqlalchemy.exc import OperationalError
+from app.support.exceptions import ReplyStorageError
+import pytest
+from requests import ConnectionError
+from telebot.apihelper import ApiTelegramException
 
 from tests.fakes import FakeBot, FakeReplies, make_handlers
+
+message_ids = count(1)
 
 
 def make_message(chat_id, text, user_id=None):
     return SimpleNamespace(
+        message_id=next(message_ids),
         chat=SimpleNamespace(id=chat_id),
         from_user=SimpleNamespace(id=user_id if user_id is not None else chat_id),
         text=text,
@@ -184,14 +191,16 @@ def test_admin_can_reply_to_persisted_request():
     request_id = bot.messages[-2][2].keyboard[0][0].callback_data.removeprefix("reply:")
     restarted_support = make_handlers(bot, replies)
     restarted_support.select_reply(reply_callback(request_id))
-    restarted_support.receive_text(make_message(999, "Пожалуйста, пришлите номер заказа."))
+    restarted_support.receive_text(
+        make_message(999, "Пожалуйста, пришлите номер заказа.")
+    )
 
     assert bot.messages[-2] == (
         123,
         f"Ответ поддержки по заявке #{request_id}:\n\nПожалуйста, пришлите номер заказа.",
         None,
     )
-    assert restarted_support.replies.get_recipient(request_id) is None
+    assert replies.get_recipient(request_id) is None
 
 
 def test_non_admin_cannot_start_reply():
@@ -200,25 +209,26 @@ def test_non_admin_cannot_start_reply():
     support.select_reply(reply_callback("unknown", owner=123))
 
     assert bot.callback_answers == [("click", "Эта кнопка доступна только владельцу.")]
-    assert support.selected_request_id is None
+    assert support.replies.selected_request_id is None
 
 
 def test_failed_admin_reply_can_be_retried(caplog):
     bot = FakeBot()
-    support = make_handlers(bot)
+    replies = FakeReplies()
+    support = make_handlers(bot, replies)
     complete_request(support, 123, "Гарантия", "Сломался экран")
     request_id = bot.messages[-2][2].keyboard[0][0].callback_data.removeprefix("reply:")
     support.select_reply(reply_callback(request_id))
 
     bot.fail_to_user = True
     support.receive_text(make_message(999, "Ответ покупателю"))
-    assert support.replies.get_recipient(request_id) == 123
+    assert replies.get_recipient(request_id) == 123
     assert "Не удалось отправить ответ по заявке" in caplog.text
 
     bot.fail_to_user = False
     support.receive_text(make_message(999, "Ответ покупателю"))
     assert bot.messages[-2][0] == 123
-    assert support.replies.get_recipient(request_id) is None
+    assert replies.get_recipient(request_id) is None
 
 
 def test_long_addition_leaves_draft_ready_to_send():
@@ -241,11 +251,11 @@ def test_selecting_closed_request_clears_previous_recipient():
     support = make_handlers(bot, replies)
 
     support.select_reply(reply_callback("open"))
-    assert support.selected_request_id == "open"
+    assert support.replies.selected_request_id == "open"
 
     support.select_reply(reply_callback("closed"))
     support.receive_text(make_message(999, "Ответ"))
-    assert support.selected_request_id is None
+    assert support.replies.selected_request_id is None
     assert all(chat_id != 123 for chat_id, _, _ in bot.messages)
 
 
@@ -255,10 +265,107 @@ def test_sent_reply_is_deselected_if_closing_request_fails(monkeypatch):
     replies.add("open", 123)
     support = make_handlers(bot, replies)
     support.select_reply(reply_callback("open"))
-    monkeypatch.setattr(replies, "close", Mock(side_effect=OperationalError(None, None, OSError())))
+    monkeypatch.setattr(replies, "close", Mock(side_effect=ReplyStorageError()))
 
     support.receive_text(make_message(999, "Ответ"))
 
-    assert support.selected_request_id is None
+    assert support.replies.selected_request_id is None
     assert bot.messages[-2] == (123, "Ответ поддержки по заявке #open:\n\nОтвет", None)
     assert "закрыть заявку" in bot.messages[-1][1]
+
+
+def deliver_after_notice_failure(bot, handler, event, failure_flag):
+    setattr(bot, failure_flag, True)
+    with pytest.raises(ConnectionError):
+        handler(event)
+    failed_notice = bot.attempted_messages[-1]
+    setattr(bot, failure_flag, False)
+    handler(event)
+    assert bot.messages[-1] == failed_notice
+
+
+def test_replayed_form_messages_resend_prompts_and_forward_one_request():
+    bot = FakeBot()
+    replies = FakeReplies()
+    support = make_handlers(bot, replies)
+
+    for value in (
+        "Гарантия",
+        "Имя",
+        "@username",
+        "buyer@example.com",
+        "Вопрос",
+        "Модель",
+        "Нет",
+    ):
+        message = make_message(123, value)
+        if value in ("Имя", "@username", "buyer@example.com"):
+            support.receive_text(message)
+        else:
+            deliver_after_notice_failure(
+                bot, support.receive_text, message, "fail_to_user"
+            )
+
+    owner_messages = [text for chat, text, _ in bot.messages if chat == 999]
+    assert len(owner_messages) == 1
+    assert owner_messages[0].endswith("Вопрос: Вопрос\nДополнение: Модель")
+    assert len(replies.recipients) == 1
+    assert 123 not in support.requests.forms
+
+
+def test_replayed_retry_notice_does_not_consume_another_attempt():
+    bot = FakeBot()
+    bot.fail_to_admin = True
+    support = make_handlers(bot)
+    complete_request(support, 123, "Обслуживание", "Вопрос")
+
+    deliver_after_notice_failure(
+        bot, support.receive_text, make_message(123, "Да"), "fail_to_user"
+    )
+
+    assert support.requests.forms[123].retries == 1
+    assert sum(chat == 999 for chat, _, _ in bot.attempted_messages) == 2
+
+
+def test_replayed_owner_notices_preserve_callback_and_send_one_reply():
+    bot = FakeBot()
+    replies = FakeReplies()
+    replies.add("open", 123)
+    support = make_handlers(bot, replies)
+
+    deliver_after_notice_failure(
+        bot, support.select_reply, reply_callback("open"), "fail_to_admin"
+    )
+    assert bot.callback_answers == [("click", None)]
+    deliver_after_notice_failure(
+        bot, support.receive_text, make_message(999, "Ответ"), "fail_to_admin"
+    )
+
+    assert [chat for chat, _, _ in bot.messages].count(123) == 1
+    assert "отправлен пользователю" in bot.messages[-1][1]
+    assert replies.get_recipient("open") is None
+
+
+def test_callback_can_finish_after_telegram_stops_accepting_acknowledgements(
+    monkeypatch,
+):
+    bot = FakeBot()
+    replies = FakeReplies()
+    replies.add("open", 123)
+    support = make_handlers(bot, replies)
+    call = reply_callback("open")
+    expired = ApiTelegramException(
+        "answerCallbackQuery",
+        None,
+        {"error_code": 400, "description": "Bad Request: query is too old"},
+    )
+    monkeypatch.setattr(
+        bot, "answer_callback_query", Mock(side_effect=[ConnectionError(), expired])
+    )
+
+    with pytest.raises(ConnectionError):
+        support.select_reply(call)
+    support.select_reply(call)
+
+    assert support.replies.selected_request_id == "open"
+    assert "Напишите ответ" in bot.messages[-1][1]

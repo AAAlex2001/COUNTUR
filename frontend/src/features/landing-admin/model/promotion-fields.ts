@@ -1,4 +1,4 @@
-import type { PromotionFields } from "./types";
+import type { PromotionFields } from "@/entities/landing";
 
 type PromotionTextField = {
   name: keyof Omit<PromotionFields, "is_visible">;

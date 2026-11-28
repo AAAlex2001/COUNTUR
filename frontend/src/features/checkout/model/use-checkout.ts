@@ -26,7 +26,7 @@ export const useCheckout = (user: User) => {
     const error = validateContacts(state.contacts, state.consent);
 
     if (error) {
-      toast(error, "error");
+      toast({ text: error, tone: "error" });
     } else {
       dispatch({ type: "step/open", step: 1 });
     }

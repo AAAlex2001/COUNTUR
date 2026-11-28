@@ -1,15 +1,18 @@
+from typing import Annotated
+
 from fastapi import APIRouter, Depends
 
 from app.admin.dependencies import require_admin
-from app.documents.dependencies import (
-    get_document_by_slug,
-    get_document_repository,
+from app.documents.admin_dependencies import (
+    get_document_usecase,
+    get_list_documents_usecase,
     get_update_document_usecase,
 )
-from app.documents.models import Document
-from app.documents.repository import DocumentRepository
-from app.documents.schemas import DocumentSchema, DocumentUpdateSchema
-from app.documents.usecases.update_document import UpdateDocumentUseCase
+from app.documents.admin_schemas import DocumentUpdateSchema
+from app.documents.schemas import DocumentSchema
+from app.documents.usecases.admin.get_document import GetDocumentUseCase
+from app.documents.usecases.admin.list_documents import ListDocumentsUseCase
+from app.documents.usecases.admin.update_document import UpdateDocumentUseCase
 
 router = APIRouter(
     prefix="/admin/documents",
@@ -20,30 +23,29 @@ router = APIRouter(
 
 @router.get("")
 async def list_documents(
-    documents: DocumentRepository = Depends(get_document_repository),
+    usecase: Annotated[ListDocumentsUseCase, Depends(get_list_documents_usecase)],
 ) -> list[DocumentSchema]:
-    """Получить список документов."""
+    """Показать документы."""
 
-    items = await documents.list_all()
-
-    return [DocumentSchema.model_validate(item) for item in items]
+    return await usecase.execute()
 
 
 @router.get("/{slug}")
-async def get_document(document: Document = Depends(get_document_by_slug)) -> DocumentSchema:
-    """Открыть редактор документа."""
+async def get_document(
+    slug: str,
+    usecase: Annotated[GetDocumentUseCase, Depends(get_document_usecase)],
+) -> DocumentSchema:
+    """Показать документ."""
 
-    return DocumentSchema.model_validate(document)
+    return await usecase.execute(slug)
 
 
 @router.put("/{slug}")
 async def update_document(
     payload: DocumentUpdateSchema,
-    document: Document = Depends(get_document_by_slug),
-    usecase: UpdateDocumentUseCase = Depends(get_update_document_usecase),
+    slug: str,
+    usecase: Annotated[UpdateDocumentUseCase, Depends(get_update_document_usecase)],
 ) -> DocumentSchema:
     """Сохранить редакцию документа."""
 
-    updated = await usecase.execute(document, payload)
-
-    return DocumentSchema.model_validate(updated)
+    return await usecase.execute(slug, payload)

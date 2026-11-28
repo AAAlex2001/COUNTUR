@@ -1,21 +1,20 @@
 import logging
 from datetime import UTC, datetime, timedelta
 
-from app.config import Settings
-from app.contacts.repository import ContactsSettingsRepository
-from app.mail import EmailClient, MailDeliveryError, MailNotConfiguredError
-from app.mail_content import MailContent
+from app.contacts.repo import ContactsSettingsRepository
+from app.core.config import Settings
+from app.core.mail import EmailClient, MailDeliveryError, MailNotConfiguredError
+from app.core.mail_content import MailContent
 from app.orders.letters import order_confirmation, shipment_notice
-from app.orders.models import OrderMail, OrderMailKind, OrderStatus
-from app.orders.repositories.mail_queue import OrderMailQueue
+from app.orders.mail_queue_repo import OrderMailQueue
+from app.orders.models import Order, OrderMail, OrderMailKind, OrderStatus
 
 logger = logging.getLogger(__name__)
 
 
-def should_send(job: OrderMail) -> bool:
+def should_send(order: Order, job: OrderMail) -> bool:
     """Проверить актуальность письма."""
 
-    order = job.order
     if not order.buyer.notify_orders:
         return False
 
@@ -52,23 +51,24 @@ class SendOrderMailUseCase:
         if job is None:
             return False
 
-        if not should_send(job):
+        order = await self.queue.get_order(job.order_id)
+        if not should_send(order, job):
             await self.queue.discard(job)
             return True
 
-        content = await self.prepare_letter(job)
-        recipient = job.order.customer_email or job.order.buyer.email
+        content = await self.prepare_letter(order, job)
+        recipient = order.customer_email or order.buyer.email
         await self.deliver(job, recipient, content)
         return True
 
-    async def prepare_letter(self, job: OrderMail) -> MailContent:
+    async def prepare_letter(self, order: Order, job: OrderMail) -> MailContent:
         """Подготовить письмо покупателю."""
 
         if job.kind == OrderMailKind.CONFIRMATION:
             contacts = await self.contacts.get()
-            return order_confirmation(job.order, contacts.phone, self.settings)
+            return order_confirmation(order, contacts.phone, self.settings)
 
-        return shipment_notice(job.order, job.reference, self.settings)
+        return shipment_notice(order, job.reference, self.settings)
 
     async def deliver(self, job: OrderMail, recipient: str, content: MailContent) -> None:
         """Доставить письмо покупателю."""

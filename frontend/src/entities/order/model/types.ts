@@ -34,3 +34,14 @@ export type Order = {
   total: string;
   created_at: string;
 };
+
+export type OrderChanges = {
+  tracking_number?: string;
+  status?: OrderStatus;
+  payment_status?: PaymentStatus;
+};
+
+export type OrderList = {
+  orders: Order[];
+  total: number;
+};

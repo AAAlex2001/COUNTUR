@@ -1,14 +1,19 @@
+from typing import Annotated
+
 from fastapi import APIRouter, Depends
 
-from app.documents.dependencies import get_document_by_slug
-from app.documents.models import Document
+from app.documents.dependencies import get_document_usecase
 from app.documents.schemas import DocumentSchema
+from app.documents.usecases.get_document import GetDocumentUseCase
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
 
 @router.get("/{slug}")
-async def get_document(document: Document = Depends(get_document_by_slug)) -> DocumentSchema:
-    """Показать документ магазина."""
+async def get_document(
+    slug: str,
+    usecase: Annotated[GetDocumentUseCase, Depends(get_document_usecase)],
+) -> DocumentSchema:
+    """Показать документ."""
 
-    return DocumentSchema.model_validate(document)
+    return await usecase.execute(slug)

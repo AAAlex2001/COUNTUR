@@ -2,8 +2,9 @@ import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Annotated
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
@@ -13,9 +14,12 @@ from app.catalog import admin_routes as admin_catalog
 from app.catalog import routes as catalog
 from app.collections import admin_routes as admin_collections
 from app.collections import routes as collections
-from app.config import MEDIA_URL, get_settings
 from app.contacts import admin_routes as admin_contacts
 from app.contacts import routes as contacts
+from app.core.config import MEDIA_URL, get_settings
+from app.core.error_handlers import register_error_handlers
+from app.core.mail_worker import run_mail_queues
+from app.core.usecases.get_health import GetHealthUseCase
 from app.delivery import routes as delivery
 from app.delivery.auth import CdekAuth
 from app.documents import admin_routes as admin_documents
@@ -25,7 +29,6 @@ from app.feedback import admin_routes as admin_feedback
 from app.feedback import routes as feedback
 from app.landing import admin_routes as admin_landing
 from app.landing import routes as landing
-from app.mail_worker import run_mail_queues
 from app.orders import admin_routes as admin_orders
 from app.orders import routes as orders
 from app.stock_notifications import routes as stock_notifications
@@ -58,6 +61,7 @@ app = FastAPI(
 )
 
 app.state.cdek_auth = CdekAuth(settings.cdek_account, settings.cdek_password)
+register_error_handlers(app)
 
 app.add_middleware(
     CORSMiddleware,
@@ -69,10 +73,10 @@ app.add_middleware(
 
 
 @app.get("/api/health", tags=["service"])
-async def health() -> dict[str, str]:
+async def health(usecase: Annotated[GetHealthUseCase, Depends()]) -> dict[str, str]:
     """Подтвердить доступность API."""
 
-    return {"status": "ok"}
+    return usecase.execute()
 
 
 app.include_router(catalog.router, prefix="/api/v1")

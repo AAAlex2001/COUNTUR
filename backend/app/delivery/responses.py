@@ -45,20 +45,22 @@ class CdekTariffList(BaseModel):
 CITIES = TypeAdapter(list[CdekCity])
 
 
-def check_response(response: Response) -> None:
-    """Проверить доступность СДЭК."""
+def check_response(response: Response, invalid_message: str) -> None:
+    """Проверить статус ответа СДЭК."""
 
     if response.is_success:
         return
 
     logger.warning("CDEK %s: HTTP %s", response.request.url.path, response.status_code)
+    if response.status_code in (400, 422):
+        raise InvalidShipmentError(invalid_message)
     raise CarrierUnavailableError("Сервис СДЭК временно недоступен.")
 
 
 def read_city_code(response: Response, city_name: str | None) -> int:
     """Определить код города."""
 
-    check_response(response)
+    check_response(response, "СДЭК отклонил поиск. Проверьте город или почтовый индекс.")
     try:
         cities = CITIES.validate_json(response.content)
     except ValidationError as error:
@@ -72,7 +74,8 @@ def read_city_code(response: Response, city_name: str | None) -> int:
     if not codes:
         raise InvalidShipmentError("Город не найден. Проверьте название или почтовый индекс.")
     if len(codes) > 1:
-        raise InvalidShipmentError("Найдено несколько городов. Введите почтовый индекс.")
+        hint = "Введите название города." if city_name is None else "Введите почтовый индекс."
+        raise InvalidShipmentError(f"Найдено несколько городов. {hint}")
 
     return codes.pop()
 
@@ -80,11 +83,7 @@ def read_city_code(response: Response, city_name: str | None) -> int:
 def read_tariffs(response: Response) -> list[DeliveryTariff]:
     """Прочитать тарифы доставки."""
 
-    if response.status_code in (400, 422):
-        logger.warning("CDEK calculator/tarifflist: HTTP %s", response.status_code)
-        raise InvalidShipmentError("СДЭК отклонил расчёт. Проверьте параметры посылки.")
-
-    check_response(response)
+    check_response(response, "СДЭК отклонил расчёт. Проверьте параметры посылки.")
     try:
         result = CdekTariffList.model_validate_json(response.content)
     except ValidationError as error:

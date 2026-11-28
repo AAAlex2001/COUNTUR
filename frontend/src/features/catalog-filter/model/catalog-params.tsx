@@ -1,13 +1,13 @@
 "use client";
 
-import { useRouter, useSearchParams, type ReadonlyURLSearchParams } from "next/navigation";
-import { createContext, useContext, useTransition, type ReactNode } from "react";
-import { CATALOG_PATH } from "@/entities/product";
+import { useRouter, useSearchParams } from "next/navigation";
+import { createContext, useContext, useOptimistic, useTransition, type ReactNode } from "react";
+import { CATALOG_PATH, paramValues } from "@/entities/product";
 
-type ParamChanges = Record<string, string | string[] | null>;
+type ParamChanges = { [name: string]: string | string[] | null };
 
 type CatalogParamsValue = {
-  searchParams: ReadonlyURLSearchParams;
+  searchParams: URLSearchParams;
   pending: boolean;
   update: (changes: ParamChanges) => void;
 };
@@ -21,14 +21,15 @@ type CatalogParamsProviderProps = {
 /** Параметры каталога в адресе страницы: чтение, изменение и признак загрузки новой выдачи. */
 export const CatalogParamsProvider = ({ children }: CatalogParamsProviderProps) => {
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const url = useSearchParams();
+  const [searchParams, setParams] = useOptimistic<URLSearchParams>(url);
   const [pending, startTransition] = useTransition();
 
   /**
    * Открыть каталог с новыми значениями параметров. null убирает параметр.
    * Любое изменение, кроме самой страницы, возвращает на первую страницу.
    */
-  const update = (changes: ParamChanges) => {
+  function update(changes: ParamChanges) {
     const params = new URLSearchParams(searchParams.toString());
 
     params.delete("page");
@@ -36,15 +37,16 @@ export const CatalogParamsProvider = ({ children }: CatalogParamsProviderProps) 
     for (const [name, value] of Object.entries(changes)) {
       params.delete(name);
 
-      for (const item of [value ?? []].flat()) {
+      for (const item of paramValues(value)) {
         params.append(name, item);
       }
     }
 
     startTransition(() => {
-      router.push(`${CATALOG_PATH}?${params}`, { scroll: "page" in changes });
+      setParams(params);
+      router.push(params.size ? `${CATALOG_PATH}?${params}` : CATALOG_PATH, { scroll: "page" in changes });
     });
-  };
+  }
 
   return (
     <CatalogParamsContext.Provider value={{ searchParams, pending, update }}>

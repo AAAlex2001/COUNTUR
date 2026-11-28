@@ -26,11 +26,12 @@ const ConfirmModal = ({
 }: ConfirmModalProps) => (
   <Modal
     open={open}
+    pending={pending}
     title={title}
     onClose={onCancel}
     footer={
       <>
-        <Button className={styles.button} variant="outline" onClick={onCancel}>
+        <Button className={styles.button} variant="outline" disabled={pending} onClick={onCancel}>
           Отмена
         </Button>
         <Button className={styles.button} variant="danger" loading={pending} onClick={onConfirm}>

@@ -1,7 +1,8 @@
 from dataclasses import dataclass, field
 from decimal import Decimal
 
-from sqlalchemy import ColumnElement, and_, or_
+from sqlalchemy import ColumnElement, or_
+from sqlalchemy.orm import aliased
 
 from app.catalog.models import (
     Availability,
@@ -40,39 +41,33 @@ class ProductFilters:
     specs: dict[int, list[str]] = field(default_factory=dict)
 
 
-def build_conditions(filters: ProductFilters) -> list[ColumnElement[bool]]:
-    """Перевести фильтры каталога в условия запроса. Черновики не попадают никогда."""
+def filter_products(query, filters: ProductFilters):
+    """Отобрать товары каталога."""
 
-    conditions: list[ColumnElement[bool]] = [Product.status == PublicationStatus.PUBLISHED]
-
+    query = query.where(Product.status == PublicationStatus.PUBLISHED)
     if filters.search:
-        conditions.append(Product.name.icontains(filters.search, autoescape=True))
+        query = query.where(Product.name.icontains(filters.search, autoescape=True))
 
     if filters.category_slugs:
-        conditions.append(Product.category.has(Category.slug.in_(filters.category_slugs)))
-
+        query = query.join(Category).where(Category.slug.in_(filters.category_slugs))
     if filters.brand_slugs:
-        conditions.append(Product.brand.has(Brand.slug.in_(filters.brand_slugs)))
+        query = query.join(Brand).where(Brand.slug.in_(filters.brand_slugs))
 
     if filters.in_stock:
-        conditions.append(Product.availability == Availability.IN_STOCK)
-
+        query = query.where(Product.availability == Availability.IN_STOCK)
     if filters.featured:
-        conditions.append(or_(Product.is_hit.is_(True), Product.old_price.is_not(None)))
-
+        query = query.where(or_(Product.is_hit.is_(True), Product.old_price.is_not(None)))
     if filters.price_min is not None:
-        conditions.append(Product.price >= filters.price_min)
-
+        query = query.where(Product.price >= filters.price_min)
     if filters.price_max is not None:
-        conditions.append(Product.price <= filters.price_max)
+        query = query.where(Product.price <= filters.price_max)
 
     for attribute_id, values in filters.specs.items():
-        has_value = Product.specs.any(
-            and_(ProductSpec.attribute_id == attribute_id, ProductSpec.value.in_(values))
-        )
-        conditions.append(has_value)
+        spec = aliased(ProductSpec)
+        query = query.join(spec, spec.product_id == Product.id)
+        query = query.where(spec.attribute_id == attribute_id, spec.value.in_(values))
 
-    return conditions
+    return query
 
 
 @dataclass(frozen=True)

@@ -17,11 +17,11 @@ type AdminShellProps = {
 
 /** Оболочка админки: пускает после входа. Меню на ПК стоит сбоку, на узком экране — за бургером. */
 const AdminShell = ({ children }: AdminShellProps) => {
-  const { state, exit } = useAdminSession();
+  const { ready, exit } = useAdminSession();
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = () => setMenuOpen(false);
 
-  if (!state.ready) {
+  if (!ready) {
     return <Loader size="lg" />;
   }
 

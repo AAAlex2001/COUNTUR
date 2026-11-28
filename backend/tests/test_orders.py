@@ -9,12 +9,13 @@ import pytest
 
 from app.cart.exceptions import NotEnoughStockError, ProductUnavailableError
 from app.catalog.models import Availability, PublicationStatus
+from app.orders.admin_schemas import OrderStatusUpdateSchema
 from app.orders.exceptions import EmptyCartError, InvalidPhoneError, OrderStatusError
+from app.orders.mail_queue_repo import OrderMailQueue
 from app.orders.models import DeliveryMethod, OrderMailKind, OrderStatus, PaymentStatus
-from app.orders.repositories.mail_queue import OrderMailQueue
-from app.orders.schemas import OrderCreateSchema, OrderStatusUpdateSchema
+from app.orders.schemas import OrderCreateSchema
+from app.orders.usecases.admin.update_order_status import UpdateOrderStatusUseCase
 from app.orders.usecases.create_order import CreateOrderUseCase
-from app.orders.usecases.update_order_status import UpdateOrderStatusUseCase
 from app.orders.validators import day_bounds, normalize_phone
 from app.users.models import User
 from tests.fakes import (
@@ -67,8 +68,8 @@ def test_create_copies_cart_into_order() -> None:
         ("Товар 1", Decimal("42990"), 2),
         ("Товар 2", Decimal("9490"), 1),
     ]
-    assert orders.items == [order]
-    create.mail.enqueue.assert_awaited_once_with(order, kind=OrderMailKind.CONFIRMATION)
+    assert [saved.id for saved in orders.items] == [order.id]
+    create.mail.enqueue.assert_awaited_once_with(orders.items[0], kind=OrderMailKind.CONFIRMATION)
 
     assert [item.user_id for item in cart.items] == [2]
 
@@ -91,7 +92,7 @@ def test_create_writes_off_tracked_stock_only() -> None:
 def test_order_and_shipment_respect_disabled_mail() -> None:
     create, update, cart, _ = make_usecases(make_product(1))
     cart.put(USER, 1, 1)
-    cart.lock_owner = AsyncMock(return_value=User(id=USER, notify_orders=False))
+    cart.lock_cart = AsyncMock(return_value=User(id=USER, notify_orders=False))
 
     order = asyncio.run(create.execute(USER, make_payload()))
     shipment = OrderStatusUpdateSchema(status=OrderStatus.SHIPPED, tracking_number="ABC")
@@ -159,14 +160,32 @@ def test_create_skips_products_removed_from_publication() -> None:
     assert [item.product_id for item in order.items] == [1]
 
 
+def test_create_rechecks_publication_after_locking_products() -> None:
+    visible = make_product(1, stock_quantity=2)
+    withdrawn = make_product(1, stock_quantity=2, status=PublicationStatus.UNPUBLISHED)
+    create, _, cart, orders = make_usecases(visible)
+    cart.put(USER, 1, 1)
+    create.products.lock_for_stock = AsyncMock(return_value={1: withdrawn})
+
+    with pytest.raises(ProductUnavailableError):
+        asyncio.run(create.execute(USER, make_payload()))
+
+    assert withdrawn.stock_quantity == 2
+    assert orders.items == []
+    assert len(cart.items) == 1
+
+
 def test_cancel_returns_stock_and_is_final() -> None:
     product = make_product(1, stock_quantity=2)
     create, update, cart, _ = make_usecases(product)
     cart.put(USER, 1, 2)
     order = asyncio.run(create.execute(USER, make_payload()))
     assert product.availability == Availability.OUT_OF_STOCK
+    product.status = PublicationStatus.UNPUBLISHED
 
-    asyncio.run(update.execute(order.id, OrderStatusUpdateSchema(status=OrderStatus.CANCELED)))
+    order = asyncio.run(
+        update.execute(order.id, OrderStatusUpdateSchema(status=OrderStatus.CANCELED))
+    )
 
     assert order.status == OrderStatus.CANCELED
     assert product.stock_quantity == 2
@@ -185,7 +204,7 @@ def test_update_changes_statuses_independently() -> None:
     cart.put(USER, 1, 1)
     order = asyncio.run(create.execute(USER, make_payload()))
 
-    asyncio.run(
+    order = asyncio.run(
         update.execute(order.id, OrderStatusUpdateSchema(payment_status=PaymentStatus.PAID))
     )
 

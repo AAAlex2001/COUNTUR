@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { load } from "@/shared/api/server";
+import { getServerResponse } from "@/shared/api/server";
 import type { User } from "../model/types";
 
 const USER_COOKIE = "user_token";
@@ -12,4 +12,12 @@ export const sessionHeaders = async (): Promise<HeadersInit | null> => {
 };
 
 /** Покупатель по cookie входа. Просроченный или чужой токен — null. */
-export const getSessionUser = (headers: HeadersInit) => load<User | null>("/v1/auth/me", null, headers);
+export const getSessionUser = async (headers: HeadersInit): Promise<User | null> => {
+  try {
+    const response = await getServerResponse("/v1/auth/me", headers);
+
+    return await response.json();
+  } catch {
+    return null;
+  }
+};

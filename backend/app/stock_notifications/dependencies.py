@@ -1,9 +1,9 @@
-from app.catalog.repositories.products import ProductRepository
-from app.database import DatabaseSession
-from app.stock_notifications.repository import StockSubscriptionRepository
-from app.stock_notifications.usecases.list_subscriptions import ListStockSubscriptionsUseCase
-from app.stock_notifications.usecases.subscribe import SubscribeToStockUseCase
-from app.stock_notifications.usecases.unsubscribe import UnsubscribeFromStockUseCase
+from app.catalog.products_repo import ProductRepository
+from app.core.database import DatabaseSession
+from app.stock_notifications.repo import StockSubscriptionRepository
+from app.stock_notifications.usecases.list_stock_subscriptions import ListStockSubscriptionsUseCase
+from app.stock_notifications.usecases.subscribe_to_stock import SubscribeToStockUseCase
+from app.stock_notifications.usecases.unsubscribe_from_stock import UnsubscribeFromStockUseCase
 
 
 def get_subscribe_usecase(db: DatabaseSession) -> SubscribeToStockUseCase:

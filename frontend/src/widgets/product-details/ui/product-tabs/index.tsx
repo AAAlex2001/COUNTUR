@@ -1,7 +1,6 @@
 "use client";
 
-import cn from "classnames";
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { ProductSpec, ReviewList } from "@/entities/product";
 import { ProductReviews } from "@/features/product-reviews";
 import SpecsTable from "../specs-table";
@@ -17,31 +16,32 @@ type ProductTabsProps = {
 /** Вкладки страницы товара: характеристики, описание и отзывы. */
 const ProductTabs = ({ slug, specs, description, reviews }: ProductTabsProps) => {
   const [activeTab, setActiveTab] = useState("specs");
+  const tabGroup = useId();
 
   const tabs = [
     { id: "specs", label: "Характеристики" },
     { id: "description", label: "Описание" },
-    { id: "reviews", label: `Отзывы ${reviews.total || ""}` },
+    { id: "reviews", label: reviews.total ? `Отзывы ${reviews.total}` : "Отзывы" },
   ];
 
   return (
     <div className={styles.tabs}>
-      <div className={styles.list} role="tablist" aria-label="Информация о товаре">
+      <div className={styles.list} role="radiogroup" aria-label="Раздел карточки товара">
         {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            className={cn(styles.tab, activeTab === tab.id && styles.active)}
-            aria-selected={activeTab === tab.id}
-            onClick={() => setActiveTab(tab.id)}
-          >
+          <label key={tab.id} className={styles.tab} id={`${tabGroup}-${tab.id}`}>
+            <input
+              type="radio"
+              name={tabGroup}
+              value={tab.id}
+              checked={activeTab === tab.id}
+              onChange={() => setActiveTab(tab.id)}
+            />
             {tab.label}
-          </button>
+          </label>
         ))}
       </div>
 
-      <div role="tabpanel">
+      <section aria-labelledby={`${tabGroup}-${activeTab}`}>
         {activeTab === "specs" && <SpecsTable specs={specs} />}
 
         {activeTab === "description" && (
@@ -49,7 +49,7 @@ const ProductTabs = ({ slug, specs, description, reviews }: ProductTabsProps) =>
         )}
 
         {activeTab === "reviews" && <ProductReviews slug={slug} initial={reviews} />}
-      </div>
+      </section>
     </div>
   );
 };

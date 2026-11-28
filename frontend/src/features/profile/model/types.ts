@@ -47,9 +47,3 @@ export type PasswordAction =
   | { type: "fields/change"; changes: Partial<PasswordFields> }
   | { type: "save/start" }
   | { type: "save/finish" };
-
-export type NotificationsState = {
-  pending: boolean;
-};
-
-export type NotificationsAction = { type: "save/start" } | { type: "save/finish" };

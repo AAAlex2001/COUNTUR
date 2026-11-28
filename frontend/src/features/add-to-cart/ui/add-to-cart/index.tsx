@@ -21,7 +21,7 @@ const AddToCart = ({
   onQuantityChange,
   className,
 }: AddToCartProps) => {
-  const { state, add } = useAddToCart(productId);
+  const { pending, add } = useAddToCart(productId);
 
   /** Сохранить количество в корзине. */
   const submit = async () => {
@@ -32,9 +32,9 @@ const AddToCart = ({
 
   return (
     <div className={cn(styles.controls, className)}>
-      <QuantityStepper value={quantity} disabled={state.pending} onChange={onQuantityChange} />
+      <QuantityStepper value={quantity} disabled={pending} onChange={onQuantityChange} />
 
-      <Button className={styles.submit} loading={state.pending} onClick={submit}>
+      <Button className={styles.submit} loading={pending} onClick={submit}>
         <CartIcon className={styles.icon} />
         <span className={styles.short}>В корзину</span>
         <span className={styles.full}>Добавить в корзину</span>

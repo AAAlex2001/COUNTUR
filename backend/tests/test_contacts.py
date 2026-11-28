@@ -5,14 +5,15 @@ from unittest.mock import AsyncMock
 
 import pytest
 
+from app.contacts.admin_schemas import UpdateContactsSchema
 from app.contacts.models import ContactsSettings
 from app.contacts.schemas import ContactsSettingsSchema
+from app.contacts.usecases.admin.update_contacts import UpdateContactsUseCase
 from app.contacts.usecases.get_store_contacts import GetStoreContactsUseCase
-from app.contacts.usecases.update_contacts import UpdateContactsUseCase
 
 
 @pytest.fixture
-def fields() -> ContactsSettingsSchema:
+def fields() -> UpdateContactsSchema:
     values = {
         name: True if field.annotation is bool else name
         for name, field in ContactsSettingsSchema.model_fields.items()
@@ -22,7 +23,7 @@ def fields() -> ContactsSettingsSchema:
         operator_email="operator@example.com",
         map_url="https://example.com/map",
     )
-    return ContactsSettingsSchema.model_validate(values)
+    return UpdateContactsSchema.model_validate(values)
 
 
 def test_editor_saves_every_section(fields):
@@ -33,7 +34,7 @@ def test_editor_saves_every_section(fields):
 
     saved = asyncio.run(UpdateContactsUseCase(repository).execute(fields))
 
-    assert ContactsSettingsSchema.model_validate(saved) == fields
+    assert saved.model_dump() == fields.model_dump()
     repository.save.assert_awaited_once_with(settings)
 
 
@@ -60,4 +61,4 @@ def test_visibility_only_affects_public_copy(
 
     assert public.store_address == expected_address
     assert public.map_url == expected_map
-    assert ContactsSettingsSchema.model_validate(settings) == fields
+    assert ContactsSettingsSchema.model_validate(settings).model_dump() == fields.model_dump()

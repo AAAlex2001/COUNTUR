@@ -21,7 +21,7 @@ type SidebarProps = {
 /** Колонка кабинета: карточка покупателя и разделы. На узком экране разделы открываются в окне. */
 const Sidebar = ({ user }: SidebarProps) => {
   const pathname = usePathname();
-  const { orders } = useOrders();
+  const { orders, status } = useOrders();
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = () => setMenuOpen(false);
 
@@ -62,7 +62,9 @@ const Sidebar = ({ user }: SidebarProps) => {
 
         <div className={styles.stat}>
           <span className={styles.statLabel}>Всего заказов</span>
-          <span className={styles.statValue}>{String(orders.length).padStart(2, "0")}</span>
+          <span className={styles.statValue}>
+            {status === "ready" ? orders.length : "—"}
+          </span>
         </div>
       </div>
 

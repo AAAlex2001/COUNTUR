@@ -1,9 +1,9 @@
 import asyncio
 
-from app.users.exceptions import InvalidCredentialsError
+from app.users.exceptions import InvalidCurrentPasswordError
 from app.users.models import User
 from app.users.passwords import hash_password, verify_password
-from app.users.repository import UserRepository
+from app.users.repo import UserRepository
 from app.users.schemas import PasswordChangeSchema
 from app.users.validators import validate_password
 
@@ -16,7 +16,7 @@ class ChangePasswordUseCase:
 
         self.users = users
 
-    async def execute(self, user: User, payload: PasswordChangeSchema) -> User:
+    async def execute(self, user: User, payload: PasswordChangeSchema) -> None:
         """Изменить пароль покупателя."""
 
         validate_password(payload.new_password)
@@ -25,10 +25,8 @@ class ChangePasswordUseCase:
             verify_password, payload.current_password, user.password_hash
         )
         if not matches:
-            raise InvalidCredentialsError("Неверный текущий пароль")
+            raise InvalidCurrentPasswordError("Неверный текущий пароль")
 
         password_hash = await asyncio.to_thread(hash_password, payload.new_password)
         if not await self.users.replace_password(user, password_hash):
-            raise InvalidCredentialsError("Неверный текущий пароль")
-
-        return user
+            raise InvalidCurrentPasswordError("Неверный текущий пароль")

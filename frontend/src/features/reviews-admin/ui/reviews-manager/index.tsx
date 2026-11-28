@@ -1,5 +1,6 @@
 "use client";
 
+import Button from "@/shared/ui/button";
 import ConfirmModal from "@/shared/ui/confirm-modal";
 import LoadingArea from "@/shared/ui/loading-area";
 import Pagination from "@/shared/ui/pagination";
@@ -16,11 +17,17 @@ type ReviewsManagerProps = {
 /** Отзывы товара в админке: правка, показ на сайте, удаление и листание страниц. */
 const ReviewsManager = ({ productId }: ReviewsManagerProps) => {
   const reviews = useAdminReviews(productId);
-  const { state } = reviews;
+  const { state, editor } = reviews;
+  const { failedPage } = state;
 
   return (
     <Panel title="Отзывы">
-      {!state.loading && state.list.total === 0 && (
+      {failedPage !== null && (
+        <Button variant="outline" onClick={() => reviews.openPage(failedPage)}>
+          Загрузить отзывы ещё раз
+        </Button>
+      )}
+      {!state.loading && failedPage === null && state.list.total === 0 && (
         <p className={styles.empty}>У товара пока нет отзывов.</p>
       )}
 
@@ -32,16 +39,16 @@ const ReviewsManager = ({ productId }: ReviewsManagerProps) => {
                 <ReviewEditor
                   fields={state.fields}
                   pending={state.pending}
-                  onChange={reviews.changeFields}
-                  onSave={reviews.saveEdit}
-                  onCancel={reviews.closeEdit}
+                  onChange={editor.changeFields}
+                  onSave={editor.saveEdit}
+                  onCancel={editor.closeEdit}
                 />
               ) : (
                 <ReviewCard
                   review={review}
                   pending={state.pending}
-                  onEdit={() => reviews.openEdit(review)}
-                  onToggle={() => reviews.togglePublished(review)}
+                  onEdit={() => editor.openEdit(review)}
+                  onToggle={() => editor.togglePublished(review)}
                   onRemove={() => reviews.askRemove(review.id)}
                 />
               )}

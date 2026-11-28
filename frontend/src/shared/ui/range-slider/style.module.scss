@@ -20,9 +20,7 @@
 .fill {
   position: absolute;
   top: 0;
-  right: calc(100% - var(--to));
   bottom: 0;
-  left: var(--from);
 
   background: #13d8f4;
 }
@@ -45,6 +43,10 @@
   height: 12px;
 
   background: transparent;
+}
+
+.front {
+  z-index: 1;
 }
 
 .thumb::-webkit-slider-thumb {

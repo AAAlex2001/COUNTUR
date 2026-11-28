@@ -14,26 +14,27 @@ type ImageGridProps = {
   onMove: (index: number, shift: number) => void;
   onRemove: (index: number) => void;
   pending?: boolean;
+  remaining?: boolean;
 };
 
 /** Блок фото товара: загрузка, порядок стрелками и удаление. Первое фото — главное. */
-const ImageGrid = ({ images, onAdd, onMove, onRemove, pending }: ImageGridProps) => (
+const ImageGrid = ({ images, onAdd, onMove, onRemove, pending, remaining }: ImageGridProps) => (
   <Panel
-    title="Фото"
+    title={remaining ? "Оставшиеся фото" : "Фото"}
     action={
       <FileButton accept={IMAGE_TYPES} multiple loading={pending} onSelect={onAdd}>
         Загрузить фото
       </FileButton>
     }
   >
-    <p className={styles.hint}>JPEG, PNG или WebP до 5 МБ. Первое фото — главное.</p>
+    <p className={styles.hint}>JPEG, PNG или WebP до 5 МБ.{!remaining && " Первое фото — главное."}</p>
 
     <ul className={styles.images}>
       {images.map((image, index) => (
         <li className={styles.image} key={image.id}>
           <div className={styles.preview}>
             <Image src={image.url} alt="" fill sizes="160px" unoptimized className={styles.photo} />
-            {index === 0 && <Badge className={styles.main}>Главное</Badge>}
+            {!remaining && index === 0 && <Badge className={styles.main}>Главное</Badge>}
           </div>
 
           <div className={styles.actions}>

@@ -1,36 +1,36 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useReducer } from "react";
+import { useState } from "react";
+import { deleteCollection, type AdminCollection } from "@/entities/collection";
 import { ADMIN_COLLECTIONS_PATH } from "@/shared/lib/admin-paths";
 import { errorMessage } from "@/shared/lib/errors";
 import { useToast } from "@/shared/ui/toaster";
-import { deleteCollection } from "../api/collections";
-import { actionsReducer } from "./reducers";
-import type { AdminCollection } from "./types";
 
 /** Удаление подборки через подтверждение. */
 export const useCollectionActions = (collection: AdminCollection) => {
   const router = useRouter();
   const toast = useToast();
-  const [state, dispatch] = useReducer(actionsReducer, { pending: false, confirming: false });
+  const [pending, setPending] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   const remove = async () => {
-    dispatch({ type: "request/start" });
+    setConfirming(false);
+    setPending(true);
 
     try {
       await deleteCollection(collection.id);
-      toast("Подборка удалена");
+      toast({ text: "Подборка удалена" });
       router.replace(ADMIN_COLLECTIONS_PATH);
     } catch (failure) {
-      toast(errorMessage(failure, "Не удалось удалить подборку"), "error");
+      toast({ text: errorMessage(failure, "Не удалось удалить подборку"), tone: "error" });
     } finally {
-      dispatch({ type: "request/finish" });
+      setPending(false);
     }
   };
 
-  const askRemove = () => dispatch({ type: "remove/ask" });
-  const cancelRemove = () => dispatch({ type: "remove/cancel" });
+  const askRemove = () => setConfirming(true);
+  const cancelRemove = () => setConfirming(false);
 
-  return { state, remove, askRemove, cancelRemove };
+  return { pending, confirming, remove, askRemove, cancelRemove };
 };

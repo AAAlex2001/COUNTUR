@@ -1,6 +1,8 @@
 """Тесты регистрации и входа покупателя без БД."""
 
 import asyncio
+from datetime import UTC, datetime
+from unittest.mock import AsyncMock
 
 import pytest
 from pydantic import ValidationError
@@ -11,9 +13,9 @@ from app.users.exceptions import (
     WeakPasswordError,
 )
 from app.users.models import User
-from app.users.schemas import UserLoginSchema, UserRegisterSchema, UserUpdateSchema
-from app.users.usecases.login import LoginUserUseCase
-from app.users.usecases.register import RegisterUserUseCase
+from app.users.schemas import UserLoginSchema, UserRegisterSchema, UserSchema, UserUpdateSchema
+from app.users.usecases.login_user import LoginUserUseCase
+from app.users.usecases.register_user import RegisterUserUseCase
 from app.users.usecases.update_profile import UpdateProfileUseCase
 
 PASSWORD = "strong-pass-123"
@@ -28,9 +30,15 @@ class FakeUserRepository:
     async def get_by_email(self, email: str) -> User | None:
         return self.items.get(email)
 
+    async def save_changes(self, user: User) -> User:
+        return await self.save(user)
+
     async def save(self, user: User) -> User:
         if user.id is None:
             user.id = len(self.items) + 1
+            user.created_at = datetime.now(UTC)
+            user.notify_orders = True
+            user.notify_promo = False
         self.items[user.email] = user
 
         return user
@@ -39,7 +47,11 @@ class FakeUserRepository:
 def register(users: FakeUserRepository, email: str = " Alex@Mail.ru ", password: str = PASSWORD):
     payload = UserRegisterSchema(name=" Алексей ", email=email, password=password)
 
-    return asyncio.run(RegisterUserUseCase(users).execute(payload))
+    sessions = AsyncMock()
+    user, token = asyncio.run(RegisterUserUseCase(users, sessions).execute(payload))
+    sessions.create.assert_awaited_once_with(token)
+    assert isinstance(user, UserSchema)
+    return user
 
 
 def test_register_normalizes_fields_and_hashes_password() -> None:
@@ -48,8 +60,10 @@ def test_register_normalizes_fields_and_hashes_password() -> None:
     user = register(users)
 
     assert (user.name, user.email) == ("Алексей", "alex@mail.ru")
-    assert user.password_hash != PASSWORD
-    assert user.password_hash.startswith("$2")
+    assert "password_hash" not in user.model_dump()
+    stored = users.items[user.email]
+    assert stored.password_hash != PASSWORD
+    assert stored.password_hash.startswith("$2")
 
 
 def test_register_rejects_taken_email() -> None:
@@ -73,7 +87,8 @@ def test_profile_rejects_null_for_required_fields(field: str) -> None:
 
 def test_profile_updates_only_supplied_fields() -> None:
     users = FakeUserRepository()
-    user = register(users)
+    profile = register(users)
+    user = users.items[profile.email]
     user.phone = "123"
     user.address = "Москва"
     user.notify_orders = True
@@ -97,10 +112,14 @@ def test_login_returns_user_for_valid_credentials() -> None:
     users = FakeUserRepository()
     register(users)
 
-    user = asyncio.run(
-        LoginUserUseCase(users).execute(UserLoginSchema(email="ALEX@mail.ru", password=PASSWORD))
+    sessions = AsyncMock()
+    user, token = asyncio.run(
+        LoginUserUseCase(users, sessions).execute(
+            UserLoginSchema(email="ALEX@mail.ru", password=PASSWORD)
+        )
     )
 
+    sessions.create.assert_awaited_once_with(token)
     assert user.email == "alex@mail.ru"
 
 
@@ -114,5 +133,7 @@ def test_login_rejects_wrong_email_or_password(email: str, password: str) -> Non
 
     with pytest.raises(InvalidCredentialsError):
         asyncio.run(
-            LoginUserUseCase(users).execute(UserLoginSchema(email=email, password=password))
+            LoginUserUseCase(users, AsyncMock()).execute(
+                UserLoginSchema(email=email, password=password)
+            )
         )

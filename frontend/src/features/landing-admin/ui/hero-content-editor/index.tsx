@@ -11,7 +11,8 @@ import styles from "./style.module.scss";
 
 /** Редактирует тексты, показатели и видимость первого экрана. */
 const HeroContentEditor = () => {
-  const { fields, saving, failed, retry, change, save } = useHeroContent();
+  const editor = useHeroContent();
+  const { fields, saving, failed, retry, change, save } = editor;
 
   if (!fields) {
     return (
@@ -43,7 +44,10 @@ const HeroContentEditor = () => {
 
           <HeroStatisticFields
             statistics={fields.statistics}
-            onChange={(statistics) => change({ statistics })}
+            canAdd={editor.canAddStatistic}
+            onAdd={editor.addStatistic}
+            onChange={editor.changeStatistic}
+            onRemove={editor.removeStatistic}
           />
         </fieldset>
 

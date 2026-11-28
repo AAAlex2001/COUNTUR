@@ -1,11 +1,10 @@
 "use client";
 
 import { useReducer } from "react";
+import { sendFeedback, type FeedbackFields } from "@/entities/feedback";
 import { errorMessage } from "@/shared/lib/errors";
 import { useToast } from "@/shared/ui/toaster";
-import { sendFeedback } from "../api/feedback";
 import { EMPTY_FIELDS, feedbackReducer } from "./reducer";
-import type { FeedbackFields } from "./types";
 import { validateFeedback } from "./validate";
 
 /** Форма обратной связи: поля, согласие и отправка. */
@@ -27,7 +26,7 @@ export const useFeedbackForm = () => {
     const error = validateFeedback(fields);
 
     if (error) {
-      toast(error, "error");
+      toast({ text: error, tone: "error" });
 
       return;
     }
@@ -37,10 +36,10 @@ export const useFeedbackForm = () => {
     try {
       await sendFeedback(fields);
       dispatch({ type: "send/success" });
-      toast("Сообщение отправлено");
+      toast({ text: "Сообщение отправлено" });
     } catch (failure) {
       dispatch({ type: "send/error" });
-      toast(errorMessage(failure, "Не удалось отправить сообщение"), "error");
+      toast({ text: errorMessage(failure, "Не удалось отправить сообщение"), tone: "error" });
     }
   };
 

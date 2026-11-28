@@ -22,7 +22,7 @@ export default function TrackingNumberField({ value, pending, onSave }: Tracking
   }
 
   return (
-    <form className={styles.controls} onSubmit={submit}>
+    <form className={styles.controls} inert={pending} onSubmit={submit}>
       <TextField label="Трек-номер" value={draft} maxLength={100} onChange={setDraft} />
       <Button type="submit" variant="outline" disabled={!canSave}>
         Сохранить трек-номер

@@ -1,17 +1,20 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query, status
 
 from app.admin.dependencies import require_admin
-from app.feedback.dependencies import (
-    get_feedback_repository,
-    get_message_by_id,
+from app.feedback.admin_dependencies import (
+    get_delete_feedback_usecase,
+    get_feedback_usecase,
+    get_list_feedback_usecase,
     get_reply_usecase,
 )
-from app.feedback.exceptions import FeedbackNotFoundError
-from app.feedback.models import FeedbackMessage, FeedbackStatus
-from app.feedback.repository import FeedbackRepository
-from app.feedback.schemas import FeedbackListSchema, FeedbackReplySchema, FeedbackSchema
-from app.feedback.usecases.reply_feedback import ReplyFeedbackUseCase
-from app.mail import MailDeliveryError, MailNotConfiguredError
+from app.feedback.admin_schemas import FeedbackListSchema, FeedbackReplySchema, FeedbackSchema
+from app.feedback.models import FeedbackStatus
+from app.feedback.usecases.admin.delete_feedback import DeleteFeedbackUseCase
+from app.feedback.usecases.admin.get_feedback import GetFeedbackUseCase
+from app.feedback.usecases.admin.list_feedback import ListFeedbackUseCase
+from app.feedback.usecases.admin.reply_feedback import ReplyFeedbackUseCase
 
 router = APIRouter(
     prefix="/admin/feedback",
@@ -22,60 +25,44 @@ router = APIRouter(
 
 @router.get("")
 async def list_feedback(
-    message_status: FeedbackStatus | None = Query(None, alias="status", description="Статус"),
-    limit: int = Query(20, ge=1, le=100),
-    offset: int = Query(0, ge=0),
-    messages: FeedbackRepository = Depends(get_feedback_repository),
+    usecase: Annotated[ListFeedbackUseCase, Depends(get_list_feedback_usecase)],
+    message_status: Annotated[
+        FeedbackStatus | None, Query(alias="status", description="Статус")
+    ] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    offset: Annotated[int, Query(ge=0)] = 0,
 ) -> FeedbackListSchema:
-    """Обращения, свежие первыми. Фильтр по статусу."""
+    """Показать обращения."""
 
-    items = await messages.list_messages(message_status, limit, offset)
-    total = await messages.count_messages(message_status)
-
-    return FeedbackListSchema(
-        messages=[FeedbackSchema.model_validate(item) for item in items],
-        total=total,
-    )
+    return await usecase.execute(message_status, limit, offset)
 
 
 @router.get("/{message_id}")
-async def get_feedback(message: FeedbackMessage = Depends(get_message_by_id)) -> FeedbackSchema:
-    """Обращение целиком вместе с ответом."""
+async def get_feedback(
+    message_id: int,
+    usecase: Annotated[GetFeedbackUseCase, Depends(get_feedback_usecase)],
+) -> FeedbackSchema:
+    """Показать обращение."""
 
-    return FeedbackSchema.model_validate(message)
+    return await usecase.execute(message_id)
 
 
 @router.delete("/{message_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_feedback(
     message_id: int,
-    messages: FeedbackRepository = Depends(get_feedback_repository),
+    usecase: Annotated[DeleteFeedbackUseCase, Depends(get_delete_feedback_usecase)],
 ) -> None:
-    """Удаляет обращение вместе с ответом администратора."""
+    """Удалить обращение."""
 
-    await messages.delete(message_id)
+    await usecase.execute(message_id)
 
 
 @router.post("/{message_id}/reply")
 async def reply_feedback(
     message_id: int,
     payload: FeedbackReplySchema,
-    usecase: ReplyFeedbackUseCase = Depends(get_reply_usecase),
+    usecase: Annotated[ReplyFeedbackUseCase, Depends(get_reply_usecase)],
 ) -> FeedbackSchema:
     """Ответить на обращение письмом на email отправителя."""
 
-    try:
-        updated = await usecase.execute(message_id, payload)
-    except FeedbackNotFoundError as error:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Обращение не найдено") from error
-    except MailNotConfiguredError as error:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Отправка писем не настроена: укажите SMTP в настройках сервера",
-        ) from error
-    except MailDeliveryError as error:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=str(error),
-        ) from error
-
-    return FeedbackSchema.model_validate(updated)
+    return await usecase.execute(message_id, payload)

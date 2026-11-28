@@ -1,5 +1,6 @@
-import type { LoginAction, LoginState, SessionAction, SessionState } from "./types";
+import type { LoginAction, LoginState } from "./types";
 
+/** Обновляет поля входа администратора и результат проверки. */
 export const loginReducer = (state: LoginState, action: LoginAction): LoginState => {
   switch (action.type) {
     case "field/change":
@@ -10,16 +11,6 @@ export const loginReducer = (state: LoginState, action: LoginAction): LoginState
 
     case "submit/error":
       return { ...state, pending: false };
-
-    default:
-      return state;
-  }
-};
-
-export const sessionReducer = (state: SessionState, action: SessionAction): SessionState => {
-  switch (action.type) {
-    case "session/confirmed":
-      return { ready: true };
 
     default:
       return state;

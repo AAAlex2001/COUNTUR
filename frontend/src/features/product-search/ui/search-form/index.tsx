@@ -3,10 +3,8 @@
 import cn from "classnames";
 import Image from "next/image";
 import Link from "next/link";
-import { useRef } from "react";
 import { productPath } from "@/entities/product";
 import { formatRub } from "@/shared/lib/money";
-import { useClickOutside } from "@/shared/lib/use-click-outside";
 import { SearchIcon } from "@/shared/ui/icons";
 import Input from "@/shared/ui/input";
 import Loader from "@/shared/ui/loader";
@@ -19,14 +17,10 @@ type SearchFormProps = {
 
 /** Поиск в шапке: под полем выпадают найденные товары, Enter открывает первый из них. */
 const SearchForm = ({ className }: SearchFormProps) => {
-  const { state, visible, change, open, close, submit } = useProductSearch();
-  const rootRef = useRef<HTMLFormElement>(null);
-
-  useClickOutside(rootRef, close);
+  const { query, products, loading, visible, change, open, close, submit } = useProductSearch();
 
   return (
     <form
-      ref={rootRef}
       className={cn(styles.form, className)}
       role="search"
       onSubmit={(event) => {
@@ -44,19 +38,19 @@ const SearchForm = ({ className }: SearchFormProps) => {
         maxLength={100}
         autoComplete="off"
         icon={<SearchIcon />}
-        suffix={state.loading && <Loader className={styles.loader} />}
-        value={state.query}
+        suffix={loading && <Loader className={styles.loader} />}
+        value={query}
         onChange={change}
       />
 
       {visible && (
         <div className={styles.menu}>
-          {!state.loading && state.products.length === 0 && (
+          {!loading && products.length === 0 && (
             <p className={styles.empty}>Ничего не нашлось. Попробуйте другое название.</p>
           )}
 
           <ul className={styles.list}>
-            {state.products.map((product) => (
+            {products.map((product) => (
               <li key={product.id}>
                 <Link className={styles.item} href={productPath(product.slug)} onClick={close}>
                   <span className={styles.image}>

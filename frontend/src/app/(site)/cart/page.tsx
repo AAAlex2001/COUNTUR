@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+/** Показать корзину покупателя. */
 export default function CartRoute() {
   return (
     <main>

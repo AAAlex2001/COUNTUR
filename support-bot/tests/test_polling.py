@@ -1,12 +1,33 @@
 from types import SimpleNamespace
 from unittest.mock import Mock
 
+import pytest
+from app.core.config import BotSettings
+from app.core.polling import TelegramPolling
+from app.main import create_bot
 from requests import ConnectionError
-from telebot import TeleBot
+from telebot import TeleBot, apihelper
 from telebot.types import Update
 
-from app.polling import TelegramPolling
 from tests.fakes import FakeReplies, make_handlers
+
+
+@pytest.mark.parametrize("proxy_url", ["http://user:pass@proxy.example:9538", ""])
+def test_polling_uses_configured_proxy(monkeypatch, proxy_url):
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "12345:test")
+    monkeypatch.setenv("ADMIN_CHAT_ID", "999")
+    monkeypatch.setenv("DATABASE_URL", "postgresql://localhost/test")
+    monkeypatch.setenv("TELEGRAM_PROXY_URL", proxy_url)
+    monkeypatch.setattr(apihelper, "proxy", None)
+
+    response = Mock(text="", status_code=200)
+    response.json.return_value = {"ok": True, "result": []}
+    send = Mock(return_value=response)
+    monkeypatch.setattr(apihelper, "CUSTOM_REQUEST_SENDER", send)
+
+    bot = create_bot(BotSettings(_env_file=None))
+    assert bot.get_updates() == []
+    assert send.call_args.kwargs["proxies"] == ({"https": proxy_url} if proxy_url else None)
 
 
 def test_polling_delivers_reply_after_button_in_same_batch(monkeypatch):
@@ -28,7 +49,9 @@ def test_polling_delivers_reply_after_button_in_same_batch(monkeypatch):
     }
     updates = [
         Update.de_json({"update_id": 10, "callback_query": callback}),
-        Update.de_json({"update_id": 11, "message": dict(message, text="Ответ владельца")}),
+        Update.de_json(
+            {"update_id": 11, "message": dict(message, text="Ответ владельца")}
+        ),
     ]
     offsets = []
     sent = []
@@ -42,8 +65,12 @@ def test_polling_delivers_reply_after_button_in_same_batch(monkeypatch):
 
     monkeypatch.setattr(bot, "get_me", lambda: SimpleNamespace(username="test_bot"))
     monkeypatch.setattr(bot, "get_updates", get_updates)
-    monkeypatch.setattr(bot, "send_message", lambda chat, text: sent.append((chat, text)))
-    monkeypatch.setattr(bot, "answer_callback_query", lambda callback_id: None)
+    monkeypatch.setattr(
+        bot, "send_message", lambda chat, text, **kwargs: sent.append((chat, text))
+    )
+    monkeypatch.setattr(
+        bot, "answer_callback_query", lambda callback_id, text=None: None
+    )
 
     monkeypatch.setattr(bot, "delete_webhook", lambda drop_pending_updates: True)
     polling.run()

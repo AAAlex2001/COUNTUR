@@ -51,7 +51,7 @@ const Account = ({ children }: AccountProps) => {
       )}
 
       {user && (
-        <OrdersProvider>
+        <OrdersProvider key={user.id}>
           <div className={styles.columns}>
             <Sidebar user={user} />
             <div className={styles.content}>{children}</div>

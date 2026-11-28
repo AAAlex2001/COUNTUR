@@ -1,4 +1,4 @@
-import type { ContactsSettings, ContactTextFields, ContactVisibility } from "@/entities/contacts";
+import type { ContactTextFields, ContactVisibility } from "@/entities/contacts";
 
 type ContactField = {
   name: keyof ContactTextFields;
@@ -19,7 +19,7 @@ export type ContactsPanel = {
   toggles?: ContactToggle[];
 };
 
-export type ChangeContact = <Key extends keyof ContactsSettings>(
-  name: Key,
-  value: ContactsSettings[Key],
-) => void;
+export type ChangeContact = {
+  (name: keyof ContactTextFields, value: string): void;
+  (name: keyof ContactVisibility, value: boolean): void;
+};

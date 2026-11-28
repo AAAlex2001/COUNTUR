@@ -1,6 +1,5 @@
 "use client";
 
-import cn from "classnames";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -9,6 +8,7 @@ import Drawer from "@/shared/ui/drawer";
 import IconButton from "@/shared/ui/icon-button";
 import { HeartIcon, MenuIcon, UserIcon } from "@/shared/ui/icons";
 import { HEADER_NAV } from "../../data";
+import { currentSection } from "../../lib/current-section";
 import styles from "./style.module.scss";
 
 type HeaderMenuProps = {
@@ -43,7 +43,8 @@ const HeaderMenu = ({ className }: HeaderMenuProps) => {
           {HEADER_NAV.map(({ href, label, Icon }) => (
             <Link
               key={href}
-              className={cn(styles.item, pathname.startsWith(href) && styles.active)}
+              className={styles.item}
+              aria-current={currentSection(pathname, href)}
               href={href}
               onClick={close}
             >
@@ -56,7 +57,8 @@ const HeaderMenu = ({ className }: HeaderMenuProps) => {
 
           {user ? (
             <Link
-              className={cn(styles.item, pathname.startsWith(ACCOUNT_PATH) && styles.active)}
+              className={styles.item}
+              aria-current={currentSection(pathname, ACCOUNT_PATH)}
               href={ACCOUNT_PATH}
               onClick={close}
             >
@@ -71,7 +73,8 @@ const HeaderMenu = ({ className }: HeaderMenuProps) => {
           )}
 
           <Link
-            className={cn(styles.item, pathname.startsWith("/favorites") && styles.active)}
+            className={styles.item}
+            aria-current={currentSection(pathname, "/favorites")}
             href="/favorites"
             onClick={close}
           >

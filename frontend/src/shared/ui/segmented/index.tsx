@@ -1,33 +1,24 @@
 import cn from "classnames";
+import type { ReactNode } from "react";
 import styles from "./style.module.scss";
 
-type SegmentedOption = {
-  value: string;
-  label: string;
-};
+/** Сгруппировать кнопки переключателя. */
+export default function Segmented({ children }: { children: ReactNode }) {
+  return <div className={styles.segmented}>{children}</div>;
+}
 
-type SegmentedProps = {
-  value: string;
-  options: SegmentedOption[];
-  onChange: (value: string) => void;
-};
+type SegmentProps = { active: boolean; onClick: () => void; children: ReactNode };
 
-/** Переключатель из нескольких кнопок в одной рамке, выбрана всегда одна. */
-const Segmented = ({ value, options, onChange }: SegmentedProps) => (
-  <div className={styles.segmented} role="tablist">
-    {options.map((option) => (
-      <button
-        key={option.value}
-        type="button"
-        role="tab"
-        aria-selected={option.value === value}
-        className={cn(styles.option, option.value === value && styles.active)}
-        onClick={() => onChange(option.value)}
-      >
-        {option.label}
-      </button>
-    ))}
-  </div>
-);
-
-export default Segmented;
+/** Показать выбранный вариант и обработать нажатие. */
+export function Segment({ active, onClick, children }: SegmentProps) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      className={cn(styles.option, active && styles.active)}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}

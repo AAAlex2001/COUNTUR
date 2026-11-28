@@ -8,24 +8,22 @@ import pytest
 
 from app.catalog.exceptions import ProductNotFoundError
 from app.catalog.models import Availability, Product
-from app.mail import EmailClient, MailDeliveryError
+from app.core.mail import EmailClient, MailDeliveryError
 from app.stock_notifications.models import StockSubscription
-from app.stock_notifications.repository import StockNotice, StockSubscriptionRepository
+from app.stock_notifications.repo import StockSubscriptionRepository
 from app.stock_notifications.usecases.send_stock_notification import SendStockNotificationUseCase
-from app.stock_notifications.usecases.subscribe import (
-    ProductAlreadyAvailableError,
-    SubscribeToStockUseCase,
-)
+from app.stock_notifications.usecases.subscribe_to_stock import SubscribeToStockUseCase
+from app.stock_notifications.exceptions import ProductAlreadyAvailableError
 
 
 @pytest.mark.parametrize("availability", [Availability.EXPECTED, Availability.OUT_OF_STOCK])
 def test_subscribe_to_unavailable_product(availability):
     products, subscriptions = AsyncMock(), AsyncMock()
-    products.get_published_by_id.return_value = Product(id=10, availability=availability)
+    products.lock_published_by_id.return_value = Product(id=10, availability=availability)
 
     asyncio.run(SubscribeToStockUseCase(products, subscriptions).execute(3, 10))
 
-    products.get_published_by_id.assert_awaited_once_with(10, lock=True)
+    products.lock_published_by_id.assert_awaited_once_with(10)
     subscriptions.add.assert_awaited_once_with(3, 10)
 
 
@@ -38,7 +36,7 @@ def test_subscribe_to_unavailable_product(availability):
 )
 def test_reject_unsubscribable_product(product, error):
     products, subscriptions = AsyncMock(), AsyncMock()
-    products.get_published_by_id.return_value = product
+    products.lock_published_by_id.return_value = product
 
     with pytest.raises(error):
         asyncio.run(SubscribeToStockUseCase(products, subscriptions).execute(3, 10))
@@ -50,9 +48,9 @@ def test_delivery_consumes_subscription_only_after_success(smtp_failed):
     subscriptions = AsyncMock(spec=StockSubscriptionRepository)
     mail = AsyncMock(spec=EmailClient)
     subscription = StockSubscription(product_id=10, user_id=3)
-    subscriptions.next_notice.return_value = StockNotice(
-        subscription, "buyer@example.com", "Товар", "tovar"
-    )
+    subscriptions.next_subscription.return_value = subscription
+    subscriptions.recipient_email.return_value = "buyer@example.com"
+    subscriptions.product_details.return_value = ("Товар", "tovar")
     usecase = SendStockNotificationUseCase(subscriptions, mail, "https://example.com")
 
     if smtp_failed:

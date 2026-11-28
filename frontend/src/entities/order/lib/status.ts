@@ -1,6 +1,4 @@
-import type { OrderStatus, PaymentStatus } from "../model/types";
-
-export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
+export const ORDER_STATUS_LABELS = {
   new: "Новый",
   confirmed: "Подтверждён",
   awaiting_payment: "Ждёт оплаты",
@@ -10,7 +8,7 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   canceled: "Отменён",
 };
 
-export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
+export const PAYMENT_STATUS_LABELS = {
   unpaid: "Не оплачен",
   pending: "Ожидает оплаты",
   paid: "Оплачен",

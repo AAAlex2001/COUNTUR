@@ -15,8 +15,8 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.base import Base
 from app.catalog.models import Product
+from app.core.base import Base
 from app.users.models import User
 
 
@@ -105,7 +105,6 @@ class OrderMail(Base):
     order_id: Mapped[int] = mapped_column(
         ForeignKey("orders.id", ondelete="CASCADE"), primary_key=True
     )
-    order: Mapped[Order] = relationship(lazy="raise")
     kind: Mapped[str] = mapped_column(String(20), primary_key=True)
     reference: Mapped[str] = mapped_column(String(100), primary_key=True)
     next_attempt_at: Mapped[datetime] = mapped_column(

@@ -1,6 +1,7 @@
 import Button from "@/shared/ui/button";
 import styles from "./not-found.module.scss";
 
+/** Помочь покупателю вернуться на главную с отсутствующей страницы. */
 export default function NotFound() {
   return (
     <main className={styles.page}>

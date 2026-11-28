@@ -1,45 +1,41 @@
-"""Корзина: репозиторий и фабрики сценариев."""
-
-from fastapi import Depends
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.cart.repository import CartRepository
-from app.cart.usecases.add_item import AddCartItemUseCase
-from app.cart.usecases.remove_item import RemoveCartItemUseCase
-from app.cart.usecases.set_quantity import SetCartItemQuantityUseCase
-from app.catalog.dependencies import get_product_repository
-from app.catalog.repositories.products import ProductRepository
-from app.database import get_session
+from app.cart.repo import CartRepository
+from app.cart.usecases.add_cart_item import AddCartItemUseCase
+from app.cart.usecases.clear_cart import ClearCartUseCase
+from app.cart.usecases.get_cart import GetCartUseCase
+from app.cart.usecases.remove_cart_item import RemoveCartItemUseCase
+from app.cart.usecases.set_cart_item_quantity import SetCartItemQuantityUseCase
+from app.catalog.products_repo import ProductRepository
+from app.core.database import DatabaseSession
 
 
-def get_cart_repository(
-    session: AsyncSession = Depends(get_session),
-) -> CartRepository:
-    """Репозиторий корзины с сессией текущего запроса."""
-
-    return CartRepository(session)
-
-
-def get_add_item_usecase(
-    cart: CartRepository = Depends(get_cart_repository),
-    products: ProductRepository = Depends(get_product_repository),
-) -> AddCartItemUseCase:
+def get_add_item_usecase(db: DatabaseSession) -> AddCartItemUseCase:
     """Сценарий добавления товара в корзину."""
 
-    return AddCartItemUseCase(cart, products)
+    return AddCartItemUseCase(
+        cart=CartRepository(db),
+        products=ProductRepository(db),
+    )
 
 
-def get_set_quantity_usecase(
-    cart: CartRepository = Depends(get_cart_repository),
-) -> SetCartItemQuantityUseCase:
+def get_set_quantity_usecase(db: DatabaseSession) -> SetCartItemQuantityUseCase:
     """Сценарий изменения количества."""
 
-    return SetCartItemQuantityUseCase(cart)
+    return SetCartItemQuantityUseCase(cart=CartRepository(db))
 
 
-def get_remove_item_usecase(
-    cart: CartRepository = Depends(get_cart_repository),
-) -> RemoveCartItemUseCase:
+def get_remove_item_usecase(db: DatabaseSession) -> RemoveCartItemUseCase:
     """Сценарий удаления товара из корзины."""
 
-    return RemoveCartItemUseCase(cart)
+    return RemoveCartItemUseCase(cart=CartRepository(db))
+
+
+def get_cart_usecase(db: DatabaseSession) -> GetCartUseCase:
+    """Показать корзину."""
+
+    return GetCartUseCase(cart=CartRepository(db))
+
+
+def get_clear_cart_usecase(db: DatabaseSession) -> ClearCartUseCase:
+    """Очистить корзину."""
+
+    return ClearCartUseCase(cart=CartRepository(db))

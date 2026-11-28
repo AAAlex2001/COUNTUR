@@ -65,6 +65,7 @@ const SITE_JSON_LD = {
   ],
 };
 
+/** Подключить общие стили, разметку и уведомления сайта. */
 export default function RootLayout({
   children,
 }: Readonly<{

@@ -1,6 +1,4 @@
 import type {
-  ActionsAction,
-  ActionsState,
   EditorAction,
   EditorState,
   FormAction,
@@ -11,6 +9,7 @@ import type {
   PickerState,
 } from "./types";
 
+/** Обновляет список подборок. */
 export const listReducer = (state: ListState, action: ListAction): ListState => {
   switch (action.type) {
     case "load/success":
@@ -24,6 +23,7 @@ export const listReducer = (state: ListState, action: ListAction): ListState => 
   }
 };
 
+/** Загружает подборку для редактирования и применяет изменения. */
 export const editorReducer = (state: EditorState, action: EditorAction): EditorState => {
   switch (action.type) {
     case "load/success":
@@ -40,6 +40,7 @@ export const editorReducer = (state: EditorState, action: EditorAction): EditorS
   }
 };
 
+/** Обновляет поля формы подборки и состояние сохранения. */
 export const formReducer = (state: FormState, action: FormAction): FormState => {
   switch (action.type) {
     case "fields/change":
@@ -59,35 +60,24 @@ export const formReducer = (state: FormState, action: FormAction): FormState => 
   }
 };
 
+/** Обновляет поиск товаров для подборки. */
 export const pickerReducer = (state: PickerState, action: PickerAction): PickerState => {
   switch (action.type) {
     case "query/change":
-      return { ...state, query: action.query, loading: action.query.trim().length > 0 };
+      if (action.query.trim() === state.query.trim()) return { ...state, query: action.query };
+      return { query: action.query, results: [], loading: Boolean(action.query.trim()), failed: false };
 
     case "results/finish":
-      return { ...state, results: action.results, loading: false };
+      return { ...state, results: action.results, loading: false, failed: false };
+
+    case "results/error":
+      return { ...state, loading: false, failed: true };
+
+    case "results/retry":
+      return { ...state, loading: true, failed: false };
 
     case "clear":
-      return { query: "", results: [], loading: false };
-
-    default:
-      return state;
-  }
-};
-
-export const actionsReducer = (state: ActionsState, action: ActionsAction): ActionsState => {
-  switch (action.type) {
-    case "request/start":
-      return { ...state, pending: true };
-
-    case "request/finish":
-      return { ...state, pending: false, confirming: false };
-
-    case "remove/ask":
-      return { ...state, confirming: true };
-
-    case "remove/cancel":
-      return { ...state, confirming: false };
+      return { query: "", results: [], loading: false, failed: false };
 
     default:
       return state;

@@ -5,7 +5,7 @@ import { plural } from "@/shared/lib/text";
 import Loader from "@/shared/ui/loader";
 import LoadingArea from "@/shared/ui/loading-area";
 import Pagination from "@/shared/ui/pagination";
-import Segmented from "@/shared/ui/segmented";
+import Segmented, { Segment } from "@/shared/ui/segmented";
 import styles from "./style.module.scss";
 
 /** Страница админки с обращениями: фильтр по статусу и список. */
@@ -17,11 +17,13 @@ const AdminFeedback = () => {
     <section className={styles.feedback}>
       <div className={styles.header}>
         <h1 className={styles.title}>Обращения</h1>
-        <Segmented
-          value={state.filter}
-          options={FEEDBACK_FILTERS}
-          onChange={(value) => changeFilter(value as typeof state.filter)}
-        />
+        <Segmented>
+          {FEEDBACK_FILTERS.map(({ value, label }) => (
+            <Segment key={value} active={state.query.filter === value} onClick={() => changeFilter(value)}>
+              {label}
+            </Segment>
+          ))}
+        </Segmented>
       </div>
 
       {state.failed && <p className={styles.error}>Не удалось загрузить обращения.</p>}
@@ -38,7 +40,7 @@ const AdminFeedback = () => {
 
           <MessagesTable messages={list.messages} />
 
-          <Pagination page={state.page} pages={pages} disabled={state.loading} onChange={openPage} />
+          <Pagination page={state.query.page} pages={pages} disabled={state.loading} onChange={openPage} />
         </LoadingArea>
       )}
     </section>

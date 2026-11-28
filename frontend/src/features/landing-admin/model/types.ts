@@ -1,4 +1,4 @@
-import type { HeroContent, Promotion } from "@/entities/landing";
+import type { HeroContent } from "@/entities/landing";
 
 export type HeroTextField = {
   name: keyof Omit<HeroContent, "statistics" | "is_visible">;
@@ -6,5 +6,3 @@ export type HeroTextField = {
   maxLength: number;
   type?: "textarea";
 };
-
-export type PromotionFields = Omit<Promotion, "image_url">;

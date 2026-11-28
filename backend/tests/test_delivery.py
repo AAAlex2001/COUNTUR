@@ -9,7 +9,7 @@ from pydantic import SecretStr
 from app.delivery.auth import CdekAuth
 from app.delivery.client import CdekClient
 from app.delivery.exceptions import CarrierUnavailableError, InvalidShipmentError
-from app.delivery.responses import read_tariffs
+from app.delivery.responses import read_city_code, read_tariffs
 from app.delivery.schemas import EstimateRequest
 from app.delivery.usecases.estimate_delivery import EstimateDeliveryUseCase
 
@@ -96,6 +96,22 @@ def test_connection_failure_logs_endpoint_without_credentials(caplog):
         asyncio.run(find())
     assert "/oauth/token: ConnectError" in caplog.text
     assert "sensitive-error-details" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("status", "error"),
+    [(400, InvalidShipmentError), (422, InvalidShipmentError), (503, CarrierUnavailableError)],
+)
+def test_city_lookup_distinguishes_invalid_destination_from_carrier_failure(status, error):
+    request = Request("GET", "https://example.test/v2/location/cities")
+    with pytest.raises(error):
+        read_city_code(Response(status, request=request), "Омск")
+
+
+def test_ambiguous_postcode_prompts_for_city_name():
+    cities = [{"city": "Первый", "code": 1}, {"city": "Второй", "code": 2}]
+    with pytest.raises(InvalidShipmentError, match="Введите название города"):
+        read_city_code(Response(200, json=cities), city_name=None)
 
 
 @pytest.mark.parametrize(

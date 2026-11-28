@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { getCollections } from "@/entities/collection";
 import {
   CATALOG_PATH,
+  CATALOG_PAGE_SIZE,
+  catalogPage,
   categoryPath,
   getCatalogFilters,
   getCategories,
   getProducts,
+  paramValues,
   type SearchParams,
 } from "@/entities/product";
 import Catalog from "@/widgets/catalog";
@@ -48,6 +52,22 @@ export default async function CatalogRoute({ searchParams }: Props) {
     getCatalogFilters(category),
     getCollections("catalog"),
   ]);
+
+  const lastPage = Math.ceil(list.total / CATALOG_PAGE_SIZE);
+
+  if (lastPage > 0 && catalogPage(params.page) > lastPage) {
+    const query = new URLSearchParams();
+
+    for (const [name, value] of Object.entries(params)) {
+      if (name === "page") continue;
+
+      for (const item of paramValues(value)) query.append(name, item);
+    }
+
+    if (lastPage > 1) query.set("page", String(lastPage));
+
+    redirect(query.size ? `${CATALOG_PATH}?${query}` : CATALOG_PATH);
+  }
 
   return (
     <main>

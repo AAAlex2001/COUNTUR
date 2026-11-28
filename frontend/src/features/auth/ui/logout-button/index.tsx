@@ -7,11 +7,11 @@ import styles from "./style.module.scss";
 
 /** Пункт «Выйти из аккаунта» для меню личного кабинета. */
 const LogoutButton = () => {
-  const { state, exit } = useLogout();
+  const { pending, exit } = useLogout();
 
   return (
-    <button type="button" className={styles.button} disabled={state.pending} onClick={exit}>
-      {state.pending ? <Loader /> : <LogOutIcon className={styles.icon} />}
+    <button type="button" className={styles.button} disabled={pending} onClick={exit}>
+      {pending ? <Loader /> : <LogOutIcon className={styles.icon} />}
       Выйти из аккаунта
     </button>
   );

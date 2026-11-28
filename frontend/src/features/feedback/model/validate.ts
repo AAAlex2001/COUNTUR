@@ -1,4 +1,4 @@
-import type { FeedbackFields } from "./types";
+import type { FeedbackFields } from "@/entities/feedback";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MESSAGE_MIN_LENGTH = 10;

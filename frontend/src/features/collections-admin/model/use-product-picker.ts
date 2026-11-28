@@ -1,26 +1,28 @@
 "use client";
 
 import { useEffect, useReducer } from "react";
-import type { ProductCardData } from "@/entities/product";
-import { searchAdminProducts } from "../api/collections";
+import { type ProductCardData, searchAdminProducts } from "@/entities/product";
 import { pickerReducer } from "./reducers";
 
 const DEBOUNCE_MS = 250;
 
 /** Поиск товаров для состава подборки: подсказки по мере ввода. */
 export const useProductPicker = (onPick: (product: ProductCardData) => void) => {
-  const [state, dispatch] = useReducer(pickerReducer, { query: "", results: [], loading: false });
+  const [state, dispatch] = useReducer(pickerReducer, { query: "", results: [], loading: false, failed: false });
   const query = state.query.trim();
+  const { loading } = state;
 
   useEffect(() => {
-    if (!query) return;
+    if (!query || !loading) return;
 
     let active = true;
     const timer = setTimeout(() => {
       searchAdminProducts(query)
-        .catch(() => [])
         .then((results) => {
           if (active) dispatch({ type: "results/finish", results });
+        })
+        .catch(() => {
+          if (active) dispatch({ type: "results/error" });
         });
     }, DEBOUNCE_MS);
 
@@ -28,9 +30,10 @@ export const useProductPicker = (onPick: (product: ProductCardData) => void) => 
       active = false;
       clearTimeout(timer);
     };
-  }, [query]);
+  }, [query, loading]);
 
   const change = (value: string) => dispatch({ type: "query/change", query: value });
+  const retry = () => dispatch({ type: "results/retry" });
 
   /** Добавить товар в состав и очистить поиск. */
   const pick = (product: ProductCardData) => {
@@ -38,5 +41,5 @@ export const useProductPicker = (onPick: (product: ProductCardData) => void) => 
     dispatch({ type: "clear" });
   };
 
-  return { state, visible: query.length > 0, change, pick };
+  return { state, visible: query.length > 0, change, pick, retry };
 };

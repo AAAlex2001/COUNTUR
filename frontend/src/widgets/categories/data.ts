@@ -10,7 +10,7 @@ import {
   PlugZapIcon,
 } from "@/shared/ui/icons";
 
-export const CATEGORY_ICONS: Record<string, typeof PackageIcon> = {
+export const CATEGORY_ICONS: { [slug: string]: typeof PackageIcon } = {
   processors: CpuIcon,
   "video-cards": GpuIcon,
   motherboards: CircuitBoardIcon,

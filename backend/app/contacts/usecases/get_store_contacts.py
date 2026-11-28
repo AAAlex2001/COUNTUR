@@ -1,4 +1,4 @@
-from app.contacts.repository import ContactsSettingsRepository
+from app.contacts.repo import ContactsSettingsRepository
 from app.contacts.schemas import ContactsSettingsSchema
 
 

@@ -4,19 +4,14 @@ import {
   type Order,
   type OrderStatus,
   type PaymentStatus,
+  type OrderChanges,
 } from "@/entities/order";
 import Dropdown from "@/shared/ui/dropdown";
-import type { OrderChanges } from "../../model/types";
 import TrackingNumberField from "./tracking-number-field";
 import styles from "./style.module.scss";
 
-/** Подготовить варианты статусов. */
-function statusOptions(labels: Record<string, string>) {
-  return Object.entries(labels).map(([value, label]) => ({ value, label }));
-}
-
-const ORDER_OPTIONS = statusOptions(ORDER_STATUS_LABELS);
-const PAYMENT_OPTIONS = statusOptions(PAYMENT_STATUS_LABELS);
+const ORDER_OPTIONS = Object.entries(ORDER_STATUS_LABELS).map(([value, label]) => ({ value, label }));
+const PAYMENT_OPTIONS = Object.entries(PAYMENT_STATUS_LABELS).map(([value, label]) => ({ value, label }));
 
 type OrderControlsProps = {
   order: Order;
@@ -33,6 +28,7 @@ export default function OrderControls({ order, pending, onSave }: OrderControlsP
           <span className={styles.controlLabel}>Статус заказа</span>
           <Dropdown
             className={styles.dropdown}
+            label="Статус заказа"
             value={order.status}
             options={ORDER_OPTIONS}
             onChange={(status) => onSave({ status: status as OrderStatus })}
@@ -42,6 +38,7 @@ export default function OrderControls({ order, pending, onSave }: OrderControlsP
           <span className={styles.controlLabel}>Оплата</span>
           <Dropdown
             className={styles.dropdown}
+            label="Оплата"
             value={order.payment_status}
             options={PAYMENT_OPTIONS}
             onChange={(status) => onSave({ payment_status: status as PaymentStatus })}

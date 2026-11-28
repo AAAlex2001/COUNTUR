@@ -1,55 +1,23 @@
-from fastapi import Depends
-
-from app.database import DatabaseSession
-from app.landing.repository import LandingRepository
-from app.landing.usecases.delete_hero_image import DeleteHeroImageUseCase
-from app.landing.usecases.set_hero_image import SetHeroImageUseCase
-from app.landing.usecases.set_promotion_image import SetPromotionImageUseCase
-from app.landing.usecases.update_hero_content import UpdateHeroContentUseCase
-from app.landing.usecases.update_promotion import UpdatePromotionUseCase
+from app.core.database import DatabaseSession
+from app.landing.repo import LandingRepository
+from app.landing.usecases.get_hero import GetHeroUseCase
+from app.landing.usecases.get_hero_content import GetHeroContentUseCase
+from app.landing.usecases.get_promotion import GetPromotionUseCase
 
 
-def get_landing_repository(db: DatabaseSession) -> LandingRepository:
-    """Открыть содержимое главной."""
+def get_hero_usecase(db: DatabaseSession) -> GetHeroUseCase:
+    """Показать первый экран."""
 
-    return LandingRepository(db=db)
-
-
-def get_update_hero_content_usecase(
-    landing: LandingRepository = Depends(get_landing_repository),
-) -> UpdateHeroContentUseCase:
-    """Подготовить обновление первого экрана."""
-
-    return UpdateHeroContentUseCase(landing=landing)
+    return GetHeroUseCase(landing=LandingRepository(db))
 
 
-def get_set_hero_image_usecase(
-    landing: LandingRepository = Depends(get_landing_repository),
-) -> SetHeroImageUseCase:
-    """Подготовить замену изображения."""
+def get_hero_content_usecase(db: DatabaseSession) -> GetHeroContentUseCase:
+    """Показать тексты экрана."""
 
-    return SetHeroImageUseCase(landing=landing)
+    return GetHeroContentUseCase(landing=LandingRepository(db))
 
 
-def get_delete_hero_image_usecase(
-    landing: LandingRepository = Depends(get_landing_repository),
-) -> DeleteHeroImageUseCase:
-    """Подготовить удаление изображения."""
+def get_promotion_usecase(db: DatabaseSession) -> GetPromotionUseCase:
+    """Показать активную акцию."""
 
-    return DeleteHeroImageUseCase(landing=landing)
-
-
-def get_update_promotion_usecase(
-    landing: LandingRepository = Depends(get_landing_repository),
-) -> UpdatePromotionUseCase:
-    """Подготовить обновление акции."""
-
-    return UpdatePromotionUseCase(landing=landing)
-
-
-def get_set_promotion_image_usecase(
-    landing: LandingRepository = Depends(get_landing_repository),
-) -> SetPromotionImageUseCase:
-    """Подготовить изображение акции."""
-
-    return SetPromotionImageUseCase(landing=landing)
+    return GetPromotionUseCase(landing=LandingRepository(db))

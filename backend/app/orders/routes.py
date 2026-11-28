@@ -1,13 +1,18 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from typing import Annotated
 
-from app.cart.exceptions import NotEnoughStockError, ProductUnavailableError
-from app.orders.dependencies import get_create_order_usecase, get_order_repository
-from app.orders.exceptions import EmptyCartError, InvalidPhoneError
-from app.orders.repositories.orders import OrderFilter, OrderRepository
-from app.orders.schemas import OrderCreateSchema, OrderListSchema, OrderSchema
+from fastapi import APIRouter, Depends, Query, status
+
+from app.orders.dependencies import (
+    get_create_order_usecase,
+    get_list_orders_usecase,
+    get_order_usecase,
+)
+from app.orders.order_details import OrderListSchema, OrderSchema
+from app.orders.schemas import OrderCreateSchema
 from app.orders.usecases.create_order import CreateOrderUseCase
-from app.users.dependencies import require_user
-from app.users.models import User
+from app.orders.usecases.get_order import GetOrderUseCase
+from app.orders.usecases.list_orders import ListOrdersUseCase
+from app.users.dependencies import CurrentUser
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 
@@ -15,61 +20,32 @@ router = APIRouter(prefix="/orders", tags=["orders"])
 @router.post("", status_code=status.HTTP_201_CREATED)
 async def create_order(
     payload: OrderCreateSchema,
-    user: User = Depends(require_user),
-    usecase: CreateOrderUseCase = Depends(get_create_order_usecase),
+    user: CurrentUser,
+    usecase: Annotated[CreateOrderUseCase, Depends(get_create_order_usecase)],
 ) -> OrderSchema:
     """Оформить заказ из корзины. После оформления корзина очищается."""
 
-    try:
-        order = await usecase.execute(user.id, payload)
-    except InvalidPhoneError as error:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=str(error),
-        ) from error
-    except EmptyCartError as error:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Корзина пуста",
-        ) from error
-    except (ProductUnavailableError, NotEnoughStockError) as error:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=str(error),
-        ) from error
-
-    return OrderSchema.model_validate(order)
+    return await usecase.execute(user.id, payload)
 
 
 @router.get("")
 async def list_orders(
-    limit: int = Query(50, ge=1, le=100),
-    offset: int = Query(0, ge=0),
-    user: User = Depends(require_user),
-    orders: OrderRepository = Depends(get_order_repository),
+    user: CurrentUser,
+    usecase: Annotated[ListOrdersUseCase, Depends(get_list_orders_usecase)],
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
 ) -> OrderListSchema:
-    """Заказы текущего покупателя, свежие первыми."""
+    """Показать заказы покупателя."""
 
-    filters = OrderFilter(user_id=user.id)
-    items = await orders.list_orders(filters, limit, offset)
-    total = await orders.count_orders(filters)
-
-    return OrderListSchema(orders=[OrderSchema.model_validate(item) for item in items], total=total)
+    return await usecase.execute(user.id, limit, offset)
 
 
 @router.get("/{order_id}")
 async def get_order(
     order_id: int,
-    user: User = Depends(require_user),
-    orders: OrderRepository = Depends(get_order_repository),
+    user: CurrentUser,
+    usecase: Annotated[GetOrderUseCase, Depends(get_order_usecase)],
 ) -> OrderSchema:
-    """Заказ текущего покупателя. Чужой заказ выглядит как несуществующий."""
+    """Получить заказ покупателя."""
 
-    order = await orders.get_for_user(order_id, user.id)
-    if order is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Заказ не найден",
-        )
-
-    return OrderSchema.model_validate(order)
+    return await usecase.execute(order_id, user.id)

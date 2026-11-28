@@ -1,4 +1,4 @@
-import ProductLoading from "@/widgets/product-details/ui/loading";
+import { ProductLoading } from "@/widgets/product-details";
 
 /** Показывается, пока сервер собирает страницу товара. */
 export default function Loading() {

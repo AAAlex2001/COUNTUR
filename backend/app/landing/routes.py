@@ -1,43 +1,40 @@
+from typing import Annotated
+
 from fastapi import APIRouter, Depends
 
-from app.landing.dependencies import get_landing_repository
-from app.landing.repository import LandingRepository
+from app.landing.dependencies import (
+    get_hero_content_usecase,
+    get_hero_usecase,
+    get_promotion_usecase,
+)
 from app.landing.schemas import HeroContentSchema, HeroSchema, PromotionSchema
+from app.landing.usecases.get_hero import GetHeroUseCase
+from app.landing.usecases.get_hero_content import GetHeroContentUseCase
+from app.landing.usecases.get_promotion import GetPromotionUseCase
 
 router = APIRouter(prefix="/landing", tags=["landing"])
 
 
 @router.get("/hero")
-async def get_hero(
-    landing: LandingRepository = Depends(get_landing_repository),
-) -> HeroSchema:
-    """Первый экран."""
+async def get_hero(usecase: Annotated[GetHeroUseCase, Depends(get_hero_usecase)]) -> HeroSchema:
+    """Показать первый экран."""
 
-    hero = await landing.get_hero()
-    if hero is None:
-        return HeroSchema()
-
-    return HeroSchema.model_validate(hero)
+    return await usecase.execute()
 
 
 @router.get("/hero/content")
 async def get_hero_content(
-    landing: LandingRepository = Depends(get_landing_repository),
+    usecase: Annotated[GetHeroContentUseCase, Depends(get_hero_content_usecase)],
 ) -> HeroContentSchema:
-    """Показать тексты первого экрана."""
+    """Показать тексты экрана."""
 
-    content = await landing.get_hero_content()
-    return HeroContentSchema.model_validate(content)
+    return await usecase.execute()
 
 
 @router.get("/promotion")
 async def get_promotion(
-    landing: LandingRepository = Depends(get_landing_repository),
+    usecase: Annotated[GetPromotionUseCase, Depends(get_promotion_usecase)],
 ) -> PromotionSchema | None:
-    """Показать опубликованную акцию."""
+    """Показать активную акцию."""
 
-    promotion = await landing.get_promotion()
-    if promotion is None or not promotion.is_visible:
-        return None
-
-    return PromotionSchema.model_validate(promotion)
+    return await usecase.execute()

@@ -21,6 +21,7 @@ type ReviewEditorProps = {
 const ReviewEditor = ({ fields, pending, onChange, onSave, onCancel }: ReviewEditorProps) => (
   <form
     className={styles.editor}
+    inert={pending}
     onSubmit={(event) => {
       event.preventDefault();
       onSave();
@@ -38,6 +39,7 @@ const ReviewEditor = ({ fields, pending, onChange, onSave, onCancel }: ReviewEdi
 
       <Field label="Оценка">
         <Dropdown
+          label="Оценка"
           value={fields.rating}
           options={RATING_OPTIONS}
           onChange={(rating) => onChange({ rating })}

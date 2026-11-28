@@ -1,27 +1,5 @@
+import type { AdminCollection } from "@/entities/collection";
 import type { ProductCardData } from "@/entities/product";
-
-export type AdminCollection = {
-  id: number;
-  slug: string;
-  title: string;
-  description: string | null;
-  show_on_home: boolean;
-  show_in_catalog: boolean;
-  is_active: boolean;
-  sort_order: number;
-  product_ids: number[];
-  products: ProductCardData[];
-};
-
-export type CollectionPayload = {
-  title: string;
-  description: string | null;
-  show_on_home: boolean;
-  show_in_catalog: boolean;
-  is_active: boolean;
-  sort_order: number;
-  product_ids: number[];
-};
 
 export type CollectionFields = {
   title: string;
@@ -33,7 +11,10 @@ export type CollectionFields = {
   products: ProductCardData[];
 };
 
-export type CollectionErrors = Partial<Record<keyof CollectionFields, string>>;
+export type CollectionErrors = {
+  title?: string;
+  sortOrder?: string;
+};
 
 export type ListState = {
   collections: AdminCollection[] | null;
@@ -68,20 +49,12 @@ export type PickerState = {
   query: string;
   results: ProductCardData[];
   loading: boolean;
+  failed: boolean;
 };
 
 export type PickerAction =
   | { type: "query/change"; query: string }
   | { type: "results/finish"; results: ProductCardData[] }
+  | { type: "results/error" }
+  | { type: "results/retry" }
   | { type: "clear" };
-
-export type ActionsState = {
-  pending: boolean;
-  confirming: boolean;
-};
-
-export type ActionsAction =
-  | { type: "request/start" }
-  | { type: "request/finish" }
-  | { type: "remove/ask" }
-  | { type: "remove/cancel" };

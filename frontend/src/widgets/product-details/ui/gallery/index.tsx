@@ -1,14 +1,13 @@
 "use client";
 
 import cn from "classnames";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useState } from "react";
 import type { ProductImage } from "@/entities/product";
-import IconButton from "@/shared/ui/icon-button";
-import { MaximizeIcon } from "@/shared/ui/icons";
-import Lightbox from "@/shared/ui/lightbox";
 import styles from "./style.module.scss";
 
+const PhotoViewer = dynamic(() => import("@/shared/ui/lightbox"));
 const MAIN_IMAGE_SIZES = "(min-width: 1440px) 490px, (min-width: 768px) 630px, 100vw";
 
 type GalleryProps = {
@@ -19,12 +18,14 @@ type GalleryProps = {
 /** Галерея товара: большое фото, миниатюры, которые его переключают, и просмотр на весь экран. */
 const Gallery = ({ name, images }: GalleryProps) => {
   const [active, setActive] = useState(0);
-  const [zoomed, setZoomed] = useState<number | null>(null);
-
   const current = images[active];
 
   if (!current) {
-    return <div className={styles.main} />;
+    return (
+      <div className={styles.gallery}>
+        <div className={styles.main} />
+      </div>
+    );
   }
 
   return (
@@ -64,21 +65,8 @@ const Gallery = ({ name, images }: GalleryProps) => {
           className={styles.image}
         />
 
-        <IconButton
-          tone="outline"
-          className={styles.zoom}
-          ariaLabel="Открыть фото на весь экран"
-          onClick={() => setZoomed(active)}
-        >
-          <MaximizeIcon />
-        </IconButton>
+        <PhotoViewer images={images} index={active} className={styles.zoom} />
       </div>
-
-      <Lightbox
-        images={images.map((image) => image.url)}
-        index={zoomed}
-        onClose={() => setZoomed(null)}
-      />
     </div>
   );
 };

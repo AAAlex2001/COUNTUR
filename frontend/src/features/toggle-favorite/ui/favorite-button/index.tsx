@@ -1,18 +1,19 @@
 "use client";
 
+import type { ProductCardData } from "@/entities/product";
 import IconButton from "@/shared/ui/icon-button";
 import { HeartIcon } from "@/shared/ui/icons";
 import { useToggleFavorite } from "../../model/use-toggle-favorite";
 
 type FavoriteButtonProps = {
-  productId: number;
+  product: ProductCardData;
   size?: "lg" | "md";
   className?: string;
 };
 
 /** Кнопка-сердечко: добавляет товар в избранное или убирает из него. */
-const FavoriteButton = ({ productId, size = "lg", className }: FavoriteButtonProps) => {
-  const { state, active, toggle } = useToggleFavorite(productId);
+const FavoriteButton = ({ product, size = "lg", className }: FavoriteButtonProps) => {
+  const { pending, active, toggle } = useToggleFavorite(product);
 
   return (
     <IconButton
@@ -21,7 +22,7 @@ const FavoriteButton = ({ productId, size = "lg", className }: FavoriteButtonPro
       size={size}
       pressed={active}
       ariaLabel={active ? "Убрать из избранного" : "Добавить в избранное"}
-      loading={state.pending}
+      loading={pending}
       onClick={toggle}
     >
       <HeartIcon />

@@ -1,9 +1,8 @@
 "use client";
 
-import type { Brand } from "@/entities/product";
+import type { Brand, AdminCategory, AdminProduct } from "@/entities/product";
 import Button from "@/shared/ui/button";
 import { useProductForm } from "../../model/use-product-form";
-import type { AdminCategory, AdminProduct } from "../../model/types";
 import DescriptionFields from "../description-fields";
 import ImageGrid from "../image-grid";
 import MainFields from "../main-fields";
@@ -27,7 +26,7 @@ const ProductForm = ({
   onSaved,
   onCategoryChange,
 }: ProductFormProps) => {
-  const { state, category, errors, change, addDrafts, moveDraft, removeDraft, save } = useProductForm(
+  const { state, category, errors, change, images, save } = useProductForm(
     product,
     categories,
     onSaved,
@@ -37,6 +36,7 @@ const ProductForm = ({
   return (
     <form
       className={styles.form}
+      inert={state.pending}
       onSubmit={(event) => {
         event.preventDefault();
         save();
@@ -44,10 +44,11 @@ const ProductForm = ({
     >
       {!product && (
         <ImageGrid
-          images={state.drafts}
-          onAdd={addDrafts}
-          onMove={moveDraft}
-          onRemove={removeDraft}
+          images={images.drafts}
+          remaining={images.hasUploadedImages}
+          onAdd={images.add}
+          onMove={images.move}
+          onRemove={images.remove}
         />
       )}
 
@@ -71,7 +72,7 @@ const ProductForm = ({
       )}
 
       <Button className={styles.submit} type="submit" loading={state.pending}>
-        {product ? "Сохранить" : "Создать товар"}
+        {product || state.createdId !== null ? "Сохранить" : "Создать товар"}
       </Button>
     </form>
   );

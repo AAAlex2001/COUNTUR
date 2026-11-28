@@ -1,5 +1,6 @@
 "use client";
 
+import { catalogPage } from "@/entities/product";
 import Pagination from "@/shared/ui/pagination";
 import { useCatalogParams } from "../../model/catalog-params";
 
@@ -15,7 +16,7 @@ const CatalogPagination = ({ pages, className }: CatalogPaginationProps) => {
   return (
     <Pagination
       className={className}
-      page={Number(searchParams.get("page")) || 1}
+      page={catalogPage(searchParams.get("page"))}
       pages={pages}
       onChange={(page) => update({ page: String(page) })}
     />

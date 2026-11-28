@@ -1,44 +1,49 @@
 "use client";
 
-import { useReducer } from "react";
-import { removeCartItem, setCartItemQuantity, useCart } from "@/entities/cart";
+import { useState } from "react";
+import { useCart } from "@/entities/cart";
+import { useUser } from "@/entities/user";
 import { errorMessage } from "@/shared/lib/errors";
 import { useToast } from "@/shared/ui/toaster";
-import { cartItemReducer } from "./reducer";
 
 /** Изменение строки корзины: количество и удаление через подтверждение. */
 export const useCartItem = (productId: number) => {
-  const { setCart } = useCart();
+  const { removeItem, setQuantity } = useCart();
+  const { sessionSignal } = useUser();
   const toast = useToast();
-  const [state, dispatch] = useReducer(cartItemReducer, { pending: false, confirming: false });
+  const [pending, setPending] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   const changeQuantity = async (quantity: number) => {
-    dispatch({ type: "request/start" });
+    setPending(true);
 
     try {
-      setCart(await setCartItemQuantity(productId, quantity));
+      await setQuantity(productId, quantity);
     } catch (failure) {
-      toast(errorMessage(failure, "Не удалось изменить количество"), "error");
+      if (sessionSignal.aborted) return;
+      toast({ text: errorMessage(failure, "Не удалось изменить количество"), tone: "error" });
     } finally {
-      dispatch({ type: "request/finish" });
+      setPending(false);
     }
   };
 
   const remove = async () => {
-    dispatch({ type: "request/start" });
+    setConfirming(false);
+    setPending(true);
 
     try {
-      setCart(await removeCartItem(productId));
-      toast("Товар удалён из корзины");
+      const removed = await removeItem(productId);
+      if (removed) toast({ text: "Товар удалён из корзины" });
     } catch (failure) {
-      toast(errorMessage(failure, "Не удалось удалить товар"), "error");
+      if (sessionSignal.aborted) return;
+      toast({ text: errorMessage(failure, "Не удалось удалить товар"), tone: "error" });
     } finally {
-      dispatch({ type: "request/finish" });
+      setPending(false);
     }
   };
 
-  const askRemove = () => dispatch({ type: "remove/ask" });
-  const cancelRemove = () => dispatch({ type: "remove/cancel" });
+  const askRemove = () => setConfirming(true);
+  const cancelRemove = () => setConfirming(false);
 
-  return { state, changeQuantity, remove, askRemove, cancelRemove };
+  return { pending, confirming, changeQuantity, remove, askRemove, cancelRemove };
 };

@@ -1,7 +1,7 @@
 "use client";
 
+import type { AdminProduct } from "@/entities/product";
 import { useProductImages } from "../../model/use-product-images";
-import type { AdminProduct } from "../../model/types";
 import ImageGrid from "../image-grid";
 
 type ProductImagesProps = {
@@ -11,12 +11,12 @@ type ProductImagesProps = {
 
 /** Фото существующего товара. Каждое изменение сразу уходит на сервер. */
 const ProductImages = ({ product, onChange }: ProductImagesProps) => {
-  const { state, upload, move, remove } = useProductImages(product, onChange);
+  const { pending, upload, move, remove } = useProductImages(product, onChange);
 
   return (
     <ImageGrid
       images={product.images}
-      pending={state.pending}
+      pending={pending}
       onAdd={upload}
       onMove={move}
       onRemove={remove}

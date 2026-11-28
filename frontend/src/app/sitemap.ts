@@ -7,7 +7,13 @@ import {
   getProductsSitemap,
   productPath,
 } from "@/entities/product";
-import { ABOUT_PATH, CONTACTS_PATH, DELIVERY_PATH, SITE_DOCUMENTS, absoluteUrl } from "@/shared/config/site";
+import {
+  ABOUT_PATH,
+  CONTACTS_PATH,
+  DELIVERY_PATH,
+  SITE_DOCUMENTS,
+  absoluteUrl,
+} from "@/shared/config/site";
 
 export const dynamic = "force-dynamic";
 

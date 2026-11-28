@@ -1,34 +1,19 @@
-export type FeedbackStatus = "new" | "answered";
+import type { FeedbackMessage, FeedbackList, StatusFilter } from "@/entities/feedback";
 
-export type FeedbackMessage = {
-  id: number;
-  name: string;
-  email: string;
-  subject: string;
-  message: string;
-  status: FeedbackStatus;
-  reply: string | null;
-  answered_at: string | null;
-  created_at: string;
-};
-
-export type FeedbackList = {
-  messages: FeedbackMessage[];
-  total: number;
-};
-
-export type StatusFilter = FeedbackStatus | "all";
-
-export type ListState = {
+export type FeedbackQuery = {
   filter: StatusFilter;
   page: number;
+};
+
+export type ListState = {
+  query: FeedbackQuery;
   list: FeedbackList | null;
   loading: boolean;
   failed: boolean;
 };
 
 export type ListAction =
-  | { type: "load/start"; filter: StatusFilter; page: number }
+  | { type: "load/start"; query: FeedbackQuery }
   | { type: "load/success"; list: FeedbackList }
   | { type: "load/error" };
 
@@ -46,7 +31,7 @@ export type MessageAction =
   | { type: "reply/change"; reply: string }
   | { type: "errors/show" }
   | { type: "send/start" }
-  | { type: "send/success"; message: FeedbackMessage }
+  | { type: "send/success"; message: FeedbackMessage; sentDraft: string }
   | { type: "send/error" };
 
 export type DeleteFeedbackStatus = "idle" | "confirming" | "deleting";

@@ -42,6 +42,7 @@ const PriceFields = ({ fields, errors, onChange }: PriceFieldsProps) => (
 
       <Field label="Наличие">
         <Dropdown
+          label="Наличие"
           value={fields.availability}
           options={AVAILABILITY_OPTIONS}
           onChange={(availability) => onChange({ availability: availability as Availability })}

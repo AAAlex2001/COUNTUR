@@ -1,27 +1,22 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 
-from app.config import Settings, get_settings
-from app.delivery.dependencies import get_estimate_delivery_usecase
-from app.delivery.exceptions import (
-    CarrierUnavailableError,
-    DeliveryNotConfiguredError,
-    InvalidShipmentError,
-)
+from app.delivery.dependencies import get_availability_usecase, get_estimate_delivery_usecase
 from app.delivery.schemas import DeliveryAvailability, DeliveryTariff, EstimateRequest
 from app.delivery.usecases.estimate_delivery import EstimateDeliveryUseCase
+from app.delivery.usecases.get_delivery_availability import GetDeliveryAvailabilityUseCase
 
 router = APIRouter(prefix="/delivery", tags=["delivery"])
 
 
 @router.get("/availability")
 async def delivery_availability(
-    settings: Annotated[Settings, Depends(get_settings)],
+    usecase: Annotated[GetDeliveryAvailabilityUseCase, Depends(get_availability_usecase)],
 ) -> DeliveryAvailability:
-    """Проверить доступность расчёта."""
+    """Проверить доступность доставки."""
 
-    return DeliveryAvailability(available=settings.delivery_enabled)
+    return usecase.execute()
 
 
 @router.post("/estimate")
@@ -31,11 +26,4 @@ async def estimate_delivery(
 ) -> list[DeliveryTariff]:
     """Рассчитать доставку заказа."""
 
-    try:
-        return await usecase.execute(shipment)
-    except InvalidShipmentError as error:
-        raise HTTPException(422, str(error)) from error
-    except DeliveryNotConfiguredError as error:
-        raise HTTPException(503, str(error)) from error
-    except CarrierUnavailableError as error:
-        raise HTTPException(502, str(error)) from error
+    return await usecase.execute(shipment)

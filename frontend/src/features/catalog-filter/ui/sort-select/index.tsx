@@ -14,6 +14,7 @@ const SortSelect = ({ className }: SortSelectProps) => {
 
   return (
     <Dropdown
+      label="Сортировка"
       className={className}
       value={searchParams.get("sort") ?? "popular"}
       options={SORT_OPTIONS}

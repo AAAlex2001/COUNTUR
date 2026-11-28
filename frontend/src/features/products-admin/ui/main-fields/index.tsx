@@ -1,10 +1,10 @@
-import type { Brand } from "@/entities/product";
+import type { Brand, AdminCategory } from "@/entities/product";
 import Dropdown from "@/shared/ui/dropdown";
 import Field from "@/shared/ui/field";
 import FieldGrid from "@/shared/ui/field-grid";
 import Input from "@/shared/ui/input";
 import Panel from "@/shared/ui/panel";
-import type { AdminCategory, ProductErrors, ProductFields } from "../../model/types";
+import type { ProductErrors, ProductFields } from "../../model/types";
 
 const BRANDS_LIST_ID = "product-brands";
 
@@ -31,6 +31,7 @@ const MainFields = ({ fields, errors, categories, brands, onChange }: MainFields
 
       <Field label="Категория" error={errors.categoryId}>
         <Dropdown
+          label="Категория"
           value={fields.categoryId}
           options={categories.map((item) => ({ value: String(item.id), label: item.name }))}
           onChange={(categoryId) => onChange({ categoryId })}
@@ -62,7 +63,7 @@ const MainFields = ({ fields, errors, categories, brands, onChange }: MainFields
         />
       </Field>
 
-      <Field label="Порядок в каталоге" hint="Чем меньше число, тем выше товар">
+      <Field label="Порядок в каталоге" hint="Чем меньше число, тем выше товар" error={errors.sortOrder}>
         <Input
           ariaLabel="Порядок в каталоге"
           inputMode="numeric"

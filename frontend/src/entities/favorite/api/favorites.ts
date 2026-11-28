@@ -1,13 +1,12 @@
 import type { ProductCardData, ProductList } from "@/entities/product";
 import { API_URL, readErrorMessage } from "@/shared/api";
-import { load } from "@/shared/api/server";
-
-const EMPTY_LIST: ProductList = { products: [], total: 0 };
+import { internalFetch } from "@/shared/api/server";
 
 /** Запрос к API избранного. */
-const requestFavorites = async (path: string, method: string): Promise<Response> => {
+const requestFavorites = async (path: string, method: string, signal?: AbortSignal): Promise<Response> => {
   const response = await fetch(`${API_URL}/v1/favorites${path}`, {
     method,
+    signal,
     credentials: "include",
   });
 
@@ -16,20 +15,35 @@ const requestFavorites = async (path: string, method: string): Promise<Response>
   return response;
 };
 
-/** Карточки товаров из избранного, запрос с сервера Next.js с cookie покупателя. */
-export const getFavorites = async (headers: HeadersInit): Promise<ProductCardData[]> =>
-  (await load("/v1/favorites?limit=200", EMPTY_LIST, headers)).products;
+/** Собрать карточки со всех страниц избранного. */
+async function readFavorites(request: (query: string) => Promise<Response>): Promise<ProductCardData[]> {
+  const products: ProductCardData[] = [];
 
-/** Карточки товаров из избранного покупателя. */
-export const fetchFavorites = async (): Promise<ProductCardData[]> => {
-  const response = await requestFavorites("?limit=200", "GET");
-  const list: ProductList = await response.json();
+  while (true) {
+    const response = await request(`?limit=200&offset=${products.length}`);
+    if (!response.ok) throw new Error(await readErrorMessage(response));
 
-  return list.products;
-};
+    const page: ProductList = await response.json();
+    products.push(...page.products);
+    if (products.length >= page.total || !page.products.length) return products;
+  }
+}
+
+/** Прочитать избранное на сервере с cookie покупателя. */
+export async function getFavorites(headers: HeadersInit): Promise<ProductCardData[] | null> {
+  try {
+    return await readFavorites((query) => internalFetch(`/v1/favorites${query}`, { cache: "no-store", headers }));
+  } catch {
+    return null;
+  }
+}
+
+/** Карточки избранного текущего покупателя. */
+export const fetchFavorites = (signal?: AbortSignal) =>
+  readFavorites((query) => fetch(`${API_URL}/v1/favorites${query}`, { credentials: "include", signal }));
 
 /** Добавить товар в избранное. */
-export const addFavorite = (productId: number) => requestFavorites(`/${productId}`, "PUT");
+export const addFavorite = (productId: number, signal?: AbortSignal) => requestFavorites(`/${productId}`, "PUT", signal);
 
 /** Убрать товар из избранного. */
-export const removeFavorite = (productId: number) => requestFavorites(`/${productId}`, "DELETE");
+export const removeFavorite = (productId: number, signal?: AbortSignal) => requestFavorites(`/${productId}`, "DELETE", signal);

@@ -1,5 +1,4 @@
 import cn from "classnames";
-import type { CSSProperties } from "react";
 import styles from "./style.module.scss";
 
 export type Range = [low: number, high: number];
@@ -25,26 +24,25 @@ const RangeSlider = ({
   className,
 }: RangeSliderProps) => {
   const [low, high] = value;
-  const percent = (point: number) => `${((point - min) / (max - min)) * 100}%`;
-  const fill = { "--from": percent(low), "--to": percent(high) } as CSSProperties;
+  const span = max - min || 1;
+  const left = `${((low - min) / span) * 100}%`;
+  const width = `${((high - low) / span) * 100}%`;
 
   return (
-    <div className={cn(styles.slider, className)} style={fill}>
+    <div className={cn(styles.slider, className)} onPointerUp={onCommit} onKeyUp={onCommit} onBlur={onCommit}>
       <div className={styles.track}>
-        <div className={styles.fill} />
+        <div className={styles.fill} style={{ left, width }} />
       </div>
 
       <input
-        className={styles.thumb}
+        className={cn(styles.thumb, low === max && styles.front)}
         type="range"
         min={min}
         max={max}
         step={step}
         value={low}
         aria-label="От"
-        onChange={(event) => onChange([Math.min(Number(event.target.value), high), high])}
-        onPointerUp={onCommit}
-        onKeyUp={onCommit}
+        onChange={(event) => onChange([Math.min(event.currentTarget.valueAsNumber, high), high])}
       />
       <input
         className={styles.thumb}
@@ -54,9 +52,7 @@ const RangeSlider = ({
         step={step}
         value={high}
         aria-label="До"
-        onChange={(event) => onChange([low, Math.max(Number(event.target.value), low)])}
-        onPointerUp={onCommit}
-        onKeyUp={onCommit}
+        onChange={(event) => onChange([low, Math.max(event.currentTarget.valueAsNumber, low)])}
       />
     </div>
   );

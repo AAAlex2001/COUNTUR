@@ -6,19 +6,19 @@ import { plural } from "@/shared/lib/text";
 import Card from "@/shared/ui/card";
 import Loader from "@/shared/ui/loader";
 import { ORDERS_FILTERS, filterOrders } from "../../model/filters";
-import type { OrdersFilter } from "../../model/types";
+import type { OrdersFilter, OrdersState } from "../../model/types";
 import { OrderHistoryRow } from "./order-history-row";
 import styles from "./style.module.scss";
 
 type OrdersHistoryProps = {
   orders: Order[];
-  loaded: boolean;
+  status: OrdersState["status"];
   filter: OrdersFilter;
   onFilterChange: (filter: OrdersFilter) => void;
 };
 
 /** Показать историю заказов. */
-const OrdersHistory = ({ orders, loaded, filter, onFilterChange }: OrdersHistoryProps) => {
+const OrdersHistory = ({ orders, status, filter, onFilterChange }: OrdersHistoryProps) => {
   const visible = filterOrders(orders, filter);
   const total = orders.length;
 
@@ -34,9 +34,13 @@ const OrdersHistory = ({ orders, loaded, filter, onFilterChange }: OrdersHistory
         )
       }
     >
-      {!loaded && <Loader size="lg" />}
+      {status === "loading" && <Loader size="lg" />}
 
-      {loaded && total === 0 && (
+      {status === "error" && (
+        <p role="alert">Не удалось загрузить заказы. Обновите страницу и попробуйте снова.</p>
+      )}
+
+      {status === "ready" && total === 0 && (
         <p className={styles.empty}>Заказов пока нет — всё впереди.</p>
       )}
 

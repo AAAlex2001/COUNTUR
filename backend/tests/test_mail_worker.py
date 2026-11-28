@@ -1,7 +1,7 @@
 import asyncio
 from unittest.mock import AsyncMock
 
-from app import mail_worker
+from app.core import mail_worker
 
 
 def test_queue_retries_after_error_and_drains_pending_mail(monkeypatch) -> None:

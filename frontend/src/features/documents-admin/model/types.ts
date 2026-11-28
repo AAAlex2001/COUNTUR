@@ -1,10 +1,4 @@
-import type { LegalDocument } from "@/entities/document";
-
-export type DocumentFields = {
-  title: string;
-  description: string;
-  content: string;
-};
+import type { DocumentFields, LegalDocument } from "@/entities/document";
 
 export type ListState = {
   documents: LegalDocument[] | null;

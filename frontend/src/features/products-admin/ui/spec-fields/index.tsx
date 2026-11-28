@@ -1,8 +1,9 @@
+import type { AdminCategory } from "@/entities/product";
 import Field from "@/shared/ui/field";
 import FieldGrid from "@/shared/ui/field-grid";
 import Input from "@/shared/ui/input";
 import Panel from "@/shared/ui/panel";
-import type { AdminCategory, ProductFields } from "../../model/types";
+import type { ProductFields } from "../../model/types";
 import AttributeForm from "../attribute-form";
 import styles from "./style.module.scss";
 

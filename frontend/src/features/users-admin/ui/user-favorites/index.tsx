@@ -1,8 +1,7 @@
 "use client";
 
 import { AVAILABILITY_LABELS } from "@/entities/product";
-import { fetchUserFavorites } from "../../api/users";
-import { usePagedList } from "../../model/use-paged-list";
+import { useUserFavorites } from "../../model/use-user-favorites";
 import PagedPanel from "../paged-panel";
 import ProductRow from "../product-row";
 
@@ -12,7 +11,7 @@ type UserFavoritesProps = {
 
 /** Избранное покупателя: товары с наличием и текущей ценой. */
 const UserFavorites = ({ userId }: UserFavoritesProps) => {
-  const { state, pages, openPage } = usePagedList(fetchUserFavorites, userId);
+  const { state, items, pages, openPage } = useUserFavorites(userId);
 
   return (
     <PagedPanel
@@ -23,7 +22,7 @@ const UserFavorites = ({ userId }: UserFavoritesProps) => {
       pages={pages}
       onPage={openPage}
     >
-      {state.items.map((product) => (
+      {items.map((product) => (
         <ProductRow
           key={product.id}
           image={product.image_url}

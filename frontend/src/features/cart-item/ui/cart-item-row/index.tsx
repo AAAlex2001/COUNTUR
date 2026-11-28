@@ -15,7 +15,7 @@ type CartItemRowProps = {
 /** Строка корзины с изменением количества и удалением через подтверждение. */
 const CartItemRow = ({ item }: CartItemRowProps) => {
   const { product } = item;
-  const { state, changeQuantity, remove, askRemove, cancelRemove } = useCartItem(product.id);
+  const { pending, confirming, changeQuantity, remove, askRemove, cancelRemove } = useCartItem(product.id);
 
   return (
     <>
@@ -27,7 +27,7 @@ const CartItemRow = ({ item }: CartItemRowProps) => {
           <QuantityStepper
             size="sm"
             value={item.quantity}
-            disabled={state.pending}
+            disabled={pending}
             onChange={changeQuantity}
           />
         }
@@ -36,7 +36,7 @@ const CartItemRow = ({ item }: CartItemRowProps) => {
             tone="danger"
             size="sm"
             ariaLabel={`Удалить из корзины: ${product.name}`}
-            loading={state.pending}
+            loading={pending}
             onClick={askRemove}
           >
             <TrashIcon />
@@ -45,7 +45,7 @@ const CartItemRow = ({ item }: CartItemRowProps) => {
       />
 
       <ConfirmModal
-        open={state.confirming}
+        open={confirming}
         title="Удалить товар?"
         text={`«${product.name}» будет удалён из корзины.`}
         confirmLabel="Удалить"

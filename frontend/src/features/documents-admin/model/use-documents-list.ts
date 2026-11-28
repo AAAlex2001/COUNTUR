@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useReducer } from "react";
-import { fetchDocuments } from "../api/documents";
+import { fetchDocuments } from "@/entities/document";
 import { listReducer } from "./reducers";
 
 /** Список документов магазина в админке. */

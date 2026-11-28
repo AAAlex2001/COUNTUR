@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
 import Button from "@/shared/ui/button";
 import ConfirmModal from "@/shared/ui/confirm-modal";
 import FileButton from "@/shared/ui/file-button";
@@ -13,18 +12,7 @@ const IMAGE_TYPES = "image/jpeg,image/png,image/webp";
 
 /** Картинка первого экрана главной: показывает текущую и заменяет её новой. */
 const HeroImageEditor = () => {
-  const { hero, pending, failed, retry, upload, remove } = useHeroImage();
-  const [confirming, setConfirming] = useState(false);
-
-  /** Удаляет выбранное изображение после подтверждения. */
-  const confirmDelete = async () => {
-    if (await remove()) setConfirming(false);
-  };
-
-  /** Закрывает подтверждение до начала удаления. */
-  const cancelDelete = () => {
-    if (!pending) setConfirming(false);
-  };
+  const { hero, pending, failed, retry, upload, confirming, askDelete, cancelDelete, remove } = useHeroImage();
 
   return (
     <Panel
@@ -35,7 +23,7 @@ const HeroImageEditor = () => {
             Загрузить картинку
           </FileButton>
           {hero?.image_url && (
-            <Button variant="danger" disabled={pending} onClick={() => setConfirming(true)}>
+            <Button variant="danger" disabled={pending} onClick={askDelete}>
               Удалить картинку
             </Button>
           )}
@@ -71,7 +59,7 @@ const HeroImageEditor = () => {
         text="Изображение будет удалено с главной страницы."
         confirmLabel="Удалить"
         pending={pending}
-        onConfirm={confirmDelete}
+        onConfirm={remove}
         onCancel={cancelDelete}
       />
     </Panel>

@@ -1,19 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import type { Product } from "@/entities/product";
+import type { ProductCardData } from "@/entities/product";
 import { AddToCart } from "@/features/add-to-cart";
 import { StockBell } from "@/features/notify-on-stock";
 import { FavoriteButton } from "@/features/toggle-favorite";
 import { formatRub } from "@/shared/lib/money";
 import styles from "./style.module.scss";
 
-type PurchaseProps = {
-  product: Pick<Product, "id" | "name" | "price" | "old_price" | "discount_percent" | "availability">;
-};
-
 /** Выбрать товар для покупки. */
-const Purchase = ({ product }: PurchaseProps) => {
+const Purchase = ({ product }: { product: ProductCardData }) => {
   const [quantity, setQuantity] = useState(1);
 
   return (
@@ -51,7 +47,7 @@ const Purchase = ({ product }: PurchaseProps) => {
         ) : (
           <StockBell productId={product.id} productName={product.name} />
         )}
-        <FavoriteButton productId={product.id} />
+        <FavoriteButton product={product} />
       </div>
     </div>
   );

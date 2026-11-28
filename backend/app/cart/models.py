@@ -1,10 +1,12 @@
+from dataclasses import dataclass
 from datetime import datetime
+from decimal import Decimal
 
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.base import Base
 from app.catalog.models import Product
+from app.core.base import Base
 
 
 class CartItem(Base):
@@ -26,3 +28,28 @@ class CartItem(Base):
         UniqueConstraint("user_id", "product_id", name="uq_cart_items_user_product"),
         CheckConstraint("quantity > 0", name="ck_cart_items_quantity"),
     )
+
+    @property
+    def subtotal(self) -> Decimal:
+        """Стоимость выбранного количества товара."""
+
+        return self.product.price * self.quantity
+
+
+@dataclass
+class Cart:
+    """Корзина с текущими ценами товаров."""
+
+    items: list[CartItem]
+
+    @property
+    def total_quantity(self) -> int:
+        """Общее количество товаров."""
+
+        return sum(item.quantity for item in self.items)
+
+    @property
+    def total(self) -> Decimal:
+        """Общая стоимость товаров."""
+
+        return sum((item.subtotal for item in self.items), Decimal(0))

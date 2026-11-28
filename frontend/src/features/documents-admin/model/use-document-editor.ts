@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useReducer } from "react";
+import { fetchDocument, updateDocument, type DocumentFields } from "@/entities/document";
 import { errorMessage } from "@/shared/lib/errors";
 import { useToast } from "@/shared/ui/toaster";
-import { fetchDocument, updateDocument } from "../api/documents";
 import { editorReducer } from "./reducers";
-import type { DocumentFields } from "./types";
 
 /** Редактирование документа: загрузка, поля и сохранение новой редакции. */
 export const useDocumentEditor = (slug: string) => {
@@ -28,7 +27,7 @@ export const useDocumentEditor = (slug: string) => {
 
   const save = async () => {
     if (state.fields.title.trim().length < 2) {
-      toast("Укажите название документа", "error");
+      toast({ text: "Укажите название документа", tone: "error" });
 
       return;
     }
@@ -37,10 +36,10 @@ export const useDocumentEditor = (slug: string) => {
 
     try {
       dispatch({ type: "save/success", document: await updateDocument(slug, state.fields) });
-      toast("Документ сохранён");
+      toast({ text: "Документ сохранён" });
     } catch (failure) {
       dispatch({ type: "save/error" });
-      toast(errorMessage(failure, "Не удалось сохранить документ"), "error");
+      toast({ text: errorMessage(failure, "Не удалось сохранить документ"), tone: "error" });
     }
   };
 

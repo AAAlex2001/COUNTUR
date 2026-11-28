@@ -1,6 +1,6 @@
 from urllib.parse import quote
 
-from app.mail_content import MailContent
+from app.core.mail_content import MailContent
 
 
 def stock_notification(product_name: str, product_slug: str, site_url: str) -> MailContent:

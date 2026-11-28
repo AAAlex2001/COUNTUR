@@ -1,25 +1,25 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, status
 
 from app.admin.dependencies import require_admin
-from app.collections.dependencies import (
-    get_collection_by_id,
-    get_collection_for_edit,
-    get_collection_repository,
+from app.collections.admin_dependencies import (
+    get_collection_usecase,
     get_create_collection_usecase,
+    get_delete_collection_usecase,
+    get_list_collections_usecase,
     get_update_collection_usecase,
 )
-from app.collections.exceptions import UnknownProductError
-from app.collections.models import Collection
-from app.collections.repository import CollectionRepository
-from app.collections.schemas import (
+from app.collections.admin_schemas import (
     CollectionAdminSchema,
     CollectionCreateSchema,
     CollectionUpdateSchema,
 )
-from app.collections.usecases.manage_collections import (
-    CreateCollectionUseCase,
-    UpdateCollectionUseCase,
-)
+from app.collections.usecases.admin.create_collection import CreateCollectionUseCase
+from app.collections.usecases.admin.delete_collection import DeleteCollectionUseCase
+from app.collections.usecases.admin.get_collection import GetCollectionUseCase
+from app.collections.usecases.admin.list_collections import ListCollectionsUseCase
+from app.collections.usecases.admin.update_collection import UpdateCollectionUseCase
 
 router = APIRouter(
     prefix="/admin/collections",
@@ -30,66 +30,49 @@ router = APIRouter(
 
 @router.get("")
 async def list_collections(
-    collections: CollectionRepository = Depends(get_collection_repository),
+    usecase: Annotated[ListCollectionsUseCase, Depends(get_list_collections_usecase)],
 ) -> list[CollectionAdminSchema]:
     """Все подборки, включая выключенные."""
 
-    items = await collections.list_all()
-
-    return [CollectionAdminSchema.model_validate(item) for item in items]
+    return await usecase.execute()
 
 
 @router.get("/{collection_id}")
 async def get_collection(
-    collection: Collection = Depends(get_collection_by_id),
+    collection_id: int,
+    usecase: Annotated[GetCollectionUseCase, Depends(get_collection_usecase)],
 ) -> CollectionAdminSchema:
     """Подборка для редактирования."""
 
-    return CollectionAdminSchema.model_validate(collection)
+    return await usecase.execute(collection_id)
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
 async def create_collection(
     payload: CollectionCreateSchema,
-    usecase: CreateCollectionUseCase = Depends(get_create_collection_usecase),
+    usecase: Annotated[CreateCollectionUseCase, Depends(get_create_collection_usecase)],
 ) -> CollectionAdminSchema:
     """Создание подборки."""
 
-    try:
-        collection = await usecase.execute(payload)
-    except UnknownProductError as error:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=str(error),
-        ) from error
-
-    return CollectionAdminSchema.model_validate(collection)
+    return await usecase.execute(payload)
 
 
 @router.patch("/{collection_id}")
 async def update_collection(
     payload: CollectionUpdateSchema,
-    collection: Collection = Depends(get_collection_for_edit),
-    usecase: UpdateCollectionUseCase = Depends(get_update_collection_usecase),
+    collection_id: int,
+    usecase: Annotated[UpdateCollectionUseCase, Depends(get_update_collection_usecase)],
 ) -> CollectionAdminSchema:
     """Частичное обновление подборки и её состава."""
 
-    try:
-        updated = await usecase.execute(collection, payload)
-    except UnknownProductError as error:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=str(error),
-        ) from error
-
-    return CollectionAdminSchema.model_validate(updated)
+    return await usecase.execute(collection_id, payload)
 
 
 @router.delete("/{collection_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_collection(
-    collection: Collection = Depends(get_collection_for_edit),
-    collections: CollectionRepository = Depends(get_collection_repository),
+    collection_id: int,
+    usecase: Annotated[DeleteCollectionUseCase, Depends(get_delete_collection_usecase)],
 ) -> None:
-    """Удаление подборки. Товары остаются в каталоге."""
+    """Удаление подборки."""
 
-    await collections.delete(collection)
+    await usecase.execute(collection_id)

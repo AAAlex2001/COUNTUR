@@ -19,8 +19,8 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.base import Base
-from app.config import MEDIA_URL
+from app.core.base import Base
+from app.core.config import MEDIA_URL
 
 
 class Availability(StrEnum):
@@ -252,3 +252,9 @@ class Review(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     __table_args__ = (CheckConstraint("rating BETWEEN 1 AND 5", name="ck_reviews_rating"),)
+
+    @property
+    def published_rating(self) -> int | None:
+        """Вернуть оценку, которая учитывается на витрине."""
+
+        return self.rating if self.is_published else None

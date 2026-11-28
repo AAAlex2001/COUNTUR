@@ -1,23 +1,41 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { fetchContactsSettings, saveContactsSettings, type ContactsSettings } from "@/entities/contacts";
 import { errorMessage } from "@/shared/lib/errors";
-import { useAdminDraft } from "@/shared/lib/use-admin-draft";
 import { useToast } from "@/shared/ui/toaster";
-import { fetchContactsSettings, saveContactsSettings } from "../api/contacts";
 import type { ChangeContact } from "./types";
 
 /** Редактировать контакты магазина. */
 export function useContactsSettings() {
-  const { draft, setDraft, change, failed, retry } = useAdminDraft(
-    fetchContactsSettings,
-    "Не удалось загрузить контакты",
-  );
+  const [draft, setDraft] = useState<ContactsSettings | null>(null);
   const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
   const toast = useToast();
 
+  useEffect(() => {
+    if (draft || failed) return;
+    const controller = new AbortController();
+
+    fetchContactsSettings(controller.signal)
+      .then((saved) => {
+        if (!controller.signal.aborted) setDraft(saved);
+      })
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        setFailed(true);
+        toast({ text: errorMessage(error, "Не удалось загрузить контакты"), tone: "error" });
+      });
+
+    return () => controller.abort();
+  }, [draft, failed, toast]);
+
+  const retry = () => setFailed(false);
+
   /** Изменить контактное поле. */
-  const changeField: ChangeContact = (name, value) => change({ [name]: value });
+  const changeField: ChangeContact = (name, value) => {
+    setDraft((current) => current && { ...current, [name]: value });
+  };
 
   /** Сохранить контакты. */
   async function save() {
@@ -26,9 +44,9 @@ export function useContactsSettings() {
 
     try {
       setDraft(await saveContactsSettings(draft));
-      toast("Контакты сохранены");
+      toast({ text: "Контакты сохранены" });
     } catch (error) {
-      toast(errorMessage(error, "Не удалось сохранить контакты"), "error");
+      toast({ text: errorMessage(error, "Не удалось сохранить контакты"), tone: "error" });
     } finally {
       setSaving(false);
     }

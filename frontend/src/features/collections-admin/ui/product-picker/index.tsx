@@ -3,6 +3,7 @@
 import Image from "next/image";
 import type { ProductCardData } from "@/entities/product";
 import { formatRub } from "@/shared/lib/money";
+import Button from "@/shared/ui/button";
 import { SearchIcon } from "@/shared/ui/icons";
 import Input from "@/shared/ui/input";
 import Loader from "@/shared/ui/loader";
@@ -16,7 +17,7 @@ type ProductPickerProps = {
 
 /** Поиск товара для подборки: найденные выпадают под полем, клик добавляет в состав. */
 const ProductPicker = ({ chosenIds, onPick }: ProductPickerProps) => {
-  const { state, visible, change, pick } = useProductPicker(onPick);
+  const { state, visible, change, pick, retry } = useProductPicker(onPick);
   const results = state.results.filter((product) => !chosenIds.includes(product.id));
 
   return (
@@ -35,7 +36,12 @@ const ProductPicker = ({ chosenIds, onPick }: ProductPickerProps) => {
 
       {visible && !state.loading && (
         <ul className={styles.menu}>
-          {results.length === 0 && <li className={styles.empty}>Ничего не нашлось.</li>}
+          {state.failed && (
+            <li className={styles.empty}>
+              Не удалось загрузить товары. <Button variant="ghost" onClick={retry}>Повторить</Button>
+            </li>
+          )}
+          {!state.failed && results.length === 0 && <li className={styles.empty}>Ничего не нашлось.</li>}
 
           {results.map((product) => (
             <li key={product.id}>

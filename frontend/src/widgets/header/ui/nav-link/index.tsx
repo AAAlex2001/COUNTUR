@@ -4,6 +4,7 @@ import cn from "classnames";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { currentSection } from "../../lib/current-section";
 import styles from "./style.module.scss";
 
 type NavLinkProps = {
@@ -19,8 +20,9 @@ const NavLink = ({ href, children, className, ariaLabel }: NavLinkProps) => {
 
   return (
     <Link
-      className={cn(styles.link, pathname.startsWith(href) && styles.active, className)}
+      className={cn(styles.link, className)}
       href={href}
+      aria-current={currentSection(pathname, href)}
       aria-label={ariaLabel}
     >
       {children}

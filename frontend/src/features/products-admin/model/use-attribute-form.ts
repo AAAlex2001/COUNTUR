@@ -1,11 +1,10 @@
 "use client";
 
 import { useReducer } from "react";
+import { createAttribute, type AdminCategory, type AttributePayload } from "@/entities/product";
 import { errorMessage, INVALID_FORM_MESSAGE } from "@/shared/lib/errors";
 import { useToast } from "@/shared/ui/toaster";
-import { createAttribute } from "../api/products";
 import { attributeReducer } from "./reducers";
-import type { AdminCategory, AttributePayload } from "./types";
 import { validateAttribute } from "./validate";
 
 /** Новый параметр характеристик категории: группа, название и сохранение. */
@@ -28,7 +27,7 @@ export const useAttributeForm = (
   const save = async () => {
     if (Object.keys(validateAttribute(state.fields)).length) {
       dispatch({ type: "errors/show" });
-      toast(INVALID_FORM_MESSAGE, "error");
+      toast({ text: INVALID_FORM_MESSAGE, tone: "error" });
       return;
     }
 
@@ -40,10 +39,10 @@ export const useAttributeForm = (
     try {
       onSaved(await createAttribute(category.id, { group, name }));
       dispatch({ type: "save/success" });
-      toast(`Параметр «${name}» добавлен`);
+      toast({ text: `Параметр «${name}» добавлен` });
     } catch (failure) {
       dispatch({ type: "save/error" });
-      toast(errorMessage(failure, "Не удалось добавить параметр"), "error");
+      toast({ text: errorMessage(failure, "Не удалось добавить параметр"), tone: "error" });
     }
   };
 

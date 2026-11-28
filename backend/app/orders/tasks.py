@@ -1,8 +1,8 @@
-from app.config import get_settings
-from app.contacts.repository import ContactsSettingsRepository
-from app.database import SessionLocal
-from app.mail import EmailClient
-from app.orders.repositories.mail_queue import OrderMailQueue
+from app.contacts.repo import ContactsSettingsRepository
+from app.core.config import get_settings
+from app.core.database import SessionLocal
+from app.core.mail import EmailClient
+from app.orders.mail_queue_repo import OrderMailQueue
 from app.orders.usecases.send_order_mail import SendOrderMailUseCase
 
 

@@ -1,10 +1,10 @@
+from app.core.uploads import ImageUpload, remove_image, save_image
+from app.landing.admin_repo import AdminLandingRepository
 from app.landing.models import Hero, Promotion
-from app.landing.repository import LandingRepository
-from app.uploads import ImageUpload, remove_image, save_image
 
 
 async def replace_landing_image(
-    file: ImageUpload, block: Hero | Promotion, landing: LandingRepository
+    file: ImageUpload, block: Hero | Promotion, landing: AdminLandingRepository
 ) -> None:
     """Заменить картинку блока."""
 

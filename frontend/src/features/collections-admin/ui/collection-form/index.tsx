@@ -1,5 +1,6 @@
 "use client";
 
+import type { AdminCollection } from "@/entities/collection";
 import Button from "@/shared/ui/button";
 import Checkbox from "@/shared/ui/checkbox";
 import Field from "@/shared/ui/field";
@@ -8,7 +9,6 @@ import Input from "@/shared/ui/input";
 import Panel from "@/shared/ui/panel";
 import Textarea from "@/shared/ui/textarea";
 import { useCollectionForm } from "../../model/use-collection-form";
-import type { AdminCollection } from "../../model/types";
 import CollectionProducts from "../collection-products";
 import styles from "./style.module.scss";
 
@@ -25,6 +25,7 @@ const CollectionForm = ({ collection, onSaved }: CollectionFormProps) => {
   return (
     <form
       className={styles.form}
+      inert={state.pending}
       onSubmit={(event) => {
         event.preventDefault();
         save();
@@ -51,7 +52,7 @@ const CollectionForm = ({ collection, onSaved }: CollectionFormProps) => {
             />
           </Field>
 
-          <Field label="Порядок" hint="Чем меньше число, тем выше подборка">
+          <Field label="Порядок" hint="Чем меньше число, тем выше подборка" error={errors.sortOrder}>
             <Input
               ariaLabel="Порядок"
               inputMode="numeric"

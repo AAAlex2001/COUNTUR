@@ -1,5 +1,6 @@
 import type { ReviewsAction, ReviewsState } from "./types";
 
+/** Обновляет список отзывов товара. */
 export const reviewsReducer = (state: ReviewsState, action: ReviewsAction): ReviewsState => {
   switch (action.type) {
     case "page/start":

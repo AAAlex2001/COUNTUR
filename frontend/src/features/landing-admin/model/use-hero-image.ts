@@ -1,16 +1,36 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { deleteHeroImage, fetchHero, uploadHeroImage, type Hero } from "@/entities/landing";
 import { errorMessage } from "@/shared/lib/errors";
-import { useAdminDraft } from "@/shared/lib/use-admin-draft";
 import { useToast } from "@/shared/ui/toaster";
-import { deleteHeroImage, fetchHero, uploadHeroImage } from "../api/hero";
 
 /** Редактировать картинку первого экрана. */
 export function useHeroImage() {
-  const { draft, setDraft, failed, retry } = useAdminDraft(fetchHero, "Не удалось загрузить картинку");
+  const [draft, setDraft] = useState<Hero | null>(null);
   const [pending, setPending] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [failed, setFailed] = useState(false);
   const toast = useToast();
+
+  useEffect(() => {
+    if (draft || failed) return;
+    const controller = new AbortController();
+
+    fetchHero(controller.signal)
+      .then((saved) => {
+        if (!controller.signal.aborted) setDraft(saved);
+      })
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        setFailed(true);
+        toast({ text: errorMessage(error, "Не удалось загрузить картинку"), tone: "error" });
+      });
+
+    return () => controller.abort();
+  }, [draft, failed, toast]);
+
+  const retry = () => setFailed(false);
 
   /** Заменить картинку. */
   async function upload(files: File[]) {
@@ -20,30 +40,39 @@ export function useHeroImage() {
 
     try {
       setDraft(await uploadHeroImage(file));
-      toast("Картинка обновлена");
+      toast({ text: "Картинка обновлена" });
     } catch (error) {
-      toast(errorMessage(error, "Не удалось загрузить картинку"), "error");
+      toast({ text: errorMessage(error, "Не удалось загрузить картинку"), tone: "error" });
     } finally {
       setPending(false);
     }
   }
 
-  /** Удалить картинку. */
+  /** Закрывает подтверждение до начала удаления. */
+  function cancelDelete() {
+    if (!pending) setConfirming(false);
+  }
+
+  /** Открывает подтверждение удаления. */
+  function askDelete() {
+    setConfirming(true);
+  }
+
+  /** Удаляет картинку после подтверждения. */
   async function remove() {
-    if (!draft?.image_url || pending) return false;
+    if (!confirming || !draft?.image_url || pending) return;
     setPending(true);
 
     try {
       setDraft(await deleteHeroImage());
-      toast("Картинка удалена");
-      return true;
+      setConfirming(false);
+      toast({ text: "Картинка удалена" });
     } catch (error) {
-      toast(errorMessage(error, "Не удалось удалить картинку"), "error");
-      return false;
+      toast({ text: errorMessage(error, "Не удалось удалить картинку"), tone: "error" });
     } finally {
       setPending(false);
     }
   }
 
-  return { hero: draft, pending, failed, retry, upload, remove };
+  return { hero: draft, pending, failed, retry, upload, confirming, askDelete, cancelDelete, remove };
 }

@@ -1,8 +1,8 @@
 import cn from "classnames";
-import type { PublicationStatus } from "../../model/types";
+import type { PublicationStatus } from "@/entities/product";
 import styles from "./style.module.scss";
 
-const STATUS_LABELS: Record<PublicationStatus, string> = {
+const STATUS_LABELS = {
   draft: "Черновик",
   published: "Опубликован",
   unpublished: "Снят с публикации",

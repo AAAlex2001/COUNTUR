@@ -1,3 +1,5 @@
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, status
 
 from app.feedback.dependencies import get_create_feedback_usecase
@@ -10,9 +12,8 @@ router = APIRouter(prefix="/feedback", tags=["feedback"])
 @router.post("", status_code=status.HTTP_201_CREATED)
 async def create_feedback(
     payload: FeedbackCreateSchema,
-    usecase: CreateFeedbackUseCase = Depends(get_create_feedback_usecase),
+    usecase: Annotated[CreateFeedbackUseCase, Depends(get_create_feedback_usecase)],
 ) -> FeedbackCreatedSchema:
     """Принять обращение со страницы контактов."""
 
-    message = await usecase.execute(payload)
-    return FeedbackCreatedSchema(id=message.id)
+    return await usecase.execute(payload)

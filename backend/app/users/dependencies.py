@@ -1,85 +1,52 @@
 """Покупатели: репозиторий, фабрики сценариев, cookie с токеном и защита ручек."""
 
-from fastapi import Depends, HTTPException, Request, Response, status
-from sqlalchemy.ext.asyncio import AsyncSession
+from typing import Annotated
 
-from app.auth.repository import AuthSessionRepository
-from app.config import get_settings
-from app.database import get_session
-from app.tokens import TokenRole, read_token
+from fastapi import Depends, Request, Response
+
+from app.auth.repo import AuthSessionRepository
+from app.core.config import get_settings
+from app.core.database import DatabaseSession
 from app.users.models import User
-from app.users.repository import UserRepository
+from app.users.repo import UserRepository
 from app.users.usecases.change_password import ChangePasswordUseCase
-from app.users.usecases.login import LoginUserUseCase
-from app.users.usecases.register import RegisterUserUseCase
+from app.users.usecases.get_current_user import GetCurrentUserUseCase
+from app.users.usecases.login_user import LoginUserUseCase
+from app.users.usecases.register_user import RegisterUserUseCase
 from app.users.usecases.update_profile import UpdateProfileUseCase
 
 USER_COOKIE = "user_token"
 SECONDS_IN_DAY = 60 * 60 * 24
 
 
-def get_user_repository(
-    session: AsyncSession = Depends(get_session),
-) -> UserRepository:
-    """Репозиторий покупателей с сессией текущего запроса."""
-
-    return UserRepository(session)
-
-
-def get_auth_session_repository(
-    session: AsyncSession = Depends(get_session),
-) -> AuthSessionRepository:
-    """Репозиторий активных входов."""
-
-    return AuthSessionRepository(session)
-
-
-def get_register_usecase(
-    users: UserRepository = Depends(get_user_repository),
-) -> RegisterUserUseCase:
+def get_register_usecase(db: DatabaseSession) -> RegisterUserUseCase:
     """Сценарий регистрации."""
 
-    return RegisterUserUseCase(users)
+    return RegisterUserUseCase(
+        users=UserRepository(db),
+        sessions=AuthSessionRepository(db),
+    )
 
 
-def get_login_usecase(
-    users: UserRepository = Depends(get_user_repository),
-) -> LoginUserUseCase:
+def get_login_usecase(db: DatabaseSession) -> LoginUserUseCase:
     """Сценарий входа."""
 
-    return LoginUserUseCase(users)
+    return LoginUserUseCase(
+        users=UserRepository(db),
+        sessions=AuthSessionRepository(db),
+    )
 
 
-def get_update_profile_usecase(
-    users: UserRepository = Depends(get_user_repository),
-) -> UpdateProfileUseCase:
+def get_update_profile_usecase(db: DatabaseSession) -> UpdateProfileUseCase:
     """Сценарий изменения профиля."""
 
-    return UpdateProfileUseCase(users)
+    return UpdateProfileUseCase(users=UserRepository(db))
 
 
-def get_change_password_usecase(
-    users: UserRepository = Depends(get_user_repository),
-) -> ChangePasswordUseCase:
+def get_change_password_usecase(db: DatabaseSession) -> ChangePasswordUseCase:
     """Сценарий смены пароля."""
 
-    return ChangePasswordUseCase(users)
-
-
-async def get_user_by_id(
-    user_id: int,
-    users: UserRepository = Depends(get_user_repository),
-) -> User:
-    """Покупатель по id из пути для админки. Отсутствующий — 404."""
-
-    user = await users.get_by_id(user_id)
-    if user is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Покупатель не найден",
-        )
-
-    return user
+    return ChangePasswordUseCase(users=UserRepository(db))
 
 
 def set_user_cookie(response: Response, token: str) -> None:
@@ -104,27 +71,21 @@ def clear_user_cookie(response: Response) -> None:
     response.delete_cookie(USER_COOKIE, path="/")
 
 
+def get_current_user_usecase(db: DatabaseSession) -> GetCurrentUserUseCase:
+    """Собрать сценарий проверки входа покупателя."""
+
+    return GetCurrentUserUseCase(
+        users=UserRepository(db),
+        sessions=AuthSessionRepository(db),
+    )
+
+
 async def require_user(
-    request: Request,
-    users: UserRepository = Depends(get_user_repository),
-    sessions: AuthSessionRepository = Depends(get_auth_session_repository),
+    request: Request, usecase: Annotated[GetCurrentUserUseCase, Depends(get_current_user_usecase)]
 ) -> User:
-    """Покупатель по токену из cookie. Без валидного токена — 401."""
+    """Получить текущего покупателя."""
 
-    token = request.cookies.get(USER_COOKIE)
-    claims = read_token(token, TokenRole.CUSTOMER)
+    return await usecase.execute(request.cookies.get(USER_COOKIE))
 
-    if claims is None or not claims.subject.isdigit() or not await sessions.is_active(claims):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Требуется вход",
-        )
 
-    user = await users.get_by_id(int(claims.subject))
-    if user is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Требуется вход",
-        )
-
-    return user
+CurrentUser = Annotated[User, Depends(require_user)]

@@ -1,9 +1,14 @@
 "use client";
 
 import { useEffect, useReducer } from "react";
-import { fetchAdminBrands, fetchAdminCategories, fetchAdminProduct } from "../api/products";
+import {
+  fetchAdminBrands,
+  fetchAdminCategories,
+  fetchAdminProduct,
+  type AdminCategory,
+  type AdminProduct,
+} from "@/entities/product";
 import { editorReducer } from "./reducers";
-import type { AdminCategory, AdminProduct } from "./types";
 
 /** Данные страницы товара: категории, бренды и сам товар. Без productId — новый товар. */
 export const useProductEditor = (productId?: number) => {

@@ -21,7 +21,7 @@
 }
 
 .link:hover,
-.active {
+.link[aria-current] {
   color: #13d8f4;
   background: rgba(19, 216, 244, 0.12);
 }

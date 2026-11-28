@@ -19,7 +19,7 @@ export const useProductReviews = (slug: string, initial: ReviewList) => {
       dispatch({ type: "page/success", list: await fetchProductReviews(slug, page), page });
     } catch (failure) {
       dispatch({ type: "page/error" });
-      toast(errorMessage(failure, "Не удалось загрузить отзывы"), "error");
+      toast({ text: errorMessage(failure, "Не удалось загрузить отзывы"), tone: "error" });
     }
   };
 

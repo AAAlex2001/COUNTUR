@@ -15,7 +15,7 @@ type UserOrdersProps = { userId: number };
 
 /** Показать заказы покупателя. */
 export default function UserOrders({ userId }: UserOrdersProps) {
-  const { state, pages, openPage, savingIds, save } = useUserOrders(userId);
+  const { state, items, pages, openPage, savingIds, save } = useUserOrders(userId);
 
   return (
     <PagedPanel
@@ -26,7 +26,7 @@ export default function UserOrders({ userId }: UserOrdersProps) {
       pages={pages}
       onPage={openPage}
     >
-      {state.items.map((order) => {
+      {items.map((order) => {
         const count = orderItemCount(order);
         const pending = savingIds.includes(order.id);
 

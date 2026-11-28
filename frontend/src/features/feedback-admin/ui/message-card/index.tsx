@@ -1,6 +1,6 @@
+import type { FeedbackMessage } from "@/entities/feedback";
 import { formatDate } from "@/shared/lib/date";
 import Panel from "@/shared/ui/panel";
-import type { FeedbackMessage } from "../../model/types";
 import StatusBadge from "../status-badge";
 import styles from "./style.module.scss";
 

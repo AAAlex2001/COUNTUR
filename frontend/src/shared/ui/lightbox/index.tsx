@@ -1,46 +1,52 @@
 "use client";
 
 import lightGallery from "lightgallery";
+import type { LightGallery } from "lightgallery/lightgallery";
 import lgThumbnail from "lightgallery/plugins/thumbnail";
+import { useEffect, useRef } from "react";
+import IconButton from "@/shared/ui/icon-button";
+import { MaximizeIcon } from "@/shared/ui/icons";
 import "lightgallery/css/lightgallery.css";
 import "lightgallery/css/lg-thumbnail.css";
-import { useEffect, useRef } from "react";
 
-type LightboxProps = {
-  images: string[];
-  index: number | null;
-  onClose: () => void;
+type PhotoViewerProps = {
+  images: { url: string }[];
+  index: number;
+  className?: string;
 };
 
-/** Фото на весь экран со стрелками и миниатюрами. Открыт с фото index, пока он не null. */
-const Lightbox = ({ images, index, onClose }: LightboxProps) => {
-  const element = useRef<HTMLDivElement>(null);
+/** Открыть выбранную фотографию в полноэкранной галерее. */
+export default function PhotoViewer({ images, index, className }: PhotoViewerProps) {
+  const container = useRef<HTMLDivElement>(null);
+  const gallery = useRef<LightGallery | null>(null);
 
   useEffect(() => {
-    const node = element.current;
+    if (!container.current) return;
 
-    if (index === null || !node) {
-      return;
-    }
-
-    const gallery = lightGallery(node, {
-      plugins: [lgThumbnail],
+    const viewer = lightGallery(container.current, {
       dynamic: true,
-      dynamicEl: images.map((src) => ({ src, thumb: src })),
+      dynamicEl: images.map(({ url }) => ({ src: url, thumb: url })),
+      plugins: [lgThumbnail],
       download: false,
       hideScrollbar: true,
     });
 
-    node.addEventListener("lgAfterClose", onClose);
-    gallery.openGallery(index);
-
+    gallery.current = viewer;
     return () => {
-      node.removeEventListener("lgAfterClose", onClose);
-      gallery.destroy();
+      gallery.current = null;
+      viewer.destroy();
     };
-  }, [images, index, onClose]);
+  }, [images]);
 
-  return <div ref={element} hidden />;
-};
-
-export default Lightbox;
+  return (
+    <div ref={container} className={className}>
+      <IconButton
+        tone="outline"
+        ariaLabel="Открыть фото на весь экран"
+        onClick={() => gallery.current?.openGallery(index)}
+      >
+        <MaximizeIcon />
+      </IconButton>
+    </div>
+  );
+}

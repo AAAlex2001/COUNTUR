@@ -4,24 +4,40 @@ from contextlib import closing
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import delete
-from sqlalchemy.orm import sessionmaker
-
-from app.database import create_bot_engine
-from app.models import TelegramReply
-from app.repositories.replies import ReplyRepository
+from app.core.database import create_bot_engine
+from app.support.exceptions import ReplyStorageError
+from app.support.models import TelegramReply
+from app.support.repo import ReplyRepository
 from scripts.import_telegram_replies import import_replies
+from sqlalchemy import create_engine, delete
+from sqlalchemy.orm import sessionmaker
 
 
 @pytest.fixture
 def sessions():
     url = os.getenv("TEST_DATABASE_URL")
     if not url:
-        pytest.skip("Для проверки PostgreSQL задайте TEST_DATABASE_URL и примените миграции")
+        pytest.skip(
+            "Для проверки PostgreSQL задайте TEST_DATABASE_URL и примените миграции"
+        )
 
     engine = create_bot_engine(url)
     try:
         yield sessionmaker(engine)
+    finally:
+        engine.dispose()
+
+
+def test_lookup_can_retry_after_storage_failure():
+    engine = create_engine("sqlite://")
+    try:
+        replies = ReplyRepository(sessionmaker(engine))
+        with pytest.raises(ReplyStorageError):
+            replies.get_recipient("open")
+
+        TelegramReply.__table__.create(engine)
+        replies.add("open", 123)
+        assert replies.get_recipient("open") == 123
     finally:
         engine.dispose()
 
@@ -36,7 +52,9 @@ def test_open_and_close_across_restarts(sessions):
         assert restarted.get_recipient(request_id) is None
     finally:
         with sessions.begin() as db:
-            db.execute(delete(TelegramReply).where(TelegramReply.request_id == request_id))
+            db.execute(
+                delete(TelegramReply).where(TelegramReply.request_id == request_id)
+            )
 
 
 def test_import_preserves_existing_and_closed_requests(sessions, tmp_path):
@@ -61,4 +79,6 @@ def test_import_preserves_existing_and_closed_requests(sessions, tmp_path):
         assert replies.get_recipient(request_id) is None
     finally:
         with sessions.begin() as db:
-            db.execute(delete(TelegramReply).where(TelegramReply.request_id == request_id))
+            db.execute(
+                delete(TelegramReply).where(TelegramReply.request_id == request_id)
+            )

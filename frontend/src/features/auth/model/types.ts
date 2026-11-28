@@ -22,9 +22,3 @@ export type AuthAction =
   | { type: "submit/start" }
   | { type: "submit/error" }
   | { type: "submit/success" };
-
-export type LogoutState = {
-  pending: boolean;
-};
-
-export type LogoutAction = { type: "logout/start" } | { type: "logout/finish" };

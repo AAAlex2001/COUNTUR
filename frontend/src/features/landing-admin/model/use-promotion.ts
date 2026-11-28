@@ -1,16 +1,40 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { fetchPromotion, savePromotion, uploadPromotionImage, type Promotion } from "@/entities/landing";
 import { errorMessage } from "@/shared/lib/errors";
-import { useAdminDraft } from "@/shared/lib/use-admin-draft";
 import { useToast } from "@/shared/ui/toaster";
-import { fetchPromotion, savePromotion, uploadPromotionImage } from "../api/promotion";
 
 /** Редактировать акцию магазина. */
 export function usePromotion() {
-  const { draft, setDraft, change, failed, retry } = useAdminDraft(fetchPromotion, "Не удалось загрузить акцию");
+  const [draft, setDraft] = useState<Promotion | null>(null);
   const [pending, setPending] = useState(false);
+  const [failed, setFailed] = useState(false);
   const toast = useToast();
+
+  useEffect(() => {
+    if (draft || failed) return;
+    const controller = new AbortController();
+
+    fetchPromotion(controller.signal)
+      .then((saved) => {
+        if (!controller.signal.aborted) setDraft(saved);
+      })
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        setFailed(true);
+        toast({ text: errorMessage(error, "Не удалось загрузить акцию"), tone: "error" });
+      });
+
+    return () => controller.abort();
+  }, [draft, failed, toast]);
+
+  const retry = () => setFailed(false);
+
+  /** Изменить поля черновика. */
+  function change(fields: Partial<Promotion>) {
+    setDraft((current) => current && { ...current, ...fields });
+  }
 
   /** Опубликовать акцию. */
   async function save() {
@@ -19,9 +43,9 @@ export function usePromotion() {
 
     try {
       setDraft(await savePromotion(draft));
-      toast(draft.is_visible ? "Блок сохранён и показан на главной" : "Блок сохранён");
+      toast({ text: draft.is_visible ? "Блок сохранён и показан на главной" : "Блок сохранён" });
     } catch (error) {
-      toast(errorMessage(error, "Не удалось сохранить блок"), "error");
+      toast({ text: errorMessage(error, "Не удалось сохранить блок"), tone: "error" });
     } finally {
       setPending(false);
     }
@@ -36,9 +60,9 @@ export function usePromotion() {
     try {
       const promotion = await uploadPromotionImage(file);
       change({ image_url: promotion.image_url });
-      toast("Картинка обновлена");
+      toast({ text: "Картинка обновлена" });
     } catch (error) {
-      toast(errorMessage(error, "Не удалось загрузить картинку"), "error");
+      toast({ text: errorMessage(error, "Не удалось загрузить картинку"), tone: "error" });
     } finally {
       setPending(false);
     }

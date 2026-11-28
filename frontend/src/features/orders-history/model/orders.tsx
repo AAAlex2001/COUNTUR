@@ -1,14 +1,11 @@
 "use client";
 
 import { createContext, useContext, useEffect, useReducer, type ReactNode } from "react";
-import { fetchOrders, type Order } from "@/entities/order";
+import { fetchOrders } from "@/entities/order";
 import { ordersReducer } from "./reducer";
-import type { OrdersFilter } from "./types";
+import type { OrdersFilter, OrdersState } from "./types";
 
-type OrdersValue = {
-  orders: Order[];
-  loaded: boolean;
-  filter: OrdersFilter;
+type OrdersValue = OrdersState & {
   changeFilter: (filter: OrdersFilter) => void;
 };
 
@@ -22,14 +19,19 @@ type OrdersProviderProps = {
 export const OrdersProvider = ({ children }: OrdersProviderProps) => {
   const [state, dispatch] = useReducer(ordersReducer, {
     orders: [],
-    loaded: false,
+    status: "loading",
     filter: "all",
   });
 
   useEffect(() => {
-    fetchOrders()
-      .catch(() => [])
-      .then((orders) => dispatch({ type: "load/finish", orders }));
+    const controller = new AbortController();
+    fetchOrders(controller.signal)
+      .then((orders) => dispatch({ type: "load/finish", orders }))
+      .catch(() => {
+        if (!controller.signal.aborted) dispatch({ type: "load/error" });
+      });
+
+    return () => controller.abort();
   }, []);
 
   const changeFilter = (filter: OrdersFilter) => dispatch({ type: "filter/change", filter });

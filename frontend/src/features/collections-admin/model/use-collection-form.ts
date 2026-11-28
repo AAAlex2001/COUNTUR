@@ -2,13 +2,18 @@
 
 import { useRouter } from "next/navigation";
 import { useReducer } from "react";
+import {
+  createCollection,
+  updateCollection,
+  type AdminCollection,
+  type CollectionPayload,
+} from "@/entities/collection";
 import type { ProductCardData } from "@/entities/product";
 import { adminCollectionPath } from "@/shared/lib/admin-paths";
 import { errorMessage, INVALID_FORM_MESSAGE } from "@/shared/lib/errors";
 import { useToast } from "@/shared/ui/toaster";
-import { createCollection, updateCollection } from "../api/collections";
 import { formReducer } from "./reducers";
-import type { AdminCollection, CollectionFields, CollectionPayload } from "./types";
+import type { CollectionFields } from "./types";
 import { validateCollection } from "./validate";
 
 /** Поля формы из подборки. Для новой — пустые с показом на главной. */
@@ -64,7 +69,7 @@ export const useCollectionForm = (
   const save = async () => {
     if (Object.keys(validateCollection(fields)).length) {
       dispatch({ type: "errors/show" });
-      toast(INVALID_FORM_MESSAGE, "error");
+      toast({ text: INVALID_FORM_MESSAGE, tone: "error" });
       return;
     }
 
@@ -73,16 +78,16 @@ export const useCollectionForm = (
     try {
       if (collection) {
         onSaved(await updateCollection(collection.id, toPayload(fields)));
-        toast("Подборка сохранена");
+        toast({ text: "Подборка сохранена" });
+        dispatch({ type: "save/finish" });
       } else {
         const created = await createCollection(toPayload(fields));
 
-        toast("Подборка создана");
+        toast({ text: "Подборка создана" });
         router.replace(adminCollectionPath(created.id));
       }
     } catch (failure) {
-      toast(errorMessage(failure, "Не удалось сохранить подборку"), "error");
-    } finally {
+      toast({ text: errorMessage(failure, "Не удалось сохранить подборку"), tone: "error" });
       dispatch({ type: "save/finish" });
     }
   };

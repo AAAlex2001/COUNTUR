@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useReducer } from "react";
-import { fetchAdminProducts } from "../api/products";
+import { fetchAdminProducts } from "@/entities/product";
 import { listReducer } from "./reducers";
 
 const PAGE_SIZE = 50;
@@ -16,9 +16,10 @@ export const useProductsList = () => {
     loading: true,
     failed: false,
   });
-  const { query, page } = state;
+  const { query, page, loading, failed } = state;
 
   useEffect(() => {
+    if (!loading) return;
     let active = true;
 
     fetchAdminProducts(query, PAGE_SIZE, (page - 1) * PAGE_SIZE)
@@ -32,13 +33,13 @@ export const useProductsList = () => {
     return () => {
       active = false;
     };
-  }, [query, page]);
+  }, [query, page, loading]);
 
   const changeSearch = (value: string) => dispatch({ type: "search/change", value });
 
   /** Загрузить страницу списка с поисковым запросом. */
   const open = (nextQuery: string, nextPage: number) => {
-    if (nextQuery === query && nextPage === page) return;
+    if (!failed && nextQuery === query && nextPage === page) return;
 
     dispatch({ type: "load/start", query: nextQuery, page: nextPage });
   };

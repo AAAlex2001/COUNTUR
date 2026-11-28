@@ -1,6 +1,6 @@
 import cn from "classnames";
+import type { FeedbackStatus } from "@/entities/feedback";
 import { FEEDBACK_STATUS_LABELS } from "../../lib/status";
-import type { FeedbackStatus } from "../../model/types";
 import styles from "./style.module.scss";
 
 type StatusBadgeProps = {

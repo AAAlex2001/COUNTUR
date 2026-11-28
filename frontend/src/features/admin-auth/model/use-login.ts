@@ -2,10 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useReducer } from "react";
+import { login } from "@/entities/admin";
 import { ADMIN_PRODUCTS_PATH } from "@/shared/lib/admin-paths";
 import { errorMessage } from "@/shared/lib/errors";
 import { useToast } from "@/shared/ui/toaster";
-import { login } from "../api/auth";
 import { loginReducer } from "./reducers";
 
 /** Форма входа в админку: поля и отправка. После входа открывает список товаров. */
@@ -25,7 +25,7 @@ export const useLogin = () => {
       router.replace(ADMIN_PRODUCTS_PATH);
     } catch (failure) {
       dispatch({ type: "submit/error" });
-      toast(errorMessage(failure, "Не удалось войти"), "error");
+      toast({ text: errorMessage(failure, "Не удалось войти"), tone: "error" });
     }
   };
 

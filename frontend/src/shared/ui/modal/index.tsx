@@ -7,6 +7,7 @@ import styles from "./style.module.scss";
 
 type ModalProps = {
   open: boolean;
+  pending?: boolean;
   onClose: () => void;
   title: string;
   children: ReactNode;
@@ -14,11 +15,11 @@ type ModalProps = {
 };
 
 /** Модальное окно с заголовком, крестиком, содержимым и необязательным низом с кнопками. */
-const Modal = ({ open, onClose, title, children, footer }: ModalProps) => (
-  <Dialog open={open} onClose={onClose} ariaLabel={title} className={styles.modal}>
+const Modal = ({ open, pending, onClose, title, children, footer }: ModalProps) => (
+  <Dialog open={open} pending={pending} onClose={onClose} ariaLabel={title} className={styles.modal}>
     <div className={styles.head}>
       <p className={styles.title}>{title}</p>
-      <CloseButton onClick={onClose} />
+      <CloseButton disabled={pending} onClick={onClose} />
     </div>
 
     <div className={styles.body}>{children}</div>

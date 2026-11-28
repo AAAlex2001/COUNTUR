@@ -24,6 +24,11 @@ export type CartItem = {
   subtotal: string;
 };
 
+export type CartPage = {
+  items: CartItem[];
+  total: number;
+};
+
 export type Cart = {
   items: CartItem[];
   total_quantity: number;

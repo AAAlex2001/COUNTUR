@@ -24,7 +24,7 @@ const AccountSection = ({ section }: AccountSectionProps) => {
       return (
         <OrdersHistory
           orders={orders.orders}
-          loaded={orders.loaded}
+          status={orders.status}
           filter={orders.filter}
           onFilterChange={orders.changeFilter}
         />

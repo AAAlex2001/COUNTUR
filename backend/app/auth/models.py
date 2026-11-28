@@ -5,7 +5,7 @@ from datetime import datetime
 from sqlalchemy import DateTime, Index, String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.base import Base
+from app.core.base import Base
 
 
 class AuthSession(Base):
