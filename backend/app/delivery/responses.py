@@ -68,8 +68,8 @@ def check_response(response: Response, invalid_message: str) -> None:
     raise CarrierUnavailableError("Сервис СДЭК временно недоступен.")
 
 
-def read_city_code(response: Response, city_name: str | None) -> int:
-    """Определить код города."""
+def read_city_code(response: Response, city_name: str) -> int:
+    """Выбрать из ответа СДЭК код города с точно таким названием."""
 
     check_response(response, "СДЭК отклонил поиск. Проверьте город или почтовый индекс.")
     try:
@@ -78,15 +78,15 @@ def read_city_code(response: Response, city_name: str | None) -> int:
         logger.warning("CDEK location/cities: invalid response")
         raise CarrierUnavailableError("Справочник городов СДЭК недоступен.") from error
 
-    if city_name is not None:
-        cities = [city for city in cities if city.city.casefold() == city_name.casefold()]
-
+    cities = [city for city in cities if city.city.casefold() == city_name.casefold()]
     codes = {city.code for city in cities}
+
     if not codes:
-        raise InvalidShipmentError("Город не найден. Проверьте название или почтовый индекс.")
+        raise InvalidShipmentError("Город не найден. Проверьте название и почтовый индекс.")
     if len(codes) > 1:
-        hint = "Введите название города." if city_name is None else "Введите почтовый индекс."
-        raise InvalidShipmentError(f"Найдено несколько городов. {hint}")
+        raise InvalidShipmentError(
+            f"Городов «{city_name}» несколько. Укажите почтовый индекс, например 241000."
+        )
 
     return codes.pop()
 

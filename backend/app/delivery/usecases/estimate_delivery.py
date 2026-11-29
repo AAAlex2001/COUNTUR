@@ -21,7 +21,7 @@ class EstimateDeliveryUseCase:
         if not self.enabled:
             raise DeliveryNotConfiguredError("Расчёт доставки пока недоступен.")
 
-        destination_code = await self.carrier.find_city_code(shipment.city)
+        destination_code = await self.carrier.find_city_code(shipment.city, shipment.postal_code)
         tariffs = await self.carrier.get_tariffs(
             origin_code=self.origin_code,
             destination_code=destination_code,

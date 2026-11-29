@@ -1,7 +1,7 @@
 import type { EstimateAction, EstimateState } from "./types";
 
 export const INITIAL_ESTIMATE: EstimateState = {
-  fields: { city: "", weight: "", length: "", width: "", height: "" },
+  fields: { city: "", postalCode: "", weight: "", length: "", width: "", height: "" },
   tariffs: [],
   pending: false,
 };

@@ -3,6 +3,7 @@
 import asyncio
 import smtplib
 from email.message import EmailMessage
+from email.utils import formataddr
 
 from app.core.config import Settings
 from app.core.exceptions import MailDeliveryError, MailNotConfiguredError
@@ -45,9 +46,10 @@ class EmailClient:
         if not settings.smtp_host:
             raise MailNotConfiguredError("Отправка писем не настроена")
 
-        sender = settings.smtp_from
-        if not sender:
-            sender = settings.smtp_user
+        address = settings.smtp_from
+        if not address:
+            address = settings.smtp_user
+        sender = formataddr((settings.smtp_from_name, address))
         message = build_message(sender, recipient, content)
 
         try:

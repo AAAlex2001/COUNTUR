@@ -14,7 +14,6 @@ import ProductTabs from "./ui/product-tabs";
 import Purchase from "./ui/purchase";
 import styles from "./style.module.scss";
 
-export { default as ProductLoading } from "./ui/loading";
 
 type ProductDetailsProps = {
   product: Product;

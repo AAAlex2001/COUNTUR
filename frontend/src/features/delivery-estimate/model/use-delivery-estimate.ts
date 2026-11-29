@@ -8,7 +8,7 @@ import { INITIAL_ESTIMATE, estimateReducer } from "./reducer";
 import type { EstimateFields } from "./types";
 import { validateEstimate } from "./validate";
 
-/** Расчёт тарифов доставки СДЭК по городу и размерам посылки. */
+/** Расчёт тарифов доставки СДЭК по городу, индексу и размерам посылки. */
 export const useDeliveryEstimate = () => {
   const toast = useToast();
   const [state, dispatch] = useReducer(estimateReducer, INITIAL_ESTIMATE);
@@ -34,6 +34,7 @@ export const useDeliveryEstimate = () => {
     try {
       const tariffs = await estimateDelivery({
         city: fields.city.trim(),
+        postal_code: fields.postalCode.trim(),
         weight: Number(fields.weight),
         length: Number(fields.length),
         width: Number(fields.width),

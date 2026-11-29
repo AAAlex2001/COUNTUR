@@ -21,17 +21,17 @@ class CdekClient:
         self.http = http
         self.auth = auth
 
-    async def find_city_code(self, destination: str) -> int:
-        """Найти код города."""
+    async def find_city_code(self, city: str, postal_code: str) -> int:
+        """Найти код города по названию; индекс, если указан, отсекает одноимённые города."""
 
-        is_postcode = len(destination) == 6 and destination.isascii() and destination.isdigit()
-        field = "postal_code" if is_postcode else "city"
-        request = self.http.build_request(
-            "GET", "location/cities", params={field: destination, "country_codes": "RU"}
-        )
+        params = {"city": city, "country_codes": "RU"}
+        if postal_code:
+            params["postal_code"] = postal_code
+
+        request = self.http.build_request("GET", "location/cities", params=params)
         response = await self.send(request)
 
-        return read_city_code(response, city_name=None if is_postcode else destination)
+        return read_city_code(response, city)
 
     async def get_tariffs(
         self, origin_code: int, destination_code: int, shipment: DeliveryEstimateIn

@@ -7,11 +7,16 @@ from app.delivery.responses import CdekTariff
 
 
 class DeliveryEstimateIn(BaseModel):
-    """Город получения, вес в граммах и размеры посылки в сантиметрах."""
+    """Город и почтовый индекс получения, вес в граммах и размеры посылки в сантиметрах."""
 
     model_config = ConfigDict(str_strip_whitespace=True)
 
-    city: str = Field(min_length=2, max_length=120)
+    city: str = Field(min_length=2, max_length=120, description="Название города")
+    postal_code: str = Field(
+        "",
+        pattern=r"^(\d{6})?$",
+        description="Почтовый индекс: нужен, если городов с таким названием несколько",
+    )
     weight: int = Field(gt=0, le=1_000_000)
     length: int = Field(gt=0, le=500)
     width: int = Field(gt=0, le=500)

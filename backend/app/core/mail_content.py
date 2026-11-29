@@ -5,6 +5,8 @@ from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
 
+from app.core.config import get_settings
+
 TEMPLATES = Environment(
     loader=FileSystemLoader(Path(__file__).with_name("email_templates")),
     autoescape=select_autoescape(["html"]),
@@ -30,9 +32,10 @@ class MailContent:
     reply_to: str = ""
 
     def html(self) -> str:
-        """Оформить HTML-версию письма."""
+        """Оформить HTML-версию письма; логотип в шапке грузится с сайта магазина."""
 
-        return TEMPLATES.get_template("layout.html").render(letter=self)
+        logo_url = f"{get_settings().site_url.rstrip('/')}/apple-touch-icon.png"
+        return TEMPLATES.get_template("layout.html").render(letter=self, logo_url=logo_url)
 
     def text(self) -> str:
         """Оформить текстовую версию письма."""

@@ -1,7 +1,7 @@
 import type { Shipment } from "@/entities/delivery";
 
 type ParcelField = {
-  name: Exclude<keyof Shipment, "city">;
+  name: Exclude<keyof Shipment, "city" | "postal_code">;
   label: string;
   max: number;
 };

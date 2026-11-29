@@ -4,7 +4,6 @@ import { plural } from "@/shared/lib/text";
 import Breadcrumbs from "@/shared/ui/breadcrumbs";
 import styles from "./style.module.scss";
 
-export { default as CollectionLoading } from "./ui/loading";
 
 type CollectionPageProps = {
   actions: ProductActions;

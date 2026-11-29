@@ -66,7 +66,7 @@ def test_send_multipart_mail(monkeypatch, port, transport) -> None:
     assert smtp.starttls.call_count == (1 if port == 587 else 0)
     smtp.login.assert_called_once_with("sender@example.test", "test")
     letter: EmailMessage = smtp.send_message.call_args.args[0]
-    assert letter["From"] == "sender@example.test"
+    assert letter["From"] == "COUNTUR <sender@example.test>"
     assert letter["To"] == "buyer@example.test"
     assert letter.get_content_type() == "multipart/alternative"
     assert "a<b\nНовая строка" in letter.get_body(("plain",)).get_content()

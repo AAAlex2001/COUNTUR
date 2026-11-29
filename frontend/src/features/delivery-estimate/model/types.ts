@@ -3,6 +3,7 @@ import type { DeliveryTariff } from "@/entities/delivery";
 /** Поля формы расчёта в том виде, как их набрал покупатель. */
 export type EstimateFields = {
   city: string;
+  postalCode: string;
   weight: string;
   length: string;
   width: string;

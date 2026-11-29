@@ -10,7 +10,9 @@ import { useDeliveryEstimate } from "../../model/use-delivery-estimate";
 import TariffList from "../tariff-list";
 import styles from "./style.module.scss";
 
-const CITY_LABEL = "Город или почтовый индекс получения";
+const CITY_LABEL = "Город получения";
+const POSTAL_CODE_LABEL = "Почтовый индекс";
+const POSTAL_CODE_HINT = "Нужен, если городов с таким названием несколько";
 
 /** Форма расчёта доставки: город, вес и размеры посылки, под ней — найденные тарифы. */
 const EstimateForm = () => {
@@ -34,6 +36,16 @@ const EstimateForm = () => {
             maxLength={120}
             value={fields.city}
             onChange={(city) => change({ city })}
+          />
+        </Field>
+
+        <Field label={POSTAL_CODE_LABEL} hint={POSTAL_CODE_HINT} plain>
+          <Input
+            ariaLabel={POSTAL_CODE_LABEL}
+            inputMode="numeric"
+            maxLength={6}
+            value={fields.postalCode}
+            onChange={(postalCode) => change({ postalCode })}
           />
         </Field>
 

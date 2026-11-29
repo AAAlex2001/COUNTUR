@@ -25,7 +25,6 @@ import CatalogCollections from "./ui/collections";
 import CatalogHeading from "./ui/heading";
 import styles from "./style.module.scss";
 
-export { default as CatalogLoading } from "./ui/loading";
 
 type CatalogProps = {
   actions: ProductActions;

@@ -47,6 +47,7 @@ class Settings(BaseSettings):
     smtp_user: str = ""
     smtp_password: str = ""
     smtp_from: str = Field("", description="Адрес отправителя, по умолчанию — smtp_user")
+    smtp_from_name: str = Field("COUNTUR", description="Имя отправителя в почтовом ящике")
     smtp_tls: bool = True
 
     @property

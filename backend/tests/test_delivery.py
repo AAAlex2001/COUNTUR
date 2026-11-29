@@ -6,7 +6,7 @@ from urllib.parse import parse_qs
 
 import pytest
 from httpx import AsyncClient, ConnectError, MockTransport, Request, Response
-from pydantic import SecretStr
+from pydantic import SecretStr, ValidationError
 
 from app.delivery.auth import CdekAuth
 from app.delivery.client import CdekClient
@@ -76,7 +76,7 @@ def test_destination_must_identify_one_city(cities, message):
             base_url="https://example.test/", transport=MockTransport(respond)
         ) as client:
             carrier = CdekClient(client, CdekAuth("account", SecretStr("secret")))
-            return await carrier.find_city_code("Омск")
+            return await carrier.find_city_code("Омск", "")
 
     with pytest.raises(InvalidShipmentError) as error:
         asyncio.run(find())
@@ -92,7 +92,7 @@ def test_connection_failure_logs_endpoint_without_credentials(caplog):
             base_url="https://example.test/", transport=MockTransport(offline)
         ) as client:
             carrier = CdekClient(client, CdekAuth("account", SecretStr("secret")))
-            return await carrier.find_city_code("Ангарск")
+            return await carrier.find_city_code("Ангарск", "")
 
     with pytest.raises(CarrierUnavailableError):
         asyncio.run(find())
@@ -110,10 +110,36 @@ def test_city_lookup_distinguishes_invalid_destination_from_carrier_failure(stat
         read_city_code(Response(status, request=request), "Омск")
 
 
-def test_ambiguous_postcode_prompts_for_city_name():
-    cities = [{"city": "Первый", "code": 1}, {"city": "Второй", "code": 2}]
-    with pytest.raises(InvalidShipmentError, match="Введите название города"):
-        read_city_code(Response(200, json=cities), city_name=None)
+def test_postal_code_is_sent_with_city_and_picks_one_of_namesakes():
+    def respond(request: Request) -> Response:
+        if request.url.path.endswith("/oauth/token"):
+            return Response(200, json={"access_token": "token", "expires_in": 3600})
+        assert request.url.params["city"] == "Брянск"
+        assert request.url.params["postal_code"] == "241000"
+        return Response(200, json=[{"city": "Брянск", "code": 220}])
+
+    async def find():
+        async with AsyncClient(
+            base_url="https://example.test/", transport=MockTransport(respond)
+        ) as client:
+            carrier = CdekClient(client, CdekAuth("account", SecretStr("secret")))
+            return await carrier.find_city_code("Брянск", "241000")
+
+    assert asyncio.run(find()) == 220
+
+
+@pytest.mark.parametrize("postal_code", ["", "241000"])
+def test_postal_code_is_empty_or_six_digits(postal_code):
+    shipment = DeliveryEstimateIn(
+        city="Брянск", postal_code=postal_code, weight=1, length=1, width=1, height=1
+    )
+    assert shipment.postal_code == postal_code
+
+
+@pytest.mark.parametrize("postal_code", ["2410", "24100a", "2410000"])
+def test_wrong_postal_code_is_rejected(postal_code):
+    with pytest.raises(ValidationError):
+        DeliveryEstimateIn(city="Брянск", postal_code=postal_code, weight=1, length=1, width=1, height=1)
 
 
 @pytest.mark.parametrize(
@@ -147,7 +173,7 @@ def test_rejected_credentials_make_carrier_unavailable(caplog):
             base_url="https://example.test/", transport=MockTransport(respond)
         ) as client:
             carrier = CdekClient(client, CdekAuth("account", SecretStr("secret")))
-            return await carrier.find_city_code("Омск")
+            return await carrier.find_city_code("Омск", "")
 
     with pytest.raises(CarrierUnavailableError, match="не подтвердил авторизацию"):
         asyncio.run(find())
