@@ -1,3 +1,5 @@
+"""Сценарий удаления подборки."""
+
 from app.collections.admin_repo import AdminCollectionRepository
 from app.collections.exceptions import CollectionNotFoundError
 

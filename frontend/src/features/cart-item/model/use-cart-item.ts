@@ -14,7 +14,10 @@ export const useCartItem = (productId: number) => {
   const [pending, setPending] = useState(false);
   const [confirming, setConfirming] = useState(false);
 
+  /** Сохранить новое количество. При ошибке строка показывает прежнее. */
   const changeQuantity = async (quantity: number) => {
+    if (pending) return;
+
     setPending(true);
 
     try {
@@ -27,7 +30,10 @@ export const useCartItem = (productId: number) => {
     }
   };
 
+  /** Удалить товар после подтверждения. */
   const remove = async () => {
+    if (pending) return;
+
     setConfirming(false);
     setPending(true);
 
@@ -42,7 +48,9 @@ export const useCartItem = (productId: number) => {
     }
   };
 
+  /** Открыть подтверждение удаления. */
   const askRemove = () => setConfirming(true);
+  /** Закрыть подтверждение, ничего не удаляя. */
   const cancelRemove = () => setConfirming(false);
 
   return { pending, confirming, changeQuantity, remove, askRemove, cancelRemove };

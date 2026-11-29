@@ -8,11 +8,13 @@ from unittest.mock import AsyncMock
 import pytest
 from pydantic import ValidationError
 
-from app.catalog.admin_schemas import ProductCreateSchema, ProductUpdateSchema, SpecInSchema
+from app.catalog.admin_schemas import AdminProductCreateIn, AdminProductUpdateIn, AdminSpecIn
 from app.catalog.exceptions import InvalidFilterError, InvalidProductError
+from app.catalog.filters_repo import natural_key
 from app.catalog.models import (
     Attribute,
     Availability,
+    Brand,
     Category,
     Product,
     ProductImage,
@@ -23,17 +25,19 @@ from app.catalog.usecases.admin.update_product import UpdateProductUseCase
 from app.catalog.usecases.get_catalog_filters import GetCatalogFiltersUseCase
 from app.catalog.validators import (
     apply_specs,
-    natural_key,
     parse_spec_filters,
     validate_price_range,
     validate_prices,
     validate_publishable,
     validate_specs,
 )
+from app.core.slugs import free_slug, numbered_slug
 from tests.fakes import make_product
 
 
 def make_category() -> Category:
+    """Категория «Процессоры» с двумя параметрами."""
+
     return Category(
         id=1,
         slug="processors",
@@ -75,8 +79,8 @@ def test_validate_prices_requires_old_price_above_price() -> None:
 
 def test_validate_specs_returns_values_by_attribute() -> None:
     specs = [
-        SpecInSchema(attribute_id=10, value=" LGA 1700 "),
-        SpecInSchema(attribute_id=11, value="24"),
+        AdminSpecIn(attribute_id=10, value=" LGA 1700 "),
+        AdminSpecIn(attribute_id=11, value="24"),
     ]
 
     assert validate_specs(make_category(), specs) == {10: "LGA 1700", 11: "24"}
@@ -86,14 +90,14 @@ def test_validate_specs_rejects_foreign_and_duplicate_attributes() -> None:
     category = make_category()
 
     with pytest.raises(InvalidProductError):
-        validate_specs(category, [SpecInSchema(attribute_id=99, value="x")])
+        validate_specs(category, [AdminSpecIn(attribute_id=99, value="x")])
 
     with pytest.raises(InvalidProductError):
         validate_specs(
             category,
             [
-                SpecInSchema(attribute_id=10, value="AM5"),
-                SpecInSchema(attribute_id=10, value="AM4"),
+                AdminSpecIn(attribute_id=10, value="AM5"),
+                AdminSpecIn(attribute_id=10, value="AM4"),
             ],
         )
 
@@ -162,7 +166,7 @@ def test_product_patch_preserves_omitted_fields_and_applies_empty_values() -> No
     result = asyncio.run(
         update.execute(
             product.id,
-            ProductUpdateSchema(
+            AdminProductUpdateIn(
                 old_price=None,
                 price=0,
                 stock_quantity=0,
@@ -199,7 +203,7 @@ def test_product_creation_with_zero_stock_is_not_in_stock() -> None:
 
     result = asyncio.run(
         create.execute(
-            ProductCreateSchema(
+            AdminProductCreateIn(
                 name="Товар без остатка",
                 category_id=1,
                 price=Decimal("100"),
@@ -218,7 +222,7 @@ def test_product_patch_rejects_clearing_required_price() -> None:
     products.lock_by_id.return_value = make_product(1)
 
     with pytest.raises(InvalidProductError, match="price"):
-        asyncio.run(update.execute(1, ProductUpdateSchema(price=None)))
+        asyncio.run(update.execute(1, AdminProductUpdateIn(price=None)))
     products.save.assert_not_awaited()
 
 
@@ -228,7 +232,7 @@ def test_category_filter_options_keep_only_available_values() -> None:
     options = AsyncMock()
     options.price_bounds.return_value = (Decimal("100"), Decimal("200"))
     options.list_brands.return_value = []
-    options.list_spec_values.return_value = [(11, "16"), (11, "8")]
+    options.list_spec_values.return_value = {11: ["8", "16"]}
 
     filters = asyncio.run(GetCatalogFiltersUseCase(categories, options).execute("processors"))
 
@@ -240,12 +244,20 @@ def test_category_filter_options_keep_only_available_values() -> None:
 
 
 def test_truncated_slug_does_not_end_or_join_with_a_hyphen() -> None:
-    from app.core.slugs import numbered_slug
-
     assert numbered_slug("abc-d-ef", 6, 1) == "abc-d"
     assert numbered_slug("abc-d-ef", 6, 2) == "abc-2"
 
 
+def test_free_slug_skips_taken_addresses() -> None:
+    db = AsyncMock()
+    db.scalars.return_value = ["ryzen", "ryzen-2"]
+
+    assert asyncio.run(free_slug(db, Brand(name="Ryzen"), "ryzen")) == "ryzen-3"
+
+    db.scalars.return_value = []
+    assert asyncio.run(free_slug(db, Brand(name="Ryzen"), "ryzen")) == "ryzen"
+
+
 def test_blank_spec_value_is_rejected() -> None:
     with pytest.raises(ValidationError):
-        SpecInSchema(attribute_id=10, value="   ")
+        AdminSpecIn(attribute_id=10, value="   ")

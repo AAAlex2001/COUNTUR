@@ -48,16 +48,19 @@ const RichEditor = ({ value, onChange, ariaLabel }: RichEditorProps) => {
     onUpdate: ({ editor: current }) => onChange(current.getHTML()),
   });
 
+  // Редактор создаётся только в браузере; до этого держим под него место.
+  if (!editor) {
+    return (
+      <div className={styles.editor}>
+        <div className={styles.placeholder} />
+      </div>
+    );
+  }
+
   return (
     <div className={styles.editor}>
-      {editor ? (
-        <>
-          <Toolbar editor={editor} />
-          <EditorContent editor={editor} />
-        </>
-      ) : (
-        <div className={styles.placeholder} />
-      )}
+      <Toolbar editor={editor} />
+      <EditorContent editor={editor} />
     </div>
   );
 };

@@ -1,3 +1,5 @@
+"""Сборка сценариев заказов покупателя."""
+
 from app.cart.repo import CartRepository
 from app.catalog.products_repo import ProductRepository
 from app.core.database import DatabaseSession
@@ -9,7 +11,7 @@ from app.orders.usecases.list_orders import ListOrdersUseCase
 
 
 def get_create_order_usecase(db: DatabaseSession) -> CreateOrderUseCase:
-    """Сценарий оформления заказа."""
+    """Собрать сценарий оформления заказа."""
 
     return CreateOrderUseCase(
         orders=OrderRepository(db),
@@ -20,12 +22,12 @@ def get_create_order_usecase(db: DatabaseSession) -> CreateOrderUseCase:
 
 
 def get_list_orders_usecase(db: DatabaseSession) -> ListOrdersUseCase:
-    """Показать заказы покупателя."""
+    """Собрать сценарий списка заказов покупателя."""
 
     return ListOrdersUseCase(orders=OrderRepository(db))
 
 
 def get_order_usecase(db: DatabaseSession) -> GetOrderUseCase:
-    """Получить заказ покупателя."""
+    """Собрать сценарий просмотра заказа покупателем."""
 
     return GetOrderUseCase(orders=OrderRepository(db))

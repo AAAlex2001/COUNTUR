@@ -1,3 +1,5 @@
+"""Очистка HTML документа: остаётся только разметка редактора."""
+
 import nh3
 
 ALLOWED_TAGS = {
@@ -25,11 +27,13 @@ URL_SCHEMES = {"http", "https", "mailto", "tel"}
 
 
 def sanitize_content(html: str) -> str:
-    """Очистить разметку документа."""
+    """Оставить только теги редактора и безопасные ссылки; nh3 сам добавит им rel=noopener."""
 
-    return nh3.clean(
+    clean_html = nh3.clean(
         html,
         tags=ALLOWED_TAGS,
         attributes=ALLOWED_ATTRIBUTES,
         url_schemes=URL_SCHEMES,
-    ).strip()
+    )
+
+    return clean_html.strip()

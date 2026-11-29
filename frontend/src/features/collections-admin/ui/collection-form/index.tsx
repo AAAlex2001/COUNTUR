@@ -1,5 +1,6 @@
 "use client";
 
+import type { FormEvent } from "react";
 import type { AdminCollection } from "@/entities/collection";
 import Button from "@/shared/ui/button";
 import Checkbox from "@/shared/ui/checkbox";
@@ -22,15 +23,13 @@ const CollectionForm = ({ collection, onSaved }: CollectionFormProps) => {
   const { state, errors, change, addProduct, removeProduct, save } = useCollectionForm(collection, onSaved);
   const { fields } = state;
 
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    save();
+  };
+
   return (
-    <form
-      className={styles.form}
-      inert={state.pending}
-      onSubmit={(event) => {
-        event.preventDefault();
-        save();
-      }}
-    >
+    <form className={styles.form} inert={state.pending} onSubmit={handleSubmit}>
       <Panel title="Основное">
         <FieldGrid>
           <Field label="Название" error={errors.title} wide>
@@ -80,11 +79,7 @@ const CollectionForm = ({ collection, onSaved }: CollectionFormProps) => {
 
       <CollectionProducts products={fields.products} onAdd={addProduct} onRemove={removeProduct} />
 
-      <Button
-        className={styles.submit}
-        type="submit"
-        loading={state.pending}
-      >
+      <Button className={styles.submit} type="submit" loading={state.pending}>
         {collection ? "Сохранить" : "Создать подборку"}
       </Button>
     </form>

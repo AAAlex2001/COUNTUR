@@ -1,5 +1,7 @@
-from app.orders.order_details import OrderListSchema, OrderSchema
+"""Список заказов покупателя."""
+
 from app.orders.orders_repo import OrderRepository
+from app.orders.schemas import OrderListOut
 
 
 class ListOrdersUseCase:
@@ -10,12 +12,10 @@ class ListOrdersUseCase:
 
         self.orders = orders
 
-    async def execute(self, user_id: int, limit: int, offset: int) -> OrderListSchema:
+    async def execute(self, user_id: int, limit: int, offset: int) -> OrderListOut:
         """Показать заказы покупателя."""
 
-        items = await self.orders.list_for_user(user_id, limit, offset)
+        orders = await self.orders.list_for_user(user_id, limit, offset)
         total = await self.orders.count_for_user(user_id)
 
-        return OrderListSchema(
-            orders=[OrderSchema.model_validate(item) for item in items], total=total
-        )
+        return OrderListOut.from_orders(orders, total)

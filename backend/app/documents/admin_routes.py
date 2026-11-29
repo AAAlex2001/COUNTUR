@@ -1,3 +1,5 @@
+"""HTTP-маршруты документов в админке."""
+
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
@@ -8,8 +10,8 @@ from app.documents.admin_dependencies import (
     get_list_documents_usecase,
     get_update_document_usecase,
 )
-from app.documents.admin_schemas import DocumentUpdateSchema
-from app.documents.schemas import DocumentSchema
+from app.documents.admin_schemas import AdminDocumentUpdateIn
+from app.documents.schemas import DocumentOut
 from app.documents.usecases.admin.get_document import GetDocumentUseCase
 from app.documents.usecases.admin.list_documents import ListDocumentsUseCase
 from app.documents.usecases.admin.update_document import UpdateDocumentUseCase
@@ -24,7 +26,7 @@ router = APIRouter(
 @router.get("")
 async def list_documents(
     usecase: Annotated[ListDocumentsUseCase, Depends(get_list_documents_usecase)],
-) -> list[DocumentSchema]:
+) -> list[DocumentOut]:
     """Показать документы."""
 
     return await usecase.execute()
@@ -34,7 +36,7 @@ async def list_documents(
 async def get_document(
     slug: str,
     usecase: Annotated[GetDocumentUseCase, Depends(get_document_usecase)],
-) -> DocumentSchema:
+) -> DocumentOut:
     """Показать документ."""
 
     return await usecase.execute(slug)
@@ -42,10 +44,10 @@ async def get_document(
 
 @router.put("/{slug}")
 async def update_document(
-    payload: DocumentUpdateSchema,
+    payload: AdminDocumentUpdateIn,
     slug: str,
     usecase: Annotated[UpdateDocumentUseCase, Depends(get_update_document_usecase)],
-) -> DocumentSchema:
+) -> DocumentOut:
     """Сохранить редакцию документа."""
 
     return await usecase.execute(slug, payload)

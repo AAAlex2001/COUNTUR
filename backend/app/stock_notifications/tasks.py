@@ -1,3 +1,5 @@
+"""Фоновая отправка писем о поступлении."""
+
 from app.core.config import get_settings
 from app.core.database import SessionLocal
 from app.core.mail import EmailClient
@@ -10,7 +12,7 @@ async def send_next_stock_notification() -> bool:
 
     settings = get_settings()
 
-    async with SessionLocal.begin() as db:
+    async with SessionLocal() as db:
         usecase = SendStockNotificationUseCase(
             subscriptions=StockSubscriptionRepository(db),
             mail=EmailClient(settings),

@@ -61,11 +61,11 @@
 }
 
 .item:hover .label,
-.active .label {
+.item[aria-current] .label {
   color: #13d8f4;
 }
 
-.active {
+.item[aria-current] {
   background: #062c33;
 }
 

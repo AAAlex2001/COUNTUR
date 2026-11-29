@@ -1,3 +1,5 @@
+"""HTTP-маршруты подборок для сайта."""
+
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
@@ -6,7 +8,7 @@ from app.collections.dependencies import (
     get_collection_usecase,
     get_collections_usecase,
 )
-from app.collections.schemas import CollectionSchema, Placement
+from app.collections.schemas import CollectionOut, Placement
 from app.collections.usecases.get_collection import GetCollectionUseCase
 from app.collections.usecases.get_collections import GetCollectionsUseCase
 
@@ -19,7 +21,7 @@ async def get_collections(
     placement: Annotated[
         Placement | None, Query(description="Где показывается: home или catalog")
     ] = None,
-) -> list[CollectionSchema]:
+) -> list[CollectionOut]:
     """Подборки с товарами."""
 
     return await usecase.execute(placement)
@@ -29,7 +31,7 @@ async def get_collections(
 async def get_collection(
     slug: str,
     usecase: Annotated[GetCollectionUseCase, Depends(get_collection_usecase)],
-) -> CollectionSchema:
+) -> CollectionOut:
     """Одна подборка с товарами."""
 
     return await usecase.execute(slug)

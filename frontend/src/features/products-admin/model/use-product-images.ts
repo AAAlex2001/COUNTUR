@@ -32,25 +32,33 @@ export const useProductImages = (
     }
   };
 
+  /** Загрузить выбранные фото по одному. */
   const upload = async (files: File[]) => {
+    if (pending) return;
+
     for (const file of files) {
       await send(() => uploadProductImage(product.id, file), "Фото загружено");
     }
   };
 
-  const move = (index: number, shift: number) => {
+  /** Поменять фото местами с соседним и сохранить порядок. */
+  const move = async (index: number, shift: number) => {
     const target = index + shift;
-    if (!product.images[index] || !product.images[target]) return;
+    if (pending || !product.images[index] || !product.images[target]) return;
 
     const ids = product.images.map((image) => image.id);
     ids[index] = product.images[target].id;
     ids[target] = product.images[index].id;
 
-    return send(() => reorderProductImages(product.id, ids), "Порядок изменён");
+    await send(() => reorderProductImages(product.id, ids), "Порядок изменён");
   };
 
-  const remove = (index: number) =>
-    send(() => deleteProductImage(product.id, product.images[index].id), "Фото удалено");
+  /** Удалить фото товара. */
+  const remove = async (index: number) => {
+    if (pending) return;
+
+    await send(() => deleteProductImage(product.id, product.images[index].id), "Фото удалено");
+  };
 
   return { pending, upload, move, remove };
 };

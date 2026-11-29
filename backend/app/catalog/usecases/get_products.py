@@ -1,7 +1,7 @@
-from app.catalog.filters import ProductFilters
-from app.catalog.product_details import ProductCardSchema, ProductListSchema
-from app.catalog.products_repo import ProductRepository
-from app.catalog.schemas import CatalogQuery
+"""Сценарий витрины: список товаров с поиском, фильтрами и сортировкой."""
+
+from app.catalog.products_repo import ProductFilters, ProductRepository
+from app.catalog.schemas import CatalogQueryIn, ProductListOut
 from app.catalog.validators import parse_spec_filters, validate_price_range
 
 
@@ -13,7 +13,7 @@ class GetProductsUseCase:
 
         self.products = products
 
-    async def execute(self, query: CatalogQuery) -> ProductListSchema:
+    async def execute(self, query: CatalogQueryIn) -> ProductListOut:
         """Список опубликованных товаров с поиском, фильтрами и сортировкой."""
 
         validate_price_range(query.price_min, query.price_max)
@@ -32,7 +32,4 @@ class GetProductsUseCase:
         items = await self.products.list_published(filters, query.sort, query.limit, query.offset)
         total = await self.products.count_published(filters)
 
-        return ProductListSchema(
-            products=[ProductCardSchema.model_validate(item) for item in items],
-            total=total,
-        )
+        return ProductListOut.from_products(items, total)

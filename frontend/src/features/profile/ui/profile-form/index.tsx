@@ -1,5 +1,6 @@
 "use client";
 
+import type { FormEvent } from "react";
 import type { User } from "@/entities/user";
 import Button from "@/shared/ui/button";
 import Card from "@/shared/ui/card";
@@ -18,16 +19,15 @@ const ProfileForm = ({ user }: ProfileFormProps) => {
   const { state, change, reset, save } = useProfile(user);
   const { fields } = state;
 
+  /** Отправить форму без перезагрузки страницы. */
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    save();
+  };
+
   return (
     <Card id="profile" title="Личные данные">
-      <form
-        className={styles.form}
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          save();
-        }}
-      >
+      <form className={styles.form} noValidate onSubmit={handleSubmit}>
         <FieldGrid>
           <Field label="Имя" plain>
             <Input

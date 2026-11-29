@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { FormEvent } from "react";
 import { PERSONAL_DATA_PATH, PRIVACY_PATH } from "@/shared/config/site";
 import Button from "@/shared/ui/button";
 import Checkbox from "@/shared/ui/checkbox";
@@ -17,6 +18,12 @@ const FeedbackForm = () => {
   const { state, change, send, reset } = useFeedbackForm();
   const { fields } = state;
 
+  /** Отправить форму без перезагрузки страницы. */
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    send();
+  };
+
   if (state.sent) {
     return (
       <div className={styles.done}>
@@ -30,14 +37,7 @@ const FeedbackForm = () => {
   }
 
   return (
-    <form
-      className={styles.form}
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        send();
-      }}
-    >
+    <form className={styles.form} noValidate onSubmit={handleSubmit}>
       <FieldGrid>
         <Field label="Имя" plain>
           <Input

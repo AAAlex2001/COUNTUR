@@ -1,5 +1,7 @@
+"""Сценарий админки: загрузить фото товара."""
+
 from app.catalog.admin_products_repo import AdminProductRepository
-from app.catalog.admin_schemas import ProductAdminSchema
+from app.catalog.admin_schemas import AdminProductOut
 from app.catalog.exceptions import ProductNotFoundError
 from app.catalog.models import ProductImage
 from app.core.uploads import ImageUpload, remove_image, save_image
@@ -15,7 +17,7 @@ class AddProductImageUseCase:
 
         self.products = products
 
-    async def execute(self, product_id: int, file: ImageUpload) -> ProductAdminSchema:
+    async def execute(self, product_id: int, file: ImageUpload) -> AdminProductOut:
         """Вернуть товар с новым фото."""
 
         product = await self.products.lock_by_id(product_id)
@@ -33,4 +35,4 @@ class AddProductImageUseCase:
             remove_image(path)
             raise
 
-        return ProductAdminSchema.model_validate(product)
+        return AdminProductOut.from_product(product)

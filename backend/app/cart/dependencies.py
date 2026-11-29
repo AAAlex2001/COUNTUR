@@ -1,3 +1,5 @@
+"""Сборка сценариев корзины."""
+
 from app.cart.repo import CartRepository
 from app.cart.usecases.add_cart_item import AddCartItemUseCase
 from app.cart.usecases.clear_cart import ClearCartUseCase

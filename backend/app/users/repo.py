@@ -1,12 +1,19 @@
+"""Запросы к таблице покупателей."""
+
 from asyncpg.exceptions import UniqueViolationError
-from sqlalchemy import delete, select, update
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.models import AuthSession
-from app.core.tokens import TokenRole
 from app.users.exceptions import EmailAlreadyTakenError
 from app.users.models import User
+
+
+def is_email_taken(error: IntegrityError) -> bool:
+    """Проверить, что запись упала на уникальном email (ограничение users_email_key)."""
+
+    cause = error.orig.__cause__
+    return isinstance(cause, UniqueViolationError) and cause.constraint_name == "users_email_key"
 
 
 class UserRepository:
@@ -25,51 +32,35 @@ class UserRepository:
     async def get_by_email(self, email: str) -> User | None:
         """Найти покупателя по почте."""
 
-        return await self.db.scalar(select(User).where(User.email == email))
+        query = select(User).where(User.email == email)
+        return await self.db.scalar(query)
 
-    async def save_changes(self, user: User) -> User:
-        """Записать данные покупателя."""
+    async def add(self, user: User) -> None:
+        """Записать покупателя без коммита. Занятый email превращается в EmailAlreadyTakenError."""
 
         self.db.add(user)
         try:
             await self.db.flush()
         except IntegrityError as error:
             await self.db.rollback()
-            cause = error.orig.__cause__
-            if (
-                isinstance(cause, UniqueViolationError)
-                and cause.constraint_name == "users_email_key"
-            ):
+            if is_email_taken(error):
                 raise EmailAlreadyTakenError("На этот email уже есть аккаунт") from error
             raise
 
-        return user
+    async def save(self, user: User) -> None:
+        """Записать изменения покупателя через add и закоммитить."""
 
-    async def save(self, user: User) -> User:
-        """Сохранить профиль покупателя."""
-
-        await self.save_changes(user)
+        await self.add(user)
         await self.db.commit()
-        return user
 
     async def replace_password(self, user: User, password_hash: str) -> bool:
-        """Заменить проверенный пароль."""
+        """Заменить пароль без коммита, если его не сменили параллельно. False — уже сменили."""
 
-        changed = await self.db.scalar(
+        query = (
             update(User)
             .where(User.id == user.id, User.password_hash == user.password_hash)
             .values(password_hash=password_hash)
             .returning(User.id)
         )
-        if changed is None:
-            await self.db.rollback()
-            return False
-
-        await self.db.execute(
-            delete(AuthSession).where(
-                AuthSession.subject == str(user.id),
-                AuthSession.role == TokenRole.CUSTOMER.value,
-            )
-        )
-        await self.db.commit()
-        return True
+        changed_id = await self.db.scalar(query)
+        return changed_id is not None

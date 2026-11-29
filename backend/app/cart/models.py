@@ -1,4 +1,5 @@
-from dataclasses import dataclass
+"""Таблица корзины покупателя."""
+
 from datetime import datetime
 from decimal import Decimal
 
@@ -34,22 +35,3 @@ class CartItem(Base):
         """Стоимость выбранного количества товара."""
 
         return self.product.price * self.quantity
-
-
-@dataclass
-class Cart:
-    """Корзина с текущими ценами товаров."""
-
-    items: list[CartItem]
-
-    @property
-    def total_quantity(self) -> int:
-        """Общее количество товаров."""
-
-        return sum(item.quantity for item in self.items)
-
-    @property
-    def total(self) -> Decimal:
-        """Общая стоимость товаров."""
-
-        return sum((item.subtotal for item in self.items), Decimal(0))

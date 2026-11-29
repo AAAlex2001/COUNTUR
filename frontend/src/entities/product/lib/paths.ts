@@ -1,3 +1,4 @@
+/** Адрес каталога. */
 export const CATALOG_PATH = "/catalog";
 
 /** Адрес страницы товара. */

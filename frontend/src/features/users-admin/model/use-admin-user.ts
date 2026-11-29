@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { fetchAdminUser, type User } from "@/entities/user";
 
-/** Загрузить профиль выбранного покупателя. */
-export function useAdminUser(userId: number) {
+/** Загрузить профиль выбранного покупателя. Ответ по прошлому userId не показывается. */
+export const useAdminUser = (userId: number) => {
   const [profile, setProfile] = useState<User | null>(null);
   const [failedId, setFailedId] = useState<number | null>(null);
 
@@ -27,4 +27,4 @@ export function useAdminUser(userId: number) {
   }, [userId]);
 
   return { user: profile?.id === userId ? profile : null, failed: failedId === userId };
-}
+};

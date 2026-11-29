@@ -1,10 +1,11 @@
+"""Разбор и проверка ответов API СДЭК."""
+
 import logging
 
 from httpx import Response
-from pydantic import BaseModel, TypeAdapter, ValidationError
+from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
 from app.delivery.exceptions import CarrierUnavailableError, InvalidShipmentError
-from app.delivery.schemas import DeliveryTariff
 
 logger = logging.getLogger(__name__)
 
@@ -16,6 +17,16 @@ class CdekCity(BaseModel):
     city: str
 
 
+class CdekTariff(BaseModel):
+    """Тариф из калькулятора СДЭК: цена в рублях и сроки в днях."""
+
+    tariff_code: int
+    tariff_name: str
+    delivery_sum: float = Field(ge=0, allow_inf_nan=False)
+    period_min: int = Field(ge=0)
+    period_max: int = Field(ge=0)
+
+
 class CdekTariffError(BaseModel):
     """Причина отказа СДЭК."""
 
@@ -25,10 +36,10 @@ class CdekTariffError(BaseModel):
 class CdekTariffList(BaseModel):
     """Ответ калькулятора СДЭК."""
 
-    tariff_codes: list[DeliveryTariff] | None = None
+    tariff_codes: list[CdekTariff] | None = None
     errors: list[CdekTariffError] | None = None
 
-    def available_tariffs(self) -> list[DeliveryTariff]:
+    def available_tariffs(self) -> list[CdekTariff]:
         """Получить рассчитанные тарифы."""
 
         if self.errors and not self.tariff_codes:
@@ -80,7 +91,7 @@ def read_city_code(response: Response, city_name: str | None) -> int:
     return codes.pop()
 
 
-def read_tariffs(response: Response) -> list[DeliveryTariff]:
+def read_tariffs(response: Response) -> list[CdekTariff]:
     """Прочитать тарифы доставки."""
 
     check_response(response, "СДЭК отклонил расчёт. Проверьте параметры посылки.")

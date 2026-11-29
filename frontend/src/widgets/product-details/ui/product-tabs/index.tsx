@@ -23,6 +23,7 @@ const ProductTabs = ({ slug, specs, description, reviews }: ProductTabsProps) =>
     { id: "description", label: "Описание" },
     { id: "reviews", label: reviews.total ? `Отзывы ${reviews.total}` : "Отзывы" },
   ];
+  const descriptionText = description || "Описание пока не добавлено.";
 
   return (
     <div className={styles.tabs}>
@@ -45,7 +46,7 @@ const ProductTabs = ({ slug, specs, description, reviews }: ProductTabsProps) =>
         {activeTab === "specs" && <SpecsTable specs={specs} />}
 
         {activeTab === "description" && (
-          <div className={styles.description}>{description || "Описание пока не добавлено."}</div>
+          <div className={styles.description}>{descriptionText}</div>
         )}
 
         {activeTab === "reviews" && <ProductReviews slug={slug} initial={reviews} />}

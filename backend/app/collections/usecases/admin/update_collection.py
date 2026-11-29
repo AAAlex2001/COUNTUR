@@ -1,8 +1,9 @@
+"""Сценарий изменения подборки."""
+
 from app.catalog.products_repo import ProductRepository
 from app.collections.admin_repo import AdminCollectionRepository
-from app.collections.admin_schemas import CollectionAdminSchema, CollectionUpdateSchema
-from app.collections.exceptions import CollectionNotFoundError
-from app.collections.products import load_products
+from app.collections.admin_schemas import AdminCollectionOut, AdminCollectionUpdateIn
+from app.collections.exceptions import CollectionNotFoundError, UnknownProductError
 
 
 class UpdateCollectionUseCase:
@@ -15,20 +16,28 @@ class UpdateCollectionUseCase:
         self.products = products
 
     async def execute(
-        self, collection_id: int, payload: CollectionUpdateSchema
-    ) -> CollectionAdminSchema:
-        """Вернуть обновлённую подборку."""
+        self, collection_id: int, payload: AdminCollectionUpdateIn
+    ) -> AdminCollectionOut:
+        """Изменить переданные поля и состав подборки, вернуть её."""
 
         collection = await self.collections.lock_by_id(collection_id)
         if collection is None:
             raise CollectionNotFoundError(collection_id)
 
         if payload.product_ids is not None:
-            collection.products = await load_products(self.products, payload.product_ids)
+            product_ids = set(payload.product_ids)
+            products = await self.products.list_by_ids(list(product_ids))
+
+            if len(products) != len(product_ids):
+                raise UnknownProductError("В подборке указан несуществующий товар")
+            collection.products = products
+
         if payload.slug is not None:
             await self.collections.change_slug(collection, payload.slug)
+
         if payload.title is not None:
             collection.title = payload.title
+        # Описание можно стереть, передав null, поэтому проверяется само наличие поля.
         if "description" in payload.model_fields_set:
             collection.description = payload.description
         if payload.show_on_home is not None:
@@ -42,4 +51,4 @@ class UpdateCollectionUseCase:
 
         collection = await self.collections.save(collection)
 
-        return CollectionAdminSchema.model_validate(collection)
+        return AdminCollectionOut.from_collection(collection)

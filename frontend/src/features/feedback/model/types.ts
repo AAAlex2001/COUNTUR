@@ -11,4 +11,4 @@ export type FeedbackAction =
   | { type: "send/start" }
   | { type: "send/success" }
   | { type: "send/error" }
-  | { type: "reset" };
+  | { type: "form/reset" };

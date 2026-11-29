@@ -61,17 +61,6 @@ def create_token(subject: str, role: TokenRole) -> AuthToken:
     )
 
 
-def legacy_role(subject: str, admin_login: str) -> TokenRole | None:
-    """Распознать прежнюю сессию."""
-
-    if subject == admin_login.strip().lower():
-        # В старых cookie числовой логин неотличим от ID покупателя.
-        return None if subject.isdigit() else TokenRole.ADMIN
-    if subject.isascii() and subject.isdecimal():
-        return TokenRole.CUSTOMER
-    return None
-
-
 def read_token(token: str | None, role: TokenRole) -> TokenClaims | None:
     """Проверить подпись, срок действия и назначение токена."""
 
@@ -95,10 +84,7 @@ def read_token(token: str | None, role: TokenRole) -> TokenClaims | None:
     if not isinstance(subject, str) or not isinstance(session_id, str):
         return None
 
-    token_role = payload.get("role")
-    if "role" not in payload:
-        token_role = legacy_role(subject, settings.admin_login)
-    if token_role != role:
+    if payload.get("role") != role:
         return None
 
     return TokenClaims(session_id=session_id, subject=subject, role=role)

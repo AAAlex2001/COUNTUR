@@ -3,6 +3,7 @@
 import cn from "classnames";
 import Image from "next/image";
 import Link from "next/link";
+import type { FormEvent, KeyboardEvent } from "react";
 import { productPath } from "@/entities/product";
 import { formatRub } from "@/shared/lib/money";
 import { SearchIcon } from "@/shared/ui/icons";
@@ -17,18 +18,27 @@ type SearchFormProps = {
 
 /** Поиск в шапке: под полем выпадают найденные товары, Enter открывает первый из них. */
 const SearchForm = ({ className }: SearchFormProps) => {
-  const { query, products, loading, visible, change, open, close, submit } = useProductSearch();
+  const { query, products, loading, visible, change, show, hide, submit } = useProductSearch();
+  const nothingFound = !loading && products.length === 0;
+
+  /** Открыть первый найденный товар без перезагрузки страницы. */
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    submit();
+  };
+
+  /** Скрыть подсказки по Escape. */
+  const handleKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
+    if (event.key === "Escape") hide();
+  };
 
   return (
     <form
       className={cn(styles.form, className)}
       role="search"
-      onSubmit={(event) => {
-        event.preventDefault();
-        submit();
-      }}
-      onFocus={open}
-      onKeyDown={(event) => event.key === "Escape" && close()}
+      onSubmit={handleSubmit}
+      onFocus={show}
+      onKeyDown={handleKeyDown}
     >
       <Input
         className={styles.field}
@@ -45,14 +55,14 @@ const SearchForm = ({ className }: SearchFormProps) => {
 
       {visible && (
         <div className={styles.menu}>
-          {!loading && products.length === 0 && (
+          {nothingFound && (
             <p className={styles.empty}>Ничего не нашлось. Попробуйте другое название.</p>
           )}
 
           <ul className={styles.list}>
             {products.map((product) => (
               <li key={product.id}>
-                <Link className={styles.item} href={productPath(product.slug)} onClick={close}>
+                <Link className={styles.item} href={productPath(product.slug)} onClick={hide}>
                   <span className={styles.image}>
                     {product.image_url && (
                       <Image

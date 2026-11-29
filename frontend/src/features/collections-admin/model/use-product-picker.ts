@@ -2,13 +2,13 @@
 
 import { useEffect, useReducer } from "react";
 import { type ProductCardData, searchAdminProducts } from "@/entities/product";
-import { pickerReducer } from "./reducers";
+import { INITIAL_PICKER, pickerReducer } from "./reducer";
 
 const DEBOUNCE_MS = 250;
 
 /** Поиск товаров для состава подборки: подсказки по мере ввода. */
 export const useProductPicker = (onPick: (product: ProductCardData) => void) => {
-  const [state, dispatch] = useReducer(pickerReducer, { query: "", results: [], loading: false, failed: false });
+  const [state, dispatch] = useReducer(pickerReducer, INITIAL_PICKER);
   const query = state.query.trim();
   const { loading } = state;
 
@@ -19,10 +19,10 @@ export const useProductPicker = (onPick: (product: ProductCardData) => void) => 
     const timer = setTimeout(() => {
       searchAdminProducts(query)
         .then((results) => {
-          if (active) dispatch({ type: "results/finish", results });
+          if (active) dispatch({ type: "search/success", results });
         })
         .catch(() => {
-          if (active) dispatch({ type: "results/error" });
+          if (active) dispatch({ type: "search/error" });
         });
     }, DEBOUNCE_MS);
 
@@ -32,13 +32,29 @@ export const useProductPicker = (onPick: (product: ProductCardData) => void) => 
     };
   }, [query, loading]);
 
-  const change = (value: string) => dispatch({ type: "query/change", query: value });
-  const retry = () => dispatch({ type: "results/retry" });
+  /** Изменить текст поиска. Новый запрос сбрасывает найденное и ищет заново, пустой — просто очищает. */
+  const change = (value: string) => {
+    const nextQuery = value.trim();
+
+    if (nextQuery === query) {
+      dispatch({ type: "search/change", query: value });
+      return;
+    }
+
+    if (!nextQuery) {
+      dispatch({ type: "search/reset", query: value });
+      return;
+    }
+
+    dispatch({ type: "search/start", query: value });
+  };
+
+  const retry = () => dispatch({ type: "search/retry" });
 
   /** Добавить товар в состав и очистить поиск. */
   const pick = (product: ProductCardData) => {
     onPick(product);
-    dispatch({ type: "clear" });
+    dispatch({ type: "search/reset", query: "" });
   };
 
   return { state, visible: query.length > 0, change, pick, retry };

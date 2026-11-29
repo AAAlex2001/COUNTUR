@@ -1,12 +1,15 @@
+/** Картинка первого экрана главной. */
 export type Hero = {
   image_url: string | null;
 };
 
+/** Показатель первого экрана, например «5 000+ товаров». */
 export type HeroStatistic = {
   value: string;
   label: string;
 };
 
+/** Тексты, кнопки и показатели первого экрана. */
 export type HeroContent = {
   is_visible: boolean;
   overline: string;
@@ -19,6 +22,7 @@ export type HeroContent = {
   statistics: HeroStatistic[];
 };
 
+/** Рекламный блок главной. */
 export type Promotion = {
   label: string;
   title: string;
@@ -29,4 +33,5 @@ export type Promotion = {
   is_visible: boolean;
 };
 
+/** Поля рекламного блока для сохранения, без картинки. */
 export type PromotionFields = Omit<Promotion, "image_url">;

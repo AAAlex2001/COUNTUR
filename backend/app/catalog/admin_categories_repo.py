@@ -1,10 +1,12 @@
+"""Управление категориями и их параметрами в админке."""
+
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.catalog.exceptions import AttributeAlreadyExistsError, CategoryInUseError
-from app.catalog.models import Attribute, Category, Product
-from app.core.slugs import save_slug, violates_constraint
+from app.catalog.models import Attribute, Category
+from app.core.slugs import free_slug, violates_constraint
 
 
 class AdminCategoryRepository:
@@ -18,8 +20,8 @@ class AdminCategoryRepository:
     async def list_all(self) -> list[Category]:
         """Все категории по порядку вместе с параметрами."""
 
-        stmt = select(Category).order_by(Category.sort_order, Category.name)
-        return list(await self.db.scalars(stmt))
+        query = select(Category).order_by(Category.sort_order, Category.name)
+        return list(await self.db.scalars(query))
 
     async def get_by_id(self, category_id: int) -> Category | None:
         """Найти категорию."""
@@ -27,16 +29,9 @@ class AdminCategoryRepository:
         return await self.db.get(Category, category_id)
 
     async def change_slug(self, category: Category, wanted: str) -> None:
-        """Изменить адрес."""
+        """Поставить категории свободный адрес."""
 
-        await save_slug(self.db, category, wanted)
-
-    async def has_products(self, category_id: int) -> bool:
-        """Есть ли в категории хоть один товар, включая черновики."""
-
-        stmt = select(Product.id).where(Product.category_id == category_id).limit(1)
-
-        return await self.db.scalar(stmt) is not None
+        category.slug = await free_slug(self.db, category, wanted)
 
     async def get_attribute(self, attribute_id: int) -> Attribute | None:
         """Найти параметр категории."""
@@ -44,9 +39,10 @@ class AdminCategoryRepository:
         return await self.db.get(Attribute, attribute_id)
 
     async def add(self, category: Category) -> Category:
-        """Создать категорию."""
+        """Создать категорию со свободным адресом."""
 
-        await save_slug(self.db, category, category.slug)
+        category.slug = await free_slug(self.db, category, category.slug)
+        self.db.add(category)
         await self.db.commit()
 
         return await self.reload(category.id)
@@ -71,7 +67,10 @@ class AdminCategoryRepository:
         return await self.reload(category_id)
 
     async def delete(self, category: Category) -> None:
-        """Удалить категорию. Её параметры удаляются вместе с ней."""
+        """Удалить категорию вместе с её параметрами.
+
+        Товары держат категорию внешним ключом, поэтому непустую категорию база не удалит.
+        """
 
         await self.db.delete(category)
         try:
@@ -91,11 +90,11 @@ class AdminCategoryRepository:
     async def reload(self, category_id: int) -> Category:
         """Загрузить категорию с параметрами."""
 
-        stmt = (
+        query = (
             select(Category)
             .where(Category.id == category_id)
             .execution_options(populate_existing=True)
         )
-        result = await self.db.execute(stmt)
+        result = await self.db.execute(query)
 
         return result.scalar_one()

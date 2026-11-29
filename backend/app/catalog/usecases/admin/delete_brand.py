@@ -1,3 +1,5 @@
+"""Сценарий админки: удалить бренд."""
+
 from app.catalog.admin_brands_repo import AdminBrandRepository
 from app.catalog.exceptions import BrandNotFoundError
 

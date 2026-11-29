@@ -1,5 +1,7 @@
+"""Сценарий админки: список брендов."""
+
 from app.catalog.admin_brands_repo import AdminBrandRepository
-from app.catalog.product_details import BrandSchema
+from app.catalog.schemas import BrandOut
 
 
 class ListBrandsUseCase:
@@ -10,9 +12,9 @@ class ListBrandsUseCase:
 
         self.brands = brands
 
-    async def execute(self) -> list[BrandSchema]:
+    async def execute(self) -> list[BrandOut]:
         """Все бренды."""
 
         items = await self.brands.list_all()
 
-        return [BrandSchema.model_validate(item) for item in items]
+        return [BrandOut.from_brand(item) for item in items]

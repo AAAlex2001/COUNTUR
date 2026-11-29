@@ -1,4 +1,6 @@
-from app.catalog.product_details import ProductCardSchema, ProductListSchema
+"""Сценарий просмотра избранного."""
+
+from app.catalog.schemas import ProductListOut
 from app.favorites.repo import FavoriteRepository
 
 
@@ -10,13 +12,10 @@ class GetFavoritesUseCase:
 
         self.favorites = favorites
 
-    async def execute(self, user_id: int, limit: int, offset: int) -> ProductListSchema:
+    async def execute(self, user_id: int, limit: int, offset: int) -> ProductListOut:
         """Показать избранное."""
 
         products = await self.favorites.list_products(user_id, limit, offset)
         total = await self.favorites.count_products(user_id)
 
-        return ProductListSchema(
-            products=[ProductCardSchema.model_validate(product) for product in products],
-            total=total,
-        )
+        return ProductListOut.from_products(products, total)

@@ -4,25 +4,26 @@ import { useReducer } from "react";
 import { sendFeedback, type FeedbackFields } from "@/entities/feedback";
 import { errorMessage } from "@/shared/lib/errors";
 import { useToast } from "@/shared/ui/toaster";
-import { EMPTY_FIELDS, feedbackReducer } from "./reducer";
+import { INITIAL_FEEDBACK, feedbackReducer } from "./reducer";
 import { validateFeedback } from "./validate";
 
 /** Форма обратной связи: поля, согласие и отправка. */
 export const useFeedbackForm = () => {
   const toast = useToast();
-  const [state, dispatch] = useReducer(feedbackReducer, {
-    fields: EMPTY_FIELDS,
-    pending: false,
-    sent: false,
-  });
+  const [state, dispatch] = useReducer(feedbackReducer, INITIAL_FEEDBACK);
   const { fields } = state;
 
+  /** Изменить поля формы. */
   const change = (changes: Partial<FeedbackFields>) =>
     dispatch({ type: "fields/change", changes });
 
-  const reset = () => dispatch({ type: "reset" });
+  /** Вернуться к пустой форме после отправки. */
+  const reset = () => dispatch({ type: "form/reset" });
 
+  /** Проверить поля и отправить обращение. */
   const send = async () => {
+    if (state.pending) return;
+
     const error = validateFeedback(fields);
 
     if (error) {

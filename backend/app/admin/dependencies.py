@@ -1,4 +1,4 @@
-"""Администратор: фабрика сценария входа, cookie с токеном, защита админских ручек."""
+"""Администратор: сборка сценариев входа, cookie с токеном, защита админских ручек."""
 
 from typing import Annotated
 
@@ -18,9 +18,21 @@ def get_login_usecase(
     db: DatabaseSession,
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> LoginAdminUseCase:
-    """Сценарий входа."""
+    """Собрать сценарий входа администратора."""
 
     return LoginAdminUseCase(
+        settings=settings,
+        sessions=AuthSessionRepository(db),
+    )
+
+
+def get_current_admin_usecase(
+    db: DatabaseSession,
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> GetCurrentAdminUseCase:
+    """Собрать сценарий проверки входа администратора."""
+
+    return GetCurrentAdminUseCase(
         settings=settings,
         sessions=AuthSessionRepository(db),
     )
@@ -48,21 +60,10 @@ def clear_admin_cookie(response: Response) -> None:
     response.delete_cookie(ADMIN_COOKIE, path="/")
 
 
-def get_current_admin_usecase(
-    db: DatabaseSession,
-    settings: Annotated[Settings, Depends(get_settings)],
-) -> GetCurrentAdminUseCase:
-    """Собрать сценарий проверки входа администратора."""
-
-    return GetCurrentAdminUseCase(
-        settings=settings,
-        sessions=AuthSessionRepository(db),
-    )
-
-
 async def require_admin(
-    request: Request, usecase: Annotated[GetCurrentAdminUseCase, Depends(get_current_admin_usecase)]
+    request: Request,
+    usecase: Annotated[GetCurrentAdminUseCase, Depends(get_current_admin_usecase)],
 ) -> None:
-    """Проверить вход администратора."""
+    """Пропустить запрос, только если в cookie действующий вход администратора, иначе 401."""
 
     await usecase.execute(request.cookies.get(ADMIN_COOKIE))

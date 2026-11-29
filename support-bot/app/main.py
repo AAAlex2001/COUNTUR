@@ -1,3 +1,5 @@
+"""Точка входа бота поддержки."""
+
 import logging
 import signal
 

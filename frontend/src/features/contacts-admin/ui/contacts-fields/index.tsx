@@ -12,11 +12,7 @@ type ContactsFieldsProps = {
 };
 
 /** Показывает поля и переключатели одной секции контактов. */
-const ContactsFields = ({
-  panel,
-  settings,
-  onChange,
-}: ContactsFieldsProps) => (
+const ContactsFields = ({ panel, settings, onChange }: ContactsFieldsProps) => (
   <Panel title={panel.title}>
     {panel.toggles?.map(({ name, label }) => (
       <Checkbox

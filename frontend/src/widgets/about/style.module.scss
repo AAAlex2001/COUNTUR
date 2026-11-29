@@ -1,10 +1,12 @@
 .article {
   box-sizing: border-box;
   display: grid;
-  gap: 20px;
-  max-width: 850px;
-  margin: 0 auto;
   padding: 48px 24px;
+  gap: 20px;
+
+  max-width: 768px;
+  margin: 0 auto;
+
   line-height: 1.65;
 }
 
@@ -14,9 +16,8 @@
   line-height: 1.15;
 }
 
-.quote {
-  margin: 0;
-  padding-left: 16px;
-  border-left: 3px solid #13d8f4;
-  font-weight: 700;
+@media (min-width: 1440px) {
+  .article {
+    max-width: 850px;
+  }
 }

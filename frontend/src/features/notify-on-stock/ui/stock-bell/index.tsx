@@ -10,9 +10,9 @@ type StockBellProps = {
   size?: "lg" | "md";
 };
 
-/** Подписаться на поступление товара. */
-export default function StockBell({ productId, productName, size = "lg" }: StockBellProps) {
-  const { subscribed, toggle, pending } = useStockNotification(productId);
+/** Кнопка-колокольчик: подписывает на письмо о поступлении товара или отменяет подписку. */
+const StockBell = ({ productId, productName, size = "lg" }: StockBellProps) => {
+  const { pending, subscribed, toggle } = useStockNotification(productId);
   const label = subscribed ? "Отключить уведомление" : "Сообщить о поступлении";
 
   return (
@@ -28,4 +28,6 @@ export default function StockBell({ productId, productName, size = "lg" }: Stock
       <BellIcon />
     </IconButton>
   );
-}
+};
+
+export default StockBell;

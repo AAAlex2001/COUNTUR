@@ -1,4 +1,4 @@
-"""Покупатели: репозиторий, фабрики сценариев, cookie с токеном и защита ручек."""
+"""Покупатели: сборка сценариев, cookie с токеном и защита ручек."""
 
 from typing import Annotated
 
@@ -20,7 +20,7 @@ SECONDS_IN_DAY = 60 * 60 * 24
 
 
 def get_register_usecase(db: DatabaseSession) -> RegisterUserUseCase:
-    """Сценарий регистрации."""
+    """Собрать сценарий регистрации."""
 
     return RegisterUserUseCase(
         users=UserRepository(db),
@@ -29,7 +29,7 @@ def get_register_usecase(db: DatabaseSession) -> RegisterUserUseCase:
 
 
 def get_login_usecase(db: DatabaseSession) -> LoginUserUseCase:
-    """Сценарий входа."""
+    """Собрать сценарий входа покупателя."""
 
     return LoginUserUseCase(
         users=UserRepository(db),
@@ -38,15 +38,27 @@ def get_login_usecase(db: DatabaseSession) -> LoginUserUseCase:
 
 
 def get_update_profile_usecase(db: DatabaseSession) -> UpdateProfileUseCase:
-    """Сценарий изменения профиля."""
+    """Собрать сценарий изменения профиля."""
 
     return UpdateProfileUseCase(users=UserRepository(db))
 
 
 def get_change_password_usecase(db: DatabaseSession) -> ChangePasswordUseCase:
-    """Сценарий смены пароля."""
+    """Собрать сценарий смены пароля."""
 
-    return ChangePasswordUseCase(users=UserRepository(db))
+    return ChangePasswordUseCase(
+        users=UserRepository(db),
+        sessions=AuthSessionRepository(db),
+    )
+
+
+def get_current_user_usecase(db: DatabaseSession) -> GetCurrentUserUseCase:
+    """Собрать сценарий проверки входа покупателя."""
+
+    return GetCurrentUserUseCase(
+        users=UserRepository(db),
+        sessions=AuthSessionRepository(db),
+    )
 
 
 def set_user_cookie(response: Response, token: str) -> None:
@@ -71,19 +83,11 @@ def clear_user_cookie(response: Response) -> None:
     response.delete_cookie(USER_COOKIE, path="/")
 
 
-def get_current_user_usecase(db: DatabaseSession) -> GetCurrentUserUseCase:
-    """Собрать сценарий проверки входа покупателя."""
-
-    return GetCurrentUserUseCase(
-        users=UserRepository(db),
-        sessions=AuthSessionRepository(db),
-    )
-
-
 async def require_user(
-    request: Request, usecase: Annotated[GetCurrentUserUseCase, Depends(get_current_user_usecase)]
+    request: Request,
+    usecase: Annotated[GetCurrentUserUseCase, Depends(get_current_user_usecase)],
 ) -> User:
-    """Получить текущего покупателя."""
+    """Получить покупателя по cookie или ответить 401."""
 
     return await usecase.execute(request.cookies.get(USER_COOKIE))
 

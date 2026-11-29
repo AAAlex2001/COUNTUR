@@ -1,78 +1,83 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { deleteHeroImage, fetchHero, uploadHeroImage, type Hero } from "@/entities/landing";
+import { useEffect, useReducer } from "react";
+import { deleteHeroImage, fetchHero, uploadHeroImage } from "@/entities/landing";
 import { errorMessage } from "@/shared/lib/errors";
 import { useToast } from "@/shared/ui/toaster";
+import { heroImageReducer, INITIAL_HERO_IMAGE } from "./reducer";
 
-/** Редактировать картинку первого экрана. */
-export function useHeroImage() {
-  const [draft, setDraft] = useState<Hero | null>(null);
-  const [pending, setPending] = useState(false);
-  const [confirming, setConfirming] = useState(false);
-  const [failed, setFailed] = useState(false);
+/** Редактировать картинку первого экрана: загрузка новой и удаление через подтверждение. */
+export const useHeroImage = () => {
   const toast = useToast();
+  const [state, dispatch] = useReducer(heroImageReducer, INITIAL_HERO_IMAGE);
+  const { status, hero, pending, confirming } = state;
 
   useEffect(() => {
-    if (draft || failed) return;
+    if (status !== "loading") return;
     const controller = new AbortController();
 
     fetchHero(controller.signal)
       .then((saved) => {
-        if (!controller.signal.aborted) setDraft(saved);
+        if (!controller.signal.aborted) dispatch({ type: "load/success", hero: saved });
       })
-      .catch((error) => {
-        if (controller.signal.aborted) return;
-        setFailed(true);
-        toast({ text: errorMessage(error, "Не удалось загрузить картинку"), tone: "error" });
+      .catch(() => {
+        if (!controller.signal.aborted) dispatch({ type: "load/error" });
       });
 
     return () => controller.abort();
-  }, [draft, failed, toast]);
+  }, [status]);
 
-  const retry = () => setFailed(false);
+  const retry = () => dispatch({ type: "load/start" });
 
-  /** Заменить картинку. */
-  async function upload(files: File[]) {
+  /** Заменить картинку первым выбранным файлом. */
+  const upload = async (files: File[]) => {
     const file = files[0];
-    if (!draft || !file || pending) return;
-    setPending(true);
+    if (!hero || !file || pending) return;
+
+    dispatch({ type: "upload/start" });
 
     try {
-      setDraft(await uploadHeroImage(file));
+      dispatch({ type: "upload/success", hero: await uploadHeroImage(file) });
       toast({ text: "Картинка обновлена" });
-    } catch (error) {
-      toast({ text: errorMessage(error, "Не удалось загрузить картинку"), tone: "error" });
-    } finally {
-      setPending(false);
+    } catch (failure) {
+      dispatch({ type: "upload/error" });
+      toast({ text: errorMessage(failure, "Не удалось загрузить картинку"), tone: "error" });
     }
-  }
+  };
 
-  /** Закрывает подтверждение до начала удаления. */
-  function cancelDelete() {
-    if (!pending) setConfirming(false);
-  }
+  const askRemove = () => dispatch({ type: "remove/ask" });
 
-  /** Открывает подтверждение удаления. */
-  function askDelete() {
-    setConfirming(true);
-  }
+  /** Закрыть подтверждение. Во время удаления окно не закрывается. */
+  const cancelRemove = () => {
+    if (pending) return;
 
-  /** Удаляет картинку после подтверждения. */
-  async function remove() {
-    if (!confirming || !draft?.image_url || pending) return;
-    setPending(true);
+    dispatch({ type: "remove/cancel" });
+  };
+
+  /** Удалить картинку после подтверждения. При ошибке окно остаётся открытым для повтора. */
+  const remove = async () => {
+    if (!confirming || !hero?.image_url || pending) return;
+
+    dispatch({ type: "remove/start" });
 
     try {
-      setDraft(await deleteHeroImage());
-      setConfirming(false);
+      dispatch({ type: "remove/success", hero: await deleteHeroImage() });
       toast({ text: "Картинка удалена" });
-    } catch (error) {
-      toast({ text: errorMessage(error, "Не удалось удалить картинку"), tone: "error" });
-    } finally {
-      setPending(false);
+    } catch (failure) {
+      dispatch({ type: "remove/error" });
+      toast({ text: errorMessage(failure, "Не удалось удалить картинку"), tone: "error" });
     }
-  }
+  };
 
-  return { hero: draft, pending, failed, retry, upload, confirming, askDelete, cancelDelete, remove };
-}
+  return {
+    hero,
+    pending,
+    confirming,
+    failed: status === "failed",
+    retry,
+    upload,
+    askRemove,
+    cancelRemove,
+    remove,
+  };
+};

@@ -1,8 +1,10 @@
+"""Сценарий сохранения редакции документа."""
+
 from app.documents.admin_repo import AdminDocumentRepository
-from app.documents.admin_schemas import DocumentUpdateSchema
+from app.documents.admin_schemas import AdminDocumentUpdateIn
 from app.documents.content import sanitize_content
 from app.documents.exceptions import DocumentNotFoundError
-from app.documents.schemas import DocumentSchema
+from app.documents.schemas import DocumentOut
 
 
 class UpdateDocumentUseCase:
@@ -13,7 +15,7 @@ class UpdateDocumentUseCase:
 
         self.documents = documents
 
-    async def execute(self, slug: str, payload: DocumentUpdateSchema) -> DocumentSchema:
+    async def execute(self, slug: str, payload: AdminDocumentUpdateIn) -> DocumentOut:
         """Сохранить документ магазина."""
 
         document = await self.documents.get_by_slug(slug)
@@ -26,4 +28,4 @@ class UpdateDocumentUseCase:
 
         document = await self.documents.save(document)
 
-        return DocumentSchema.model_validate(document)
+        return DocumentOut.from_document(document)

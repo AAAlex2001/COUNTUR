@@ -1,4 +1,6 @@
-from app.admin.schemas import AdminOutSchema
+"""Сценарий проверки входа администратора по cookie."""
+
+from app.admin.schemas import AdminOut
 from app.admin.validators import normalize_login
 from app.auth.exceptions import AuthenticationRequiredError
 from app.auth.repo import AuthSessionRepository
@@ -15,7 +17,7 @@ class GetCurrentAdminUseCase:
         self.settings = settings
         self.sessions = sessions
 
-    async def execute(self, token: str | None) -> AdminOutSchema:
+    async def execute(self, token: str | None) -> AdminOut:
         """Определить администратора по токену."""
 
         claims = read_token(token, TokenRole.ADMIN)
@@ -25,4 +27,4 @@ class GetCurrentAdminUseCase:
         if not await self.sessions.is_active(claims):
             raise AuthenticationRequiredError()
 
-        return AdminOutSchema(login=claims.subject)
+        return AdminOut.from_login(claims.subject)

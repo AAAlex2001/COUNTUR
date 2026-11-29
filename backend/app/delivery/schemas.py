@@ -1,7 +1,12 @@
+"""Входные и выходные схемы расчёта доставки."""
+
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.core.config import Settings
+from app.delivery.responses import CdekTariff
 
-class EstimateRequest(BaseModel):
+
+class DeliveryEstimateIn(BaseModel):
     """Город получения, вес в граммах и размеры посылки в сантиметрах."""
 
     model_config = ConfigDict(str_strip_whitespace=True)
@@ -12,28 +17,30 @@ class EstimateRequest(BaseModel):
     width: int = Field(gt=0, le=500)
     height: int = Field(gt=0, le=500)
 
-    def package(self) -> dict[str, int]:
-        """Подготовить габариты посылки."""
 
-        return {
-            "weight": self.weight,
-            "length": self.length,
-            "width": self.width,
-            "height": self.height,
-        }
-
-
-class DeliveryTariff(BaseModel):
+class DeliveryTariffOut(BaseModel):
     """Стоимость тарифа в рублях и диапазон сроков доставки в днях."""
 
     tariff_code: int
     tariff_name: str
-    delivery_sum: float = Field(ge=0, allow_inf_nan=False)
-    period_min: int = Field(ge=0)
-    period_max: int = Field(ge=0)
+    delivery_sum: float
+    period_min: int
+    period_max: int
+
+    @classmethod
+    def from_tariff(cls, tariff: CdekTariff) -> "DeliveryTariffOut":
+        """Собрать тариф из ответа СДЭК."""
+
+        return cls.model_validate(tariff, from_attributes=True)
 
 
-class DeliveryAvailability(BaseModel):
+class DeliveryAvailabilityOut(BaseModel):
     """Готовность настроек для расчёта доставки."""
 
     available: bool
+
+    @classmethod
+    def from_settings(cls, settings: Settings) -> "DeliveryAvailabilityOut":
+        """Собрать признак доступности из настроек."""
+
+        return cls(available=settings.delivery_enabled)

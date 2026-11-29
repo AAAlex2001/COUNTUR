@@ -1,9 +1,8 @@
+"""Сценарий админки: отзывы товара, включая скрытые."""
+
 from app.catalog.admin_products_repo import AdminProductRepository
 from app.catalog.admin_reviews_repo import AdminReviewRepository
-from app.catalog.admin_schemas import (
-    ReviewAdminListSchema,
-    ReviewAdminSchema,
-)
+from app.catalog.admin_schemas import AdminReviewListOut
 from app.catalog.exceptions import ProductNotFoundError
 
 
@@ -16,7 +15,7 @@ class ListProductReviewsUseCase:
         self.products = products
         self.reviews = reviews
 
-    async def execute(self, product_id: int, limit: int, offset: int) -> ReviewAdminListSchema:
+    async def execute(self, product_id: int, limit: int, offset: int) -> AdminReviewListOut:
         """Отзывы товара, включая скрытые, свежие первыми."""
 
         product = await self.products.get_by_id(product_id)
@@ -26,7 +25,4 @@ class ListProductReviewsUseCase:
         items = await self.reviews.list_for_product(product.id, limit, offset)
         total = await self.reviews.count_for_product(product.id)
 
-        return ReviewAdminListSchema(
-            reviews=[ReviewAdminSchema.model_validate(item) for item in items],
-            total=total,
-        )
+        return AdminReviewListOut.from_reviews(items, total)

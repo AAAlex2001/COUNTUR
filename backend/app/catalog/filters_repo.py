@@ -1,9 +1,26 @@
+"""Варианты для панели фильтров каталога: цены, бренды, значения характеристик."""
+
+import re
 from decimal import Decimal
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.catalog.models import Attribute, Brand, Product, ProductSpec, PublicationStatus
+
+
+def natural_key(value: str) -> list[int | str]:
+    """Ключ сортировки, при котором «8 ГБ» идёт раньше «16 ГБ»."""
+
+    key: list[int | str] = []
+
+    for part in re.split(r"(\d+)", value.casefold()):
+        if part.isdecimal():
+            key.append(int(part))
+        else:
+            key.append(part)
+
+    return key
 
 
 class CatalogFilterRepository:
@@ -43,8 +60,11 @@ class CatalogFilterRepository:
 
         return list(await self.db.scalars(query))
 
-    async def list_spec_values(self, category_id: int) -> list[tuple[int, str]]:
-        """Пары (id параметра, значение) опубликованных товаров категории для фильтров."""
+    async def list_spec_values(self, category_id: int) -> dict[int, list[str]]:
+        """Значения фильтруемых характеристик опубликованных товаров категории.
+
+        Возвращает {id параметра: значения}, значения отсортированы «по-человечески».
+        """
 
         query = (
             select(ProductSpec.attribute_id, ProductSpec.value)
@@ -59,4 +79,10 @@ class CatalogFilterRepository:
         )
         result = await self.db.execute(query)
 
-        return [(attribute_id, value) for attribute_id, value in result.all()]
+        values: dict[int, list[str]] = {}
+        for attribute_id, value in result.all():
+            values.setdefault(attribute_id, []).append(value)
+
+        return {
+            attribute_id: sorted(items, key=natural_key) for attribute_id, items in values.items()
+        }

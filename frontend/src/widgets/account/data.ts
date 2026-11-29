@@ -1,7 +1,8 @@
 import { ACCOUNT_PATH } from "@/entities/user";
 import { MapPinIcon, PackageIcon, SettingsIcon, UserIcon } from "@/shared/ui/icons";
+import type { AccountSectionLink } from "./types";
 
-export const ACCOUNT_SECTIONS = [
+export const ACCOUNT_SECTIONS: AccountSectionLink[] = [
   {
     id: "profile",
     href: ACCOUNT_PATH,
@@ -30,8 +31,4 @@ export const ACCOUNT_SECTIONS = [
     title: "Настройки аккаунта",
     Icon: SettingsIcon,
   },
-] as const;
-
-export type AccountSectionId = (typeof ACCOUNT_SECTIONS)[number]["id"];
-
-export const SUPPORT_PATH = "/contacts";
+];

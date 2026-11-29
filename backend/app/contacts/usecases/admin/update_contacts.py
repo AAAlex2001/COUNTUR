@@ -1,22 +1,22 @@
+"""Сценарий сохранения контактов."""
+
 from app.contacts.admin_repo import AdminContactsSettingsRepository
-from app.contacts.admin_schemas import UpdateContactsSchema
-from app.contacts.schemas import ContactsSettingsSchema
+from app.contacts.admin_schemas import AdminContactsUpdateIn
+from app.contacts.schemas import ContactsOut
 
 
 class UpdateContactsUseCase:
-    """Настройки контактов."""
+    """Сохранить настройки контактов."""
 
     def __init__(self, contacts: AdminContactsSettingsRepository) -> None:
+        """Подключить настройки контактов."""
+
         self.contacts = contacts
 
-    async def execute(self, payload: UpdateContactsSchema) -> ContactsSettingsSchema:
-        """Сохранить страницу контактов."""
+    async def execute(self, payload: AdminContactsUpdateIn) -> ContactsOut:
+        """Сохранить страницу контактов: форма заменяет все поля."""
 
+        await self.contacts.update(payload.model_dump())
         settings = await self.contacts.get()
 
-        for field, value in payload.model_dump().items():
-            setattr(settings, field, value)
-
-        settings = await self.contacts.save(settings)
-
-        return ContactsSettingsSchema.model_validate(settings)
+        return ContactsOut.from_settings(settings)

@@ -1,11 +1,14 @@
 import { getServerResponse } from "@/shared/api/server";
-import { CATALOG_PAGE_SIZE, catalogPage, paramValues } from "../lib/catalog";
+import { CATALOG_PAGE_SIZE, catalogPage, paramPairs } from "../lib/catalog";
 import type { CatalogFilters, Category, ProductList, SitemapEntry } from "../model/types";
 
+/** Параметры адреса страницы каталога. */
 export type SearchParams = { [name: string]: string | string[] | undefined };
 
+/** Параметры адреса, которые уходят в API каталога. */
 const API_PARAMS = ["q", "category", "brand", "in_stock", "price_min", "price_max", "spec", "sort"];
 
+/** Сколько товаров показывать на главной. */
 const FEATURED_LIMIT = 12;
 
 const EMPTY_LIST: ProductList = { products: [], total: 0 };
@@ -19,15 +22,9 @@ const EMPTY_FILTERS: CatalogFilters = {
 
 /** Страница каталога. Параметры адреса называются как в API и уходят туда как есть. */
 export const getProducts = async (params: SearchParams): Promise<ProductList> => {
-  const query = new URLSearchParams();
-
-  for (const name of API_PARAMS) {
-    for (const value of paramValues(params[name])) {
-      if (value) query.append(name, value);
-    }
-  }
-
   const page = catalogPage(params.page);
+  const apiPairs = paramPairs(params).filter(([name, value]) => API_PARAMS.includes(name) && value !== "");
+  const query = new URLSearchParams(apiPairs);
 
   query.set("limit", String(CATALOG_PAGE_SIZE));
   query.set("offset", String((page - 1) * CATALOG_PAGE_SIZE));

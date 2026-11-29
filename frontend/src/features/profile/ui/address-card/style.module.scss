@@ -23,12 +23,6 @@
   min-width: 0;
 }
 
-@media (min-width: 768px) {
-  .editor .actions > * {
-    flex: none;
-  }
-}
-
 .kind {
   display: flex;
   flex-direction: row;
@@ -96,4 +90,10 @@
   line-height: 16px;
 
   color: #8c9aa2;
+}
+
+@media (min-width: 768px) {
+  .editor .actions > * {
+    flex: none;
+  }
 }

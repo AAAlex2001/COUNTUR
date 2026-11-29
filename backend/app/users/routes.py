@@ -1,3 +1,5 @@
+"""Регистрация, вход, выход и профиль покупателя."""
+
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, Response, status
@@ -16,11 +18,11 @@ from app.users.dependencies import (
     set_user_cookie,
 )
 from app.users.schemas import (
-    PasswordChangeSchema,
-    UserLoginSchema,
-    UserRegisterSchema,
-    UserSchema,
-    UserUpdateSchema,
+    PasswordChangeIn,
+    UserLoginIn,
+    UserOut,
+    UserRegisterIn,
+    UserUpdateIn,
 )
 from app.users.usecases.change_password import ChangePasswordUseCase
 from app.users.usecases.get_profile import GetProfileUseCase
@@ -33,10 +35,10 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
 async def register(
-    payload: UserRegisterSchema,
+    payload: UserRegisterIn,
     response: Response,
     usecase: Annotated[RegisterUserUseCase, Depends(get_register_usecase)],
-) -> UserSchema:
+) -> UserOut:
     """Регистрация. Сразу выдаёт cookie со входом."""
 
     user, token = await usecase.execute(payload)
@@ -47,10 +49,10 @@ async def register(
 
 @router.post("/login")
 async def login(
-    payload: UserLoginSchema,
+    payload: UserLoginIn,
     response: Response,
     usecase: Annotated[LoginUserUseCase, Depends(get_login_usecase)],
-) -> UserSchema:
+) -> UserOut:
     """Вход по email и паролю. Выдаёт cookie с токеном."""
 
     user, token = await usecase.execute(payload)
@@ -75,7 +77,7 @@ async def logout(
 async def me(
     user: CurrentUser,
     usecase: Annotated[GetProfileUseCase, Depends()],
-) -> UserSchema:
+) -> UserOut:
     """Текущий покупатель по cookie. Сайт вызывает при открытии страницы."""
 
     return usecase.execute(user)
@@ -83,10 +85,10 @@ async def me(
 
 @router.patch("/me")
 async def update_me(
-    payload: UserUpdateSchema,
+    payload: UserUpdateIn,
     user: CurrentUser,
     usecase: Annotated[UpdateProfileUseCase, Depends(get_update_profile_usecase)],
-) -> UserSchema:
+) -> UserOut:
     """Изменение профиля: имя, контакты, адрес, уведомления."""
 
     return await usecase.execute(user, payload)
@@ -94,7 +96,7 @@ async def update_me(
 
 @router.post("/password", status_code=status.HTTP_204_NO_CONTENT)
 async def change_password(
-    payload: PasswordChangeSchema,
+    payload: PasswordChangeIn,
     response: Response,
     user: CurrentUser,
     usecase: Annotated[ChangePasswordUseCase, Depends(get_change_password_usecase)],
@@ -102,5 +104,4 @@ async def change_password(
     """Сменить пароль и завершить все активные сессии покупателя."""
 
     await usecase.execute(user, payload)
-
     clear_user_cookie(response)

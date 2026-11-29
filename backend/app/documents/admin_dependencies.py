@@ -1,3 +1,5 @@
+"""Сборка сценариев документов для админки."""
+
 from app.core.database import DatabaseSession
 from app.documents.admin_repo import AdminDocumentRepository
 from app.documents.usecases.admin.get_document import GetDocumentUseCase

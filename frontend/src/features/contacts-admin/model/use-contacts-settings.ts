@@ -1,56 +1,53 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { fetchContactsSettings, saveContactsSettings, type ContactsSettings } from "@/entities/contacts";
+import { useEffect, useReducer } from "react";
+import { fetchContactsSettings, saveContactsSettings } from "@/entities/contacts";
 import { errorMessage } from "@/shared/lib/errors";
 import { useToast } from "@/shared/ui/toaster";
+import { contactsReducer, INITIAL_CONTACTS } from "./reducer";
 import type { ChangeContact } from "./types";
 
-/** Редактировать контакты магазина. */
-export function useContactsSettings() {
-  const [draft, setDraft] = useState<ContactsSettings | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState(false);
+/** Редактировать контакты магазина: загрузка, поля и сохранение. */
+export const useContactsSettings = () => {
   const toast = useToast();
+  const [state, dispatch] = useReducer(contactsReducer, INITIAL_CONTACTS);
+  const { status, settings, saving } = state;
 
   useEffect(() => {
-    if (draft || failed) return;
+    if (status !== "loading") return;
     const controller = new AbortController();
 
     fetchContactsSettings(controller.signal)
       .then((saved) => {
-        if (!controller.signal.aborted) setDraft(saved);
+        if (!controller.signal.aborted) dispatch({ type: "load/success", settings: saved });
       })
-      .catch((error) => {
-        if (controller.signal.aborted) return;
-        setFailed(true);
-        toast({ text: errorMessage(error, "Не удалось загрузить контакты"), tone: "error" });
+      .catch(() => {
+        if (!controller.signal.aborted) dispatch({ type: "load/error" });
       });
 
     return () => controller.abort();
-  }, [draft, failed, toast]);
+  }, [status]);
 
-  const retry = () => setFailed(false);
+  const retry = () => dispatch({ type: "load/start" });
 
-  /** Изменить контактное поле. */
-  const changeField: ChangeContact = (name, value) => {
-    setDraft((current) => current && { ...current, [name]: value });
-  };
+  /** Изменить текстовое поле или переключатель контактов. */
+  const change: ChangeContact = (name, value) =>
+    dispatch({ type: "fields/change", changes: { [name]: value } });
 
-  /** Сохранить контакты. */
-  async function save() {
-    if (!draft || saving) return;
-    setSaving(true);
+  /** Сохранить контакты. Повторная отправка во время запроса ничего не делает. */
+  const save = async () => {
+    if (!settings || saving) return;
+
+    dispatch({ type: "save/start" });
 
     try {
-      setDraft(await saveContactsSettings(draft));
+      dispatch({ type: "save/success", settings: await saveContactsSettings(settings) });
       toast({ text: "Контакты сохранены" });
-    } catch (error) {
-      toast({ text: errorMessage(error, "Не удалось сохранить контакты"), tone: "error" });
-    } finally {
-      setSaving(false);
+    } catch (failure) {
+      dispatch({ type: "save/error" });
+      toast({ text: errorMessage(failure, "Не удалось сохранить контакты"), tone: "error" });
     }
-  }
+  };
 
-  return { settings: draft, failed, retry, saving, change: changeField, save };
-}
+  return { settings, failed: status === "failed", retry, saving, change, save };
+};

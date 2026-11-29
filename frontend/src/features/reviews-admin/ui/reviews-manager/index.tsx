@@ -18,18 +18,18 @@ type ReviewsManagerProps = {
 const ReviewsManager = ({ productId }: ReviewsManagerProps) => {
   const reviews = useAdminReviews(productId);
   const { state, editor } = reviews;
-  const { failedPage } = state;
+  const isEmpty = !state.loading && !state.failed && state.list.total === 0;
+  const retry = () => reviews.openPage(state.page);
 
   return (
     <Panel title="Отзывы">
-      {failedPage !== null && (
-        <Button variant="outline" onClick={() => reviews.openPage(failedPage)}>
+      {state.failed && <p className={styles.empty}>Не удалось загрузить отзывы.</p>}
+      {state.failed && (
+        <Button variant="outline" onClick={retry}>
           Загрузить отзывы ещё раз
         </Button>
       )}
-      {!state.loading && failedPage === null && state.list.total === 0 && (
-        <p className={styles.empty}>У товара пока нет отзывов.</p>
-      )}
+      {isEmpty && <p className={styles.empty}>У товара пока нет отзывов.</p>}
 
       <LoadingArea loading={state.loading}>
         <ul className={styles.list}>

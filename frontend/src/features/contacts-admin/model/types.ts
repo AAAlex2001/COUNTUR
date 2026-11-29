@@ -1,4 +1,4 @@
-import type { ContactTextFields, ContactVisibility } from "@/entities/contacts";
+import type { ContactsSettings, ContactTextFields, ContactVisibility } from "@/entities/contacts";
 
 type ContactField = {
   name: keyof ContactTextFields;
@@ -23,3 +23,18 @@ export type ChangeContact = {
   (name: keyof ContactTextFields, value: string): void;
   (name: keyof ContactVisibility, value: boolean): void;
 };
+
+export type ContactsState = {
+  status: "loading" | "ready" | "failed";
+  settings: ContactsSettings | null;
+  saving: boolean;
+};
+
+export type ContactsAction =
+  | { type: "load/start" }
+  | { type: "load/success"; settings: ContactsSettings }
+  | { type: "load/error" }
+  | { type: "fields/change"; changes: Partial<ContactsSettings> }
+  | { type: "save/start" }
+  | { type: "save/success"; settings: ContactsSettings }
+  | { type: "save/error" };

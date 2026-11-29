@@ -1,3 +1,5 @@
+"""Содержимое письма и его оформление по шаблонам email_templates."""
+
 from dataclasses import dataclass
 from pathlib import Path
 

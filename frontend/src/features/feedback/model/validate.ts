@@ -1,12 +1,12 @@
 import type { FeedbackFields } from "@/entities/feedback";
+import { isEmail } from "@/shared/lib/email";
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MESSAGE_MIN_LENGTH = 10;
 
 /** Текст первой ошибки в форме обращения или null, если всё заполнено верно. */
 export const validateFeedback = (fields: FeedbackFields): string | null => {
   if (fields.name.trim().length < 2) return "Укажите имя";
-  if (!EMAIL_PATTERN.test(fields.email.trim())) return "Укажите корректный email";
+  if (!isEmail(fields.email)) return "Укажите корректный email";
   if (fields.subject.trim().length < 2) return "Укажите тему обращения";
 
   if (fields.message.trim().length < MESSAGE_MIN_LENGTH) {

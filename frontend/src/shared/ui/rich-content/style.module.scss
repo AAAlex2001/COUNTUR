@@ -28,14 +28,16 @@
 .content th,
 .content td {
   padding: 10px;
-  border: 1px solid #3a4851;
+
   text-align: left;
   vertical-align: top;
+
+  border: 1px solid #3a4851;
 }
 
 .content th {
-  background: #151c21;
   color: #f2f7f8;
+  background: #151c21;
 }
 
 .content td p + p {

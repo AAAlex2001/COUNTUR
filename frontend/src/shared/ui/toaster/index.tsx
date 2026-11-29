@@ -14,9 +14,13 @@ type ToastState = {
   message: ToastMessage | null;
 };
 
+type ToastProviderProps = {
+  children: ReactNode;
+};
+
 const ToastContext = createContext<(message: ToastMessage) => void>(() => undefined);
 
-/** Начать анимацию заново при каждом сообщении. */
+/** Редьюсер тостера: новый id перезапускает анимацию при каждом сообщении, null убирает тост. */
 function nextToast(state: ToastState, message: ToastMessage | null): ToastState {
   return { id: state.id + 1, message };
 }
@@ -32,10 +36,11 @@ function showPopover(element: HTMLDivElement | null) {
 }
 
 /** Показать последнее уведомление и закрыть его после анимации. */
-export function ToastProvider({ children }: { children: ReactNode }) {
+export const ToastProvider = ({ children }: ToastProviderProps) => {
   const [toast, show] = useReducer(nextToast, { id: 0, message: null });
   const { message } = toast;
   const tone = message?.tone ?? "success";
+  const icon = tone === "success" ? "✓" : "!";
 
   return (
     <ToastContext.Provider value={show}>
@@ -50,14 +55,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           role="status"
           onAnimationEnd={() => show(null)}
         >
-          <span className={styles.icon}>{tone === "success" ? "✓" : "!"}</span>
+          <span className={styles.icon}>{icon}</span>
           <p className={styles.text}>{message.text}</p>
           <span className={styles.timer} />
         </div>
       )}
     </ToastContext.Provider>
   );
-}
+};
 
 /** Получить функцию показа уведомлений. */
 export const useToast = () => useContext(ToastContext);

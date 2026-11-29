@@ -1,3 +1,4 @@
+/** Посылка для расчёта доставки: город, вес в граммах и размеры в сантиметрах. */
 export type Shipment = {
   city: string;
   weight: number;
@@ -6,10 +7,16 @@ export type Shipment = {
   height: number;
 };
 
+/** Тариф доставки: цена и срок в днях. */
 export type DeliveryTariff = {
   tariff_code: number;
   tariff_name: string;
   delivery_sum: number;
   period_min: number;
   period_max: number;
+};
+
+/** Настроен ли расчёт доставки на сервере. */
+export type DeliveryAvailability = {
+  available: boolean;
 };

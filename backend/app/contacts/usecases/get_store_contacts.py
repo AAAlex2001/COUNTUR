@@ -1,5 +1,7 @@
+"""Сценарий контактов для сайта."""
+
 from app.contacts.repo import ContactsSettingsRepository
-from app.contacts.schemas import ContactsSettingsSchema
+from app.contacts.schemas import ContactsOut
 
 
 class GetStoreContactsUseCase:
@@ -10,19 +12,20 @@ class GetStoreContactsUseCase:
 
         self.contacts = contacts
 
-    async def execute(self) -> ContactsSettingsSchema:
-        """Получить опубликованные контакты."""
+    async def execute(self) -> ContactsOut:
+        """Контакты для сайта: поля скрытых блоков пустые, в базе они сохраняются."""
 
         settings = await self.contacts.get()
-        public = ContactsSettingsSchema.model_validate(settings)
+        contacts = ContactsOut.from_settings(settings)
 
-        if not public.show_location:
-            public.location_title = ""
-            public.store_address = ""
-            public.hours = ""
-            public.directions = ""
+        if not contacts.show_location:
+            contacts.location_title = ""
+            contacts.store_address = ""
+            contacts.hours = ""
+            contacts.directions = ""
+            contacts.map_url = ""
 
-        if not public.show_location or not public.show_map:
-            public.map_url = ""
+        if not contacts.show_map:
+            contacts.map_url = ""
 
-        return public
+        return contacts

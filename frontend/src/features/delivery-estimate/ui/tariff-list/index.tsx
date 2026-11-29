@@ -5,15 +5,15 @@ type TariffListProps = {
   tariffs: DeliveryTariff[];
 };
 
-/** Показать тарифы доставки. */
-export default function TariffList({ tariffs }: TariffListProps) {
-  return (
-    <ul>
-      {tariffs.map((tariff, index) => (
-        <li key={`${tariff.tariff_code}-${index}`}>
-          {tariff.tariff_name} — {formatRub(tariff.delivery_sum)}, {tariff.period_min}–{tariff.period_max} дн.
-        </li>
-      ))}
-    </ul>
-  );
-}
+/** Список тарифов доставки: название, цена и срок. */
+const TariffList = ({ tariffs }: TariffListProps) => (
+  <ul>
+    {tariffs.map((tariff, index) => (
+      <li key={`${tariff.tariff_code}-${index}`}>
+        {tariff.tariff_name} — {formatRub(tariff.delivery_sum)}, {tariff.period_min}–{tariff.period_max} дн.
+      </li>
+    ))}
+  </ul>
+);
+
+export default TariffList;

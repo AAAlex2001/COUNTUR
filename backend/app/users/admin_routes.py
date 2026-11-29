@@ -1,20 +1,22 @@
+"""Покупатели в панели управления: список, карточка, заказы, избранное и корзина."""
+
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 
 from app.admin.dependencies import require_admin
-from app.cart.admin_schemas import CartPageSchema
-from app.catalog.product_details import ProductListSchema
-from app.orders.admin_schemas import OrderAdminListSchema
+from app.cart.admin_schemas import AdminCartPageOut
+from app.catalog.schemas import ProductListOut
+from app.orders.admin_schemas import AdminOrderListOut
 from app.users.admin_dependencies import (
-    get_list_user_cart_usecase,
+    get_user_cart_usecase,
     get_list_user_favorites_usecase,
     get_list_user_orders_usecase,
     get_list_users_usecase,
     get_user_usecase,
 )
-from app.users.admin_schemas import UserAdminListSchema
-from app.users.schemas import UserSchema
+from app.users.admin_schemas import AdminUserListOut
+from app.users.schemas import UserOut
 from app.users.usecases.admin.get_user import GetUserUseCase
 from app.users.usecases.admin.get_user_cart import GetUserCartUseCase
 from app.users.usecases.admin.list_user_favorites import ListUserFavoritesUseCase
@@ -34,7 +36,7 @@ async def list_users(
     q: Annotated[str | None, Query(max_length=100, description="Поиск по имени и email")] = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
-) -> UserAdminListSchema:
+) -> AdminUserListOut:
     """Показать покупателей."""
 
     return await usecase.execute(q, limit, offset)
@@ -44,7 +46,7 @@ async def list_users(
 async def get_user(
     user_id: int,
     usecase: Annotated[GetUserUseCase, Depends(get_user_usecase)],
-) -> UserSchema:
+) -> UserOut:
     """Показать покупателя."""
 
     return await usecase.execute(user_id)
@@ -56,7 +58,7 @@ async def list_user_orders(
     usecase: Annotated[ListUserOrdersUseCase, Depends(get_list_user_orders_usecase)],
     limit: Annotated[int, Query(ge=1, le=50)] = 10,
     offset: Annotated[int, Query(ge=0)] = 0,
-) -> OrderAdminListSchema:
+) -> AdminOrderListOut:
     """Показать заказы покупателя."""
 
     return await usecase.execute(user_id, limit, offset)
@@ -68,7 +70,7 @@ async def list_user_favorites(
     usecase: Annotated[ListUserFavoritesUseCase, Depends(get_list_user_favorites_usecase)],
     limit: Annotated[int, Query(ge=1, le=50)] = 10,
     offset: Annotated[int, Query(ge=0)] = 0,
-) -> ProductListSchema:
+) -> ProductListOut:
     """Показать избранное покупателя."""
 
     return await usecase.execute(user_id, limit, offset)
@@ -77,10 +79,10 @@ async def list_user_favorites(
 @router.get("/{user_id}/cart")
 async def list_user_cart(
     user_id: int,
-    usecase: Annotated[GetUserCartUseCase, Depends(get_list_user_cart_usecase)],
+    usecase: Annotated[GetUserCartUseCase, Depends(get_user_cart_usecase)],
     limit: Annotated[int, Query(ge=1, le=50)] = 10,
     offset: Annotated[int, Query(ge=0)] = 0,
-) -> CartPageSchema:
+) -> AdminCartPageOut:
     """Показать корзину покупателя."""
 
     return await usecase.execute(user_id, limit, offset)

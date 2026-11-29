@@ -1,3 +1,5 @@
+"""Настройки приложения из общего .env проекта."""
+
 from functools import cache
 from pathlib import Path
 
@@ -49,11 +51,11 @@ class Settings(BaseSettings):
 
     @property
     def delivery_enabled(self) -> bool:
-        """Проверить настройки СДЭК."""
+        """Заданы ли логин, пароль и город отправки СДЭК."""
 
-        return bool(
-            self.cdek_account
-            and self.cdek_password.get_secret_value()
+        return (
+            self.cdek_account != ""
+            and self.cdek_password.get_secret_value() != ""
             and self.cdek_origin_city_code > 0
         )
 

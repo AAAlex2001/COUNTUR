@@ -1,3 +1,5 @@
+"""Обращения покупателей в панели управления."""
+
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -5,17 +7,17 @@ from app.feedback.models import FeedbackMessage, FeedbackStatus
 
 
 class AdminFeedbackRepository:
-    """Обращения покупателей в панели управления."""
+    """Чтение, ответ и удаление обращений."""
 
     def __init__(self, db: AsyncSession) -> None:
-        """Подключить обращения."""
+        """Подключить сессию базы."""
 
         self.db = db
 
     async def list_messages(
         self, status: FeedbackStatus | None, limit: int, offset: int
     ) -> list[FeedbackMessage]:
-        """Получить страницу обращений."""
+        """Получить страницу обращений, новые сверху."""
 
         query = select(FeedbackMessage)
         if status is not None:
@@ -41,19 +43,14 @@ class AdminFeedbackRepository:
 
         return await self.db.get(FeedbackMessage, message_id)
 
-    async def lock_for_reply(self, message_id: int) -> FeedbackMessage | None:
-        """Получить обращение для ответа."""
-
-        return await self.db.get(FeedbackMessage, message_id, with_for_update=True)
-
     async def delete(self, message_id: int) -> None:
         """Удалить обращение."""
 
-        await self.db.execute(delete(FeedbackMessage).where(FeedbackMessage.id == message_id))
+        query = delete(FeedbackMessage).where(FeedbackMessage.id == message_id)
+        await self.db.execute(query)
         await self.db.commit()
 
-    async def save(self, message: FeedbackMessage) -> FeedbackMessage:
-        """Сохранить обращение."""
+    async def save(self, message: FeedbackMessage) -> None:
+        """Сохранить изменения обращения."""
 
         await self.db.commit()
-        return message

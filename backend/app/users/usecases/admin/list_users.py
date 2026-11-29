@@ -1,6 +1,7 @@
+"""Сценарий списка покупателей в админке."""
+
 from app.users.admin_repo import AdminUserRepository
-from app.users.admin_schemas import UserAdminListSchema
-from app.users.schemas import UserSchema
+from app.users.admin_schemas import AdminUserListOut
 
 
 class ListUsersUseCase:
@@ -11,13 +12,13 @@ class ListUsersUseCase:
 
         self.users = users
 
-    async def execute(self, q: str | None, limit: int, offset: int) -> UserAdminListSchema:
-        """Показать покупателей."""
+    async def execute(self, search: str | None, limit: int, offset: int) -> AdminUserListOut:
+        """Показать страницу покупателей с поиском по имени и email."""
 
-        search = q.strip() if q else None
-        items = await self.users.list_users(search, limit, offset)
+        if search is not None:
+            search = search.strip()
+
+        users = await self.users.list_users(search, limit, offset)
         total = await self.users.count_users(search)
 
-        return UserAdminListSchema(
-            users=[UserSchema.model_validate(item) for item in items], total=total
-        )
+        return AdminUserListOut.from_users(users, total)

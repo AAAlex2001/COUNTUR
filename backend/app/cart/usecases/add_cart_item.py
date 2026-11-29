@@ -1,8 +1,8 @@
 """Сценарий добавления товара в корзину."""
 
-from app.cart.models import Cart, CartItem
+from app.cart.models import CartItem
 from app.cart.repo import CartRepository
-from app.cart.schemas import CartSchema
+from app.cart.schemas import CartOut
 from app.cart.validators import validate_purchase
 from app.catalog.exceptions import ProductNotFoundError
 from app.catalog.products_repo import ProductRepository
@@ -17,11 +17,12 @@ class AddCartItemUseCase:
         self.cart = cart
         self.products = products
 
-    async def execute(self, user_id: int, product_id: int, quantity: int) -> CartSchema:
+    async def execute(self, user_id: int, product_id: int, quantity: int) -> CartOut:
         """Добавить выбранное количество товара."""
 
         await self.cart.lock_cart(user_id)
-        product = await self.products.lock_published_by_id(product_id)
+
+        product = await self.products.get_published_by_id(product_id)
         if product is None:
             raise ProductNotFoundError(product_id)
 
@@ -34,6 +35,7 @@ class AddCartItemUseCase:
 
         item.quantity = new_quantity
         await self.cart.save_item(item)
+
         items = await self.cart.list_items(user_id)
 
-        return CartSchema.model_validate(Cart(items))
+        return CartOut.from_items(items)

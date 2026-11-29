@@ -1,4 +1,5 @@
 import { adminRequest, jsonBody } from "@/shared/api";
+import { pageQuery } from "@/shared/api/pagination";
 import type { AdminReview, AdminReviewList, ReviewChanges } from "../model/review-types";
 
 /** Страница отзывов товара, включая скрытые. */
@@ -8,7 +9,7 @@ export const fetchAdminReviews = async (
   offset: number,
   signal?: AbortSignal,
 ): Promise<AdminReviewList> => {
-  const response = await adminRequest(`/products/${productId}/reviews?limit=${limit}&offset=${offset}`, { signal });
+  const response = await adminRequest(`/products/${productId}/reviews?${pageQuery(limit, offset)}`, { signal });
 
   return response.json();
 };

@@ -1,3 +1,5 @@
+"""Таблицы заказов, позиций и очереди писем."""
+
 from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum

@@ -10,7 +10,11 @@ type StepsProps = {
 const Steps = ({ steps, current }: StepsProps) => (
   <ol className={styles.steps}>
     {steps.map((label, index) => (
-      <li key={label} className={cn(styles.step, index <= current && styles.active)}>
+      <li
+        key={label}
+        className={cn(styles.step, index <= current && styles.active)}
+        aria-current={index === current ? "step" : undefined}
+      >
         {String(index + 1).padStart(2, "0")} {label}
       </li>
     ))}

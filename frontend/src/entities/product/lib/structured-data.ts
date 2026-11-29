@@ -2,6 +2,7 @@ import { absoluteUrl } from "@/shared/config/site";
 import type { Product } from "../model/types";
 import { productPath } from "./paths";
 
+/** Наличие товара в терминах schema.org. */
 const OFFER_AVAILABILITY = {
   in_stock: "https://schema.org/InStock",
   expected: "https://schema.org/PreOrder",

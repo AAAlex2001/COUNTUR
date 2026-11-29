@@ -1,5 +1,7 @@
+"""Сценарий админки: добавить параметр категории."""
+
 from app.catalog.admin_categories_repo import AdminCategoryRepository
-from app.catalog.admin_schemas import AttributeCreateSchema, CategoryAdminSchema
+from app.catalog.admin_schemas import AdminAttributeCreateIn, AdminCategoryOut
 from app.catalog.exceptions import CategoryNotFoundError
 from app.catalog.models import Attribute
 
@@ -13,8 +15,8 @@ class CreateAttributeUseCase:
         self.categories = categories
 
     async def execute(
-        self, category_id: int, payload: AttributeCreateSchema
-    ) -> CategoryAdminSchema:
+        self, category_id: int, payload: AdminAttributeCreateIn
+    ) -> AdminCategoryOut:
         """Вернуть категорию с новым параметром."""
 
         category = await self.categories.get_by_id(category_id)
@@ -31,4 +33,4 @@ class CreateAttributeUseCase:
 
         category = await self.categories.add_attribute(attribute)
 
-        return CategoryAdminSchema.model_validate(category)
+        return AdminCategoryOut.from_category(category)

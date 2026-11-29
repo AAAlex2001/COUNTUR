@@ -1,4 +1,4 @@
-"""Ошибки бизнес-логики заказов. Роутеры переводят их в HTTP-коды."""
+"""Ошибки бизнес-логики заказов. В HTTP-коды их переводит app/core/error_handlers.py."""
 
 
 class EmptyCartError(ValueError):

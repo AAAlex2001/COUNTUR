@@ -14,26 +14,28 @@ type RequisitesCardProps = {
 
 /** Карточка реквизитов: подпись и значение в столбик, ссылочные значения голубые. */
 const RequisitesCard = ({ title, items, note }: RequisitesCardProps) => (
-  <dl className={styles.card}>
+  <div className={styles.card}>
     {title && <p className={styles.title}>{title}</p>}
 
-    {items.map((item) => (
-      <div className={styles.item} key={item.label}>
-        <dt className={styles.label}>{item.label}</dt>
-        <dd className={styles.value}>
-          {item.href ? (
-            <a className={styles.link} href={item.href}>
-              {item.value}
-            </a>
-          ) : (
-            item.value
-          )}
-        </dd>
-      </div>
-    ))}
+    <dl className={styles.list}>
+      {items.map((item) => (
+        <div className={styles.item} key={item.label}>
+          <dt className={styles.label}>{item.label}</dt>
+          <dd className={styles.value}>
+            {item.href ? (
+              <a className={styles.link} href={item.href}>
+                {item.value}
+              </a>
+            ) : (
+              item.value
+            )}
+          </dd>
+        </div>
+      ))}
+    </dl>
 
     {note && <p className={styles.note}>{note}</p>}
-  </dl>
+  </div>
 );
 
 export default RequisitesCard;

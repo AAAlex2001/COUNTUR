@@ -1,9 +1,8 @@
-"""Проверка данных каталога: фильтры, цены, характеристики, готовность к публикации."""
+"""Правила каталога: фильтры, цены, остаток, характеристики, готовность к публикации."""
 
-import re
 from decimal import Decimal
 
-from app.catalog.admin_schemas import ProductUpdateSchema, SpecInSchema
+from app.catalog.admin_schemas import AdminProductUpdateIn, AdminSpecIn
 from app.catalog.exceptions import InvalidFilterError, InvalidProductError
 from app.catalog.models import Availability, Category, Product, ProductSpec
 
@@ -45,11 +44,13 @@ def validate_price_range(price_min: Decimal | None, price_max: Decimal | None) -
         raise InvalidFilterError("Минимальная цена больше максимальной")
 
 
-def validate_required_fields(payload: ProductUpdateSchema) -> None:
+def validate_required_fields(payload: AdminProductUpdateIn) -> None:
     """Проверить обязательные поля товара."""
 
+    changes = payload.model_dump(exclude_unset=True)
+
     for field in NOT_NULL_FIELDS:
-        if field in payload.model_fields_set and getattr(payload, field) is None:
+        if field in changes and changes[field] is None:
             raise InvalidProductError(f"Поле {field} не может быть пустым")
 
 
@@ -69,7 +70,7 @@ def availability_for_stock(stock_quantity: int | None, availability: Availabilit
     return availability
 
 
-def validate_specs(category: Category, specs: list[SpecInSchema]) -> dict[int, str]:
+def validate_specs(category: Category, specs: list[AdminSpecIn]) -> dict[int, str]:
     """Проверить характеристики по параметрам категории. Возвращает {id параметра: значение}."""
 
     allowed_ids = {attribute.id for attribute in category.attributes}
@@ -97,12 +98,10 @@ def apply_specs(product: Product, values: dict[int, str]) -> None:
 
     for attribute_id, value in values.items():
         spec = current.get(attribute_id)
-
         if spec is None:
-            spec = ProductSpec(attribute_id=attribute_id, value=value)
-        else:
-            spec.value = value
+            spec = ProductSpec(attribute_id=attribute_id)
 
+        spec.value = value
         specs.append(spec)
 
     product.specs = specs
@@ -116,11 +115,3 @@ def validate_publishable(product: Product) -> None:
 
     if not product.specs:
         raise InvalidProductError("Перед публикацией заполните характеристики")
-
-
-def natural_key(value: str) -> list[int | str]:
-    """Ключ сортировки, при котором «8 ГБ» идёт раньше «16 ГБ»."""
-
-    parts = re.split(r"(\d+)", value.casefold())
-
-    return [int(part) if part.isdecimal() else part for part in parts]

@@ -1,3 +1,5 @@
+"""Таблицы блоков главной страницы."""
+
 from sqlalchemy import JSON, Boolean, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 

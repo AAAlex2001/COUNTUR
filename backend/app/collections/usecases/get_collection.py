@@ -1,6 +1,8 @@
+"""Сценарий открытия подборки на сайте."""
+
 from app.collections.exceptions import CollectionNotFoundError
 from app.collections.repo import CollectionRepository
-from app.collections.schemas import CollectionSchema
+from app.collections.schemas import CollectionOut
 
 
 class GetCollectionUseCase:
@@ -11,12 +13,11 @@ class GetCollectionUseCase:
 
         self.collections = collections
 
-    async def execute(self, slug: str) -> CollectionSchema:
+    async def execute(self, slug: str) -> CollectionOut:
         """Одна подборка с товарами."""
 
         collection = await self.collections.get_active(slug)
-
         if collection is None:
             raise CollectionNotFoundError(slug)
 
-        return CollectionSchema.model_validate(collection)
+        return CollectionOut.from_collection(collection)

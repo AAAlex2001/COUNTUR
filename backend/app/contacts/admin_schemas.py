@@ -1,9 +1,11 @@
+"""Схемы контактов для админки."""
+
 from pydantic import HttpUrl, field_validator, validate_email
 
-from app.contacts.fields import ContactFields
+from app.contacts.schemas import ContactFields
 
 
-class UpdateContactsSchema(ContactFields):
+class AdminContactsUpdateIn(ContactFields):
     """Данные формы редактирования контактов."""
 
     @field_validator("email", "operator_email")

@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { getServerResponse } from "@/shared/api/server";
 import type { User } from "../model/types";
 
+/** Cookie, в которой бэкенд хранит вход покупателя. */
 const USER_COOKIE = "user_token";
 
 /** Заголовки с cookie входа для запросов к бэкенду с сервера. Без cookie — null. */

@@ -1,7 +1,9 @@
+"""Заказы магазина в базе для админки."""
+
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import ColumnElement, func, select, true
+from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
@@ -17,20 +19,22 @@ class OrderFilter:
     status: OrderStatus | None = None
     period: tuple[datetime, datetime] | None = None
 
-    def matches(self) -> ColumnElement[bool]:
-        """Отобрать подходящие заказы."""
+    def conditions(self) -> list[ColumnElement[bool]]:
+        """Собрать условия WHERE по заданным полям фильтра."""
 
-        condition = true()
+        conditions = []
         if self.user_id is not None:
-            condition &= Order.user_id == self.user_id
+            conditions.append(Order.user_id == self.user_id)
         if self.number is not None:
-            condition &= Order.id == self.number
+            conditions.append(Order.id == self.number)
         if self.status is not None:
-            condition &= Order.status == self.status
+            conditions.append(Order.status == self.status)
         if self.period is not None:
             start, end = self.period
-            condition &= (Order.created_at >= start) & (Order.created_at < end)
-        return condition
+            conditions.append(Order.created_at >= start)
+            conditions.append(Order.created_at < end)
+
+        return conditions
 
 
 class AdminOrderRepository:
@@ -51,7 +55,7 @@ class AdminOrderRepository:
 
         query = (
             select(Order)
-            .where(filters.matches())
+            .where(*filters.conditions())
             .order_by(Order.created_at.desc(), Order.id.desc())
             .limit(limit)
             .offset(offset)
@@ -61,11 +65,11 @@ class AdminOrderRepository:
     async def count_orders(self, filters: OrderFilter) -> int:
         """Посчитать заказы."""
 
-        query = select(func.count()).select_from(Order).where(filters.matches())
+        query = select(func.count()).select_from(Order).where(*filters.conditions())
         return await self.db.scalar(query) or 0
 
     async def lock_by_id(self, order_id: int) -> Order | None:
-        """Получить заказ для изменения статуса."""
+        """Получить заказ с блокировкой строки, чтобы две отмены не вернули остаток дважды."""
 
         query = (
             select(Order)
@@ -77,7 +81,7 @@ class AdminOrderRepository:
         return await self.db.scalar(query)
 
     async def save(self, order: Order) -> Order:
-        """Сохранить заказ."""
+        """Перечитать заказ с датами из базы и зафиксировать транзакцию."""
 
         query = select(Order).where(Order.id == order.id).execution_options(populate_existing=True)
         saved_order = (await self.db.scalars(query)).one()

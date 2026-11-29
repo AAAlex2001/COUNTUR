@@ -7,11 +7,12 @@ import { useState } from "react";
 import { fullName, initials, type User } from "@/entities/user";
 import { LogoutButton } from "@/features/auth";
 import { useOrders } from "@/features/orders-history";
+import { CONTACTS_PATH } from "@/shared/config/site";
 import { formatMonth } from "@/shared/lib/date";
 import Button from "@/shared/ui/button";
 import { ArrowRightIcon, MenuIcon } from "@/shared/ui/icons";
 import Modal from "@/shared/ui/modal";
-import { ACCOUNT_SECTIONS, SUPPORT_PATH } from "../../data";
+import { ACCOUNT_SECTIONS } from "../../data";
 import styles from "./style.module.scss";
 
 type SidebarProps = {
@@ -24,6 +25,7 @@ const Sidebar = ({ user }: SidebarProps) => {
   const { orders, status } = useOrders();
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = () => setMenuOpen(false);
+  const ordersTotal = status === "ready" ? orders.length : "—";
 
   const nav = (
     <nav className={styles.nav} aria-label="Разделы кабинета">
@@ -62,9 +64,7 @@ const Sidebar = ({ user }: SidebarProps) => {
 
         <div className={styles.stat}>
           <span className={styles.statLabel}>Всего заказов</span>
-          <span className={styles.statValue}>
-            {status === "ready" ? orders.length : "—"}
-          </span>
+          <span className={styles.statValue}>{ordersTotal}</span>
         </div>
       </div>
 
@@ -83,7 +83,7 @@ const Sidebar = ({ user }: SidebarProps) => {
         <div className={styles.help}>
           <p className={styles.helpTitle}>Нужна помощь?</p>
           <p className={styles.helpText}>Поможем с заказом, доставкой или гарантией.</p>
-          <Button variant="ghost" size="sm" href={SUPPORT_PATH}>
+          <Button variant="ghost" size="sm" href={CONTACTS_PATH}>
             Написать в поддержку
             <ArrowRightIcon />
           </Button>

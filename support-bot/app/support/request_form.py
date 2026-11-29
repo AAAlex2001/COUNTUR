@@ -1,6 +1,9 @@
+"""Заявка покупателя: шаги, проверка ответов и итоговый текст."""
+
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
 
+from app.support.exceptions import FormCompletedError
 from app.support.messages import ADDITION_PROMPT, message_fits
 from email_validator import EmailNotValidError, validate_email
 
@@ -14,6 +17,22 @@ class Step(StrEnum):
     QUESTION = "question"
     ADDITION = "addition"
     RETRY = "delivery_retry"
+
+
+PREVIOUS_STEP = {
+    Step.USERNAME: Step.NAME,
+    Step.EMAIL: Step.USERNAME,
+    Step.QUESTION: Step.EMAIL,
+    Step.ADDITION: Step.QUESTION,
+    Step.RETRY: Step.ADDITION,
+}
+STEP_PROMPTS = {
+    Step.NAME: "Укажите ваше имя.",
+    Step.USERNAME: "Укажите username в Telegram, например @username.",
+    Step.EMAIL: "Укажите ваш email.",
+    Step.QUESTION: "Напишите ваш вопрос.",
+    Step.ADDITION: ADDITION_PROMPT,
+}
 
 
 def valid_username(value: str) -> bool:
@@ -42,7 +61,7 @@ class RequestForm:
     retries: int = 0
 
     def accept(self, text: str) -> str:
-        """Принять очередной ответ."""
+        """Принять ответ текущего шага и вернуть подсказку (пустая — подсказка не нужна)."""
 
         match self.step:
             case Step.NAME:
@@ -55,7 +74,13 @@ class RequestForm:
                 return self.fill_question(text)
             case Step.ADDITION:
                 return self.add_note(text)
-        raise ValueError("Приём ответов завершён")
+        raise FormCompletedError("Приём ответов завершён")
+
+    def go_back(self) -> str:
+        """Вернуться на предыдущий шаг и подсказать, что ввести."""
+
+        self.step = PREVIOUS_STEP[self.step]
+        return f"Вернулись на шаг назад. {STEP_PROMPTS[self.step]}"
 
     def fill_name(self, text: str) -> str:
         """Записать имя покупателя."""
@@ -116,7 +141,7 @@ class RequestForm:
     def summary(self) -> str:
         """Собрать текст обращения."""
 
-        addition = "\n".join(self.additions) or "Нет"
+        addition = "\n".join(self.additions) if self.additions else "Нет"
         return (
             f"Вопрос по теме: {self.topic}\nИмя: {self.full_name}\n"
             f"Telegram: {self.username}\nEmail: {self.email}\n\n"

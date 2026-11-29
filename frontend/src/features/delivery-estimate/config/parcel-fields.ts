@@ -6,6 +6,7 @@ type ParcelField = {
   max: number;
 };
 
+/** Поля веса и размеров посылки в форме расчёта. */
 export const PARCEL_FIELDS: ParcelField[] = [
   { name: "weight", label: "Вес, г", max: 1_000_000 },
   { name: "length", label: "Длина, см", max: 500 },

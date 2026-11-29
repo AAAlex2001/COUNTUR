@@ -4,39 +4,28 @@ import { useReducer } from "react";
 import { changePassword, useUser } from "@/entities/user";
 import { errorMessage } from "@/shared/lib/errors";
 import { useToast } from "@/shared/ui/toaster";
-import { EMPTY_PASSWORD, passwordReducer } from "./reducers";
+import { INITIAL_PASSWORD, passwordReducer } from "./reducer";
 import type { PasswordFields } from "./types";
-
-const PASSWORD_MIN_LENGTH = 8;
-
-/** Текст первой ошибки в полях смены пароля или null. */
-const validate = (fields: PasswordFields): string | null => {
-  if (!fields.current) return "Укажите текущий пароль";
-  if (fields.next.length < PASSWORD_MIN_LENGTH) return "Новый пароль короче 8 символов";
-  if (!/[a-zа-яё]/i.test(fields.next) || !/\d/.test(fields.next)) {
-    return "В пароле должны быть и буквы, и цифры";
-  }
-  if (fields.next !== fields.confirm) return "Пароли не совпадают";
-
-  return null;
-};
+import { validatePassword } from "./validate";
 
 /** Окно смены пароля: открыть, заполнить, сохранить. */
 export const usePassword = () => {
   const { setUser } = useUser();
   const toast = useToast();
-  const [state, dispatch] = useReducer(passwordReducer, {
-    open: false,
-    fields: EMPTY_PASSWORD,
-    pending: false,
-  });
+  const [state, dispatch] = useReducer(passwordReducer, INITIAL_PASSWORD);
 
+  /** Открыть окно с пустыми полями. */
   const open = () => dispatch({ type: "modal/open" });
+  /** Закрыть окно. */
   const close = () => dispatch({ type: "modal/close" });
+  /** Изменить поля формы. */
   const change = (changes: Partial<PasswordFields>) => dispatch({ type: "fields/change", changes });
 
+  /** Проверить поля и сменить пароль. После смены покупатель выходит из аккаунта. */
   const save = async () => {
-    const error = validate(state.fields);
+    if (state.pending) return;
+
+    const error = validatePassword(state.fields);
 
     if (error) {
       toast({ text: error, tone: "error" });
@@ -48,13 +37,12 @@ export const usePassword = () => {
 
     try {
       await changePassword(state.fields.current, state.fields.next);
+      dispatch({ type: "save/success" });
       setUser(null);
-      dispatch({ type: "modal/close" });
       toast({ text: "Пароль изменён" });
     } catch (failure) {
+      dispatch({ type: "save/error" });
       toast({ text: errorMessage(failure, "Не удалось изменить пароль"), tone: "error" });
-    } finally {
-      dispatch({ type: "save/finish" });
     }
   };
 

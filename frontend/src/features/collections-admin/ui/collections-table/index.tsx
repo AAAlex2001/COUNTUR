@@ -10,10 +10,13 @@ type CollectionsTableProps = {
 };
 
 /** Где показывается подборка, одной строкой. */
-const placements = (collection: AdminCollection) =>
-  [collection.show_on_home && "главная", collection.show_in_catalog && "каталог"]
-    .filter(Boolean)
-    .join(" · ") || "нигде";
+const placements = (collection: AdminCollection) => {
+  const places: string[] = [];
+  if (collection.show_on_home) places.push("главная");
+  if (collection.show_in_catalog) places.push("каталог");
+
+  return places.length > 0 ? places.join(" · ") : "нигде";
+};
 
 /** Список подборок админки. Строка целиком ведёт на редактирование. */
 const CollectionsTable = ({ collections }: CollectionsTableProps) => (

@@ -1,11 +1,13 @@
+"""HTTP-клиент API СДЭК: поиск города и расчёт тарифов."""
+
 import logging
 
-from httpx import AsyncClient, HTTPStatusError, Request, RequestError, Response
+from httpx import AsyncClient, Request, RequestError, Response
 
 from app.delivery.auth import CdekAuth
 from app.delivery.exceptions import CarrierUnavailableError
-from app.delivery.responses import read_city_code, read_tariffs
-from app.delivery.schemas import DeliveryTariff, EstimateRequest
+from app.delivery.responses import CdekTariff, read_city_code, read_tariffs
+from app.delivery.schemas import DeliveryEstimateIn
 
 logger = logging.getLogger(__name__)
 
@@ -32,8 +34,8 @@ class CdekClient:
         return read_city_code(response, city_name=None if is_postcode else destination)
 
     async def get_tariffs(
-        self, origin_code: int, destination_code: int, shipment: EstimateRequest
-    ) -> list[DeliveryTariff]:
+        self, origin_code: int, destination_code: int, shipment: DeliveryEstimateIn
+    ) -> list[CdekTariff]:
         """Получить тарифы СДЭК."""
 
         payload = {
@@ -42,7 +44,14 @@ class CdekClient:
             "lang": "rus",
             "from_location": {"code": origin_code},
             "to_location": {"code": destination_code},
-            "packages": [shipment.package()],
+            "packages": [
+                {
+                    "weight": shipment.weight,
+                    "length": shipment.length,
+                    "width": shipment.width,
+                    "height": shipment.height,
+                }
+            ],
         }
         request = self.http.build_request("POST", "calculator/tarifflist", json=payload)
         response = await self.send(request)
@@ -50,7 +59,7 @@ class CdekClient:
         return read_tariffs(response)
 
     async def send(self, request: Request) -> Response:
-        """Отправить запрос СДЭК."""
+        """Отправить запрос с токеном; на ответ 401 обновить токен и повторить один раз."""
 
         try:
             token = await self.auth.access_token(self.http)
@@ -62,9 +71,6 @@ class CdekClient:
             token = await self.auth.access_token(self.http, rejected_token=token)
             request.headers["Authorization"] = f"Bearer {token}"
             return await self.http.send(request)
-        except HTTPStatusError as error:
-            logger.warning("CDEK %s: HTTP %s", error.request.url.path, error.response.status_code)
-            raise CarrierUnavailableError("СДЭК не подтвердил авторизацию.") from error
         except RequestError as error:
             logger.warning("CDEK %s: %s", error.request.url.path, type(error).__name__)
             raise CarrierUnavailableError(

@@ -10,7 +10,7 @@ type HeroActionsProps = {
 };
 
 /** Показывает кнопки первого экрана, для которых администратор задал подписи. */
-export default function HeroActions({ catalogLabel, supportLabel }: HeroActionsProps) {
+const HeroActions = ({ catalogLabel, supportLabel }: HeroActionsProps) => {
   if (!catalogLabel && !supportLabel) return null;
 
   return (
@@ -30,4 +30,6 @@ export default function HeroActions({ catalogLabel, supportLabel }: HeroActionsP
       )}
     </div>
   );
-}
+};
+
+export default HeroActions;

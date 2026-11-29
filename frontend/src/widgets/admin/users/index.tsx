@@ -1,5 +1,6 @@
 "use client";
 
+import type { FormEvent } from "react";
 import { UsersTable, useUsersList } from "@/features/users-admin";
 import { plural } from "@/shared/lib/text";
 import Button from "@/shared/ui/button";
@@ -15,17 +16,16 @@ const AdminUsers = () => {
   const { state, pages, changeSearch, submitSearch, openPage } = useUsersList();
   const { list } = state;
 
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    submitSearch();
+  };
+
   return (
     <section className={styles.users}>
       <h1 className={styles.title}>Покупатели</h1>
 
-      <form
-        className={styles.search}
-        onSubmit={(event) => {
-          event.preventDefault();
-          submitSearch();
-        }}
-      >
+      <form className={styles.search} onSubmit={handleSubmit}>
         <Input
           className={styles.field}
           type="search"

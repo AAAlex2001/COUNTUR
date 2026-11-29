@@ -1,3 +1,5 @@
+"""Маршруты заказов в админке."""
+
 from datetime import date
 from typing import Annotated
 
@@ -9,7 +11,7 @@ from app.orders.admin_dependencies import (
     get_order_usecase,
     get_update_order_status_usecase,
 )
-from app.orders.admin_schemas import OrderAdminListSchema, OrderAdminSchema, OrderStatusUpdateSchema
+from app.orders.admin_schemas import AdminOrderListOut, AdminOrderOut, AdminOrderStatusUpdateIn
 from app.orders.models import OrderStatus
 from app.orders.usecases.admin.get_admin_order import GetAdminOrderUseCase
 from app.orders.usecases.admin.list_admin_orders import ListAdminOrdersUseCase
@@ -34,7 +36,7 @@ async def list_orders(
     ] = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
-) -> OrderAdminListSchema:
+) -> AdminOrderListOut:
     """Показать заказы магазина."""
 
     return await usecase.execute(number, created_on, order_status, limit, offset)
@@ -44,7 +46,7 @@ async def list_orders(
 async def get_order(
     order_id: int,
     usecase: Annotated[GetAdminOrderUseCase, Depends(get_order_usecase)],
-) -> OrderAdminSchema:
+) -> AdminOrderOut:
     """Показать заказ."""
 
     return await usecase.execute(order_id)
@@ -53,9 +55,9 @@ async def get_order(
 @router.patch("/{order_id}")
 async def update_order_status(
     order_id: int,
-    payload: OrderStatusUpdateSchema,
+    payload: AdminOrderStatusUpdateIn,
     usecase: Annotated[UpdateOrderStatusUseCase, Depends(get_update_order_status_usecase)],
-) -> OrderAdminSchema:
+) -> AdminOrderOut:
     """Изменить статус заказа и статус оплаты. Отмена возвращает товары на склад."""
 
     return await usecase.execute(order_id, payload)

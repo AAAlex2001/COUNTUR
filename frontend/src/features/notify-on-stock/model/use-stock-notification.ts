@@ -5,28 +5,27 @@ import { useUser } from "@/entities/user";
 import { errorMessage } from "@/shared/lib/errors";
 import { useToast } from "@/shared/ui/toaster";
 
-/** Управлять уведомлением о поступлении. */
-export function useStockNotification(productId: number) {
+/** Подписка на письмо о поступлении товара. Без входа открывает окно входа. */
+export const useStockNotification = (productId: number) => {
   const { user, openAuth, sessionSignal } = useUser();
   const { productIds, status, reload, savingIds, saveSubscription } = useStockSubscriptions();
-  const saving = savingIds.includes(productId);
   const toast = useToast();
+  const pending = savingIds.includes(productId) || status === "loading";
   const subscribed = productIds.includes(productId);
 
-  /** Сохранить выбор покупателя. */
-  async function toggle() {
+  /** Подписаться на поступление или отменить подписку. */
+  const toggle = async () => {
     if (!user) {
       openAuth();
       return;
     }
 
+    if (pending) return;
     if (status === "error") {
-      toast({ text: "Не удалось загрузить подписки. Обновляем список.", tone: "error" });
       reload();
+      toast({ text: "Не удалось загрузить подписки. Обновляем список.", tone: "error" });
       return;
     }
-
-    if (saving || status === "loading") return;
 
     try {
       const saved = await saveSubscription(productId, !subscribed);
@@ -37,7 +36,7 @@ export function useStockNotification(productId: number) {
       if (sessionSignal.aborted) return;
       toast({ text: errorMessage(error, "Не удалось изменить подписку"), tone: "error" });
     }
-  }
+  };
 
-  return { subscribed, toggle, pending: saving || status === "loading" };
-}
+  return { pending, subscribed, toggle };
+};

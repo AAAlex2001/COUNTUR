@@ -1,5 +1,7 @@
+"""Сценарий списка документов в админке."""
+
 from app.documents.admin_repo import AdminDocumentRepository
-from app.documents.schemas import DocumentSchema
+from app.documents.schemas import DocumentOut
 
 
 class ListDocumentsUseCase:
@@ -10,9 +12,9 @@ class ListDocumentsUseCase:
 
         self.documents = documents
 
-    async def execute(self) -> list[DocumentSchema]:
+    async def execute(self) -> list[DocumentOut]:
         """Показать документы."""
 
-        items = await self.documents.list_all()
+        documents = await self.documents.list_all()
 
-        return [DocumentSchema.model_validate(item) for item in items]
+        return [DocumentOut.from_document(document) for document in documents]

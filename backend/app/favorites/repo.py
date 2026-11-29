@@ -12,6 +12,8 @@ class FavoriteRepository:
     """Доступ к таблице favorites. Сессию получает снаружи, коммитит сам."""
 
     def __init__(self, db: AsyncSession) -> None:
+        """Подключить базу данных."""
+
         self.db = db
 
     async def list_products(self, user_id: int, limit: int, offset: int) -> list[Product]:
@@ -39,10 +41,14 @@ class FavoriteRepository:
         return await self.db.scalar(query) or 0
 
     async def add(self, user_id: int, product_id: int) -> None:
-        """Добавить товар в избранное."""
+        """Добавить товар в избранное; повторный запрос ничего не меняет."""
 
-        query = insert(Favorite).values(user_id=user_id, product_id=product_id)
-        await self.db.execute(query.on_conflict_do_nothing())
+        query = (
+            insert(Favorite)
+            .values(user_id=user_id, product_id=product_id)
+            .on_conflict_do_nothing()
+        )
+        await self.db.execute(query)
         await self.db.commit()
 
     async def remove(self, user_id: int, product_id: int) -> None:

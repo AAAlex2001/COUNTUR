@@ -1,5 +1,6 @@
 "use client";
 
+import type { FormEvent } from "react";
 import type { ContactsSettings } from "@/entities/contacts";
 import { CONTACTS_PATH } from "@/shared/config/site";
 import Button from "@/shared/ui/button";
@@ -17,13 +18,13 @@ type ContactsFormProps = {
 
 /** Отображает секции формы и отправляет изменения контактов. */
 const ContactsForm = ({ settings, saving, onChange, onSave }: ContactsFormProps) => {
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void onSave();
+  };
+
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        void onSave();
-      }}
-    >
+    <form onSubmit={handleSubmit}>
       <fieldset className={styles.sections} disabled={saving}>
         {CONTACT_PANELS.map((panel) => (
           <ContactsFields

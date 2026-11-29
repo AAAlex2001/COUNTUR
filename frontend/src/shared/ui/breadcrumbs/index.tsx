@@ -16,11 +16,12 @@ const Breadcrumbs = ({ items }: BreadcrumbsProps) => (
     <ol className={styles.list}>
       {items.map((item, index) => {
         const isLast = index === items.length - 1;
+        const href = isLast ? undefined : item.href;
 
         return (
           <li className={styles.item} key={item.label}>
-            {item.href && !isLast ? (
-              <Link className={styles.crumb} href={item.href}>
+            {href ? (
+              <Link className={styles.crumb} href={href}>
                 {item.label}
               </Link>
             ) : (

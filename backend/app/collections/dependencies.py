@@ -1,3 +1,5 @@
+"""Сборка сценариев подборок для сайта."""
+
 from app.collections.repo import CollectionRepository
 from app.collections.usecases.get_collection import GetCollectionUseCase
 from app.collections.usecases.get_collections import GetCollectionsUseCase

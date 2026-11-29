@@ -11,8 +11,8 @@ type InputProps = Omit<ComponentPropsWithoutRef<"input">, "size" | "onChange" | 
   suffix?: ReactNode;
 };
 
-/** Поле ввода с подписью. */
-export default function Input({
+/** Однострочное поле ввода; слева может стоять иконка или префикс, справа — suffix (например, кнопка). */
+const Input = ({
   size = "md",
   type = "text",
   icon,
@@ -22,21 +22,21 @@ export default function Input({
   ariaLabel,
   onChange,
   ...inputProps
-}: InputProps) {
-  return (
-    <label className={cn(styles.field, size === "lg" && styles.large, size === "sm" && styles.small, className)}>
-      {icon && <span className={styles.icon}>{icon}</span>}
-      {prefix && <span className={styles.prefix}>{prefix}</span>}
+}: InputProps) => (
+  <label className={cn(styles.field, size === "lg" && styles.large, size === "sm" && styles.small, className)}>
+    {icon && <span className={styles.icon}>{icon}</span>}
+    {prefix && <span className={styles.prefix}>{prefix}</span>}
 
-      <input
-        {...inputProps}
-        type={type}
-        className={styles.input}
-        aria-label={ariaLabel ?? inputProps["aria-label"]}
-        onChange={onChange && ((event) => onChange(event.target.value))}
-      />
+    <input
+      {...inputProps}
+      type={type}
+      className={styles.input}
+      aria-label={ariaLabel ?? inputProps["aria-label"]}
+      onChange={(event) => onChange?.(event.target.value)}
+    />
 
-      {suffix}
-    </label>
-  );
-}
+    {suffix}
+  </label>
+);
+
+export default Input;

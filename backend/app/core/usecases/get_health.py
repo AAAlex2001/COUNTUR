@@ -1,7 +1,12 @@
+"""Сценарий проверки доступности API."""
+
+from app.core.schemas import HealthOut
+
+
 class GetHealthUseCase:
     """Проверка доступности API."""
 
-    def execute(self) -> dict[str, str]:
+    def execute(self) -> HealthOut:
         """Сообщить, что приложение принимает запросы."""
 
-        return {"status": "ok"}
+        return HealthOut.from_status("ok")

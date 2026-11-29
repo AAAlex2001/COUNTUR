@@ -18,8 +18,11 @@ function keepOpen(event: Event) {
   event.preventDefault();
 }
 
-/** Открыть диалог и вернуть фокус после его закрытия. */
-export default function Dialog({ open, pending, onClose, ariaLabel, className, children }: DialogProps) {
+/**
+ * Нативный модальный dialog: Escape и клик по фону закрывают его, на время pending окно не закрывается.
+ * После закрытия браузер сам возвращает фокус на элемент, который открыл окно.
+ */
+const Dialog = ({ open, pending, onClose, ariaLabel, className, children }: DialogProps) => {
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -49,4 +52,6 @@ export default function Dialog({ open, pending, onClose, ariaLabel, className, c
       />
     </dialog>
   );
-}
+};
+
+export default Dialog;

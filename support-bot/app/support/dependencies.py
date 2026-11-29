@@ -1,3 +1,5 @@
+"""Сборка обработчиков поддержки."""
+
 from app.support.handlers import SupportHandlers
 from app.support.reply_dialog import ReplyDialog
 from app.support.repo import ReplyRepository
@@ -14,8 +16,8 @@ def build_handlers(
     """Собрать обработчики поддержки."""
 
     delivery = TelegramDelivery(bot, owner_chat_id)
-    forward = ForwardRequestUseCase(delivery.send_request, replies)
-    send_reply = ReplyToRequestUseCase(delivery.send_message, replies)
+    forward = ForwardRequestUseCase(delivery, replies)
+    send_reply = ReplyToRequestUseCase(delivery, replies)
 
     return SupportHandlers(
         bot=bot,

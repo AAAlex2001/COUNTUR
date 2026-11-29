@@ -1,11 +1,38 @@
-from sqlalchemy import func, select
+"""Управление товарами в админке: список с поиском, изменение, удаление."""
+
+from dataclasses import dataclass
+
+from sqlalchemy import Select, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.catalog.exceptions import SkuAlreadyTakenError
-from app.catalog.filters import AdminProductFilters
 from app.catalog.models import Product
-from app.core.slugs import save_slug, violates_constraint
+from app.core.slugs import free_slug, violates_constraint
+
+
+@dataclass(frozen=True)
+class AdminProductFilters:
+    """Фильтры администратора каталога."""
+
+    search: str | None
+    category_id: int | None
+    status: str | None
+
+
+def filter_products(query: Select, filters: AdminProductFilters) -> Select:
+    """Оставить в запросе товары, подходящие под фильтры админки, черновики тоже."""
+
+    if filters.search:
+        by_name = Product.name.icontains(filters.search, autoescape=True)
+        by_sku = Product.sku.icontains(filters.search, autoescape=True)
+        query = query.where(or_(by_name, by_sku))
+    if filters.category_id is not None:
+        query = query.where(Product.category_id == filters.category_id)
+    if filters.status:
+        query = query.where(Product.status == filters.status)
+
+    return query
 
 
 class AdminProductRepository:
@@ -22,8 +49,7 @@ class AdminProductRepository:
         """Получить товары для админки."""
 
         query = (
-            select(Product)
-            .where(*filters.conditions())
+            filter_products(select(Product), filters)
             .order_by(Product.sort_order, Product.name, Product.id)
             .limit(limit)
             .offset(offset)
@@ -33,7 +59,7 @@ class AdminProductRepository:
     async def count_all(self, filters: AdminProductFilters) -> int:
         """Посчитать товары для админки."""
 
-        query = select(func.count()).select_from(Product).where(*filters.conditions())
+        query = filter_products(select(func.count()).select_from(Product), filters)
         return await self.db.scalar(query) or 0
 
     async def get_by_id(self, product_id: int) -> Product | None:
@@ -42,24 +68,24 @@ class AdminProductRepository:
         return await self.db.get(Product, product_id)
 
     async def lock_by_id(self, product_id: int) -> Product | None:
-        """Открыть товар для изменения."""
+        """Найти товар и заблокировать его строку до конца транзакции.
+
+        Блокировка нужна правкам фото и публикации: без неё два запроса одновременно
+        проверят «осталось ли фото у опубликованного товара» и оба пройдут проверку.
+        """
 
         return await self.db.get(Product, product_id, with_for_update=True, populate_existing=True)
 
     async def change_slug(self, product: Product, wanted: str) -> None:
-        """Изменить адрес."""
+        """Поставить товару свободный адрес."""
 
-        await save_slug(self.db, product, wanted)
+        product.slug = await free_slug(self.db, product, wanted)
 
     async def add(self, product: Product) -> Product:
-        """Добавить товар."""
+        """Добавить товар со свободным адресом."""
 
-        try:
-            await save_slug(self.db, product, product.slug)
-        except IntegrityError as error:
-            if violates_constraint(error, "products_sku_key"):
-                raise SkuAlreadyTakenError() from error
-            raise
+        product.slug = await free_slug(self.db, product, product.slug)
+        self.db.add(product)
 
         return await self.save(product)
 

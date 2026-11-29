@@ -1,12 +1,4 @@
-import type { PromotionFields } from "@/entities/landing";
-
-type PromotionTextField = {
-  name: keyof Omit<PromotionFields, "is_visible">;
-  label: string;
-  maxLength: number;
-  hint?: string;
-  type?: "textarea";
-};
+import type { PromotionTextField } from "./types";
 
 export const PROMOTION_TEXT_FIELDS: PromotionTextField[] = [
   { name: "label", label: "Надстрочник", maxLength: 100, hint: "Например: «Только до 15 октября»" },

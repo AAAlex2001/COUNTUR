@@ -1,3 +1,5 @@
+"""Диалог владельца: выбор заявки и ответ покупателю."""
+
 from app.support.keyboards import REPLY_PREFIX
 from app.support.messages import DialogNotice
 from app.support.repo import ReplyRepository
@@ -13,6 +15,16 @@ REPLY_MESSAGES = {
     ReplyResult.FAILED: "Не удалось отправить ответ пользователю. Повторите отправку.",
     ReplyResult.DELIVERED_BUT_OPEN: "Ответ отправлен, но закрыть заявку #{request_id} не удалось.",
 }
+
+
+def is_expired_callback(error: ApiTelegramException) -> bool:
+    """Распознать отказ Telegram подтвердить устаревшее нажатие кнопки."""
+
+    if error.error_code != 400:
+        return False
+
+    description = error.description.lower()
+    return "query is too old" in description or "query id is invalid" in description
 
 
 class ReplyDialog:
@@ -32,16 +44,12 @@ class ReplyDialog:
         self.selected_request_id: str | None = None
 
     def acknowledge(self, callback_id: str, text: str | None = None) -> None:
-        """Подтвердить нажатие, пока Telegram принимает ответ."""
+        """Подтвердить нажатие кнопки; устаревшее нажатие пропустить."""
 
         try:
             self.bot.answer_callback_query(callback_id, text)
         except ApiTelegramException as error:
-            description = error.description.lower()
-            if error.error_code != 400 or (
-                "query is too old" not in description
-                and "query id is invalid" not in description
-            ):
+            if not is_expired_callback(error):
                 raise
 
     def select(self, call: CallbackQuery) -> DialogNotice | None:

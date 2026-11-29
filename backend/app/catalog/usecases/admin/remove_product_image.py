@@ -1,5 +1,7 @@
+"""Сценарий админки: удалить фото товара."""
+
 from app.catalog.admin_products_repo import AdminProductRepository
-from app.catalog.admin_schemas import ProductAdminSchema
+from app.catalog.admin_schemas import AdminProductOut
 from app.catalog.exceptions import (
     ImageNotFoundError,
     LastProductImageError,
@@ -17,14 +19,15 @@ class RemoveProductImageUseCase:
 
         self.products = products
 
-    async def execute(self, product_id: int, image_id: int) -> ProductAdminSchema:
+    async def execute(self, product_id: int, image_id: int) -> AdminProductOut:
         """Вернуть товар без фото."""
 
         product = await self.products.lock_by_id(product_id)
         if product is None:
             raise ProductNotFoundError(product_id)
 
-        image = next((item for item in product.images if item.id == image_id), None)
+        images = {image.id: image for image in product.images}
+        image = images.get(image_id)
         if image is None:
             raise ImageNotFoundError(image_id)
 
@@ -36,7 +39,7 @@ class RemoveProductImageUseCase:
         path = image.path
         product.images.remove(image)
 
-        updated = await self.products.save(product)
+        product = await self.products.save(product)
         remove_image(path)
 
-        return ProductAdminSchema.model_validate(updated)
+        return AdminProductOut.from_product(product)

@@ -1,3 +1,5 @@
+"""Запросы к документам для админки."""
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -15,14 +17,14 @@ class AdminDocumentRepository:
     async def list_all(self) -> list[Document]:
         """Получить список документов."""
 
-        documents = await self.db.scalars(select(Document).order_by(Document.id))
-
-        return list(documents)
+        query = select(Document).order_by(Document.id)
+        return list(await self.db.scalars(query))
 
     async def get_by_slug(self, slug: str) -> Document | None:
         """Найти документ по адресу."""
 
-        return await self.db.scalar(select(Document).where(Document.slug == slug))
+        query = select(Document).where(Document.slug == slug)
+        return await self.db.scalar(query)
 
     async def save(self, document: Document) -> Document:
         """Сохранить изменения документа."""

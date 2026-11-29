@@ -1,3 +1,5 @@
+"""Сборка сценария контактов для сайта."""
+
 from app.contacts.repo import ContactsSettingsRepository
 from app.contacts.usecases.get_store_contacts import GetStoreContactsUseCase
 from app.core.database import DatabaseSession

@@ -11,6 +11,7 @@ import {
   ABOUT_PATH,
   CONTACTS_PATH,
   DELIVERY_PATH,
+  DOCUMENTS_PATH,
   SITE_DOCUMENTS,
   absoluteUrl,
 } from "@/shared/config/site";
@@ -32,6 +33,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteUrl(ABOUT_PATH), changeFrequency: "monthly", priority: 0.5 },
     { url: absoluteUrl(DELIVERY_PATH), changeFrequency: "monthly", priority: 0.5 },
     { url: absoluteUrl(CONTACTS_PATH), changeFrequency: "monthly", priority: 0.5 },
+    { url: absoluteUrl(DOCUMENTS_PATH), changeFrequency: "yearly", priority: 0.3 },
     ...SITE_DOCUMENTS.map((document) => ({
       url: absoluteUrl(document.href),
       changeFrequency: "yearly" as const,

@@ -21,7 +21,9 @@ export type ListState = {
   failed: boolean;
 };
 
-export type ListAction = { type: "load/success"; collections: AdminCollection[] } | { type: "load/error" };
+export type ListAction =
+  | { type: "load/success"; collections: AdminCollection[] }
+  | { type: "load/error" };
 
 export type EditorState = {
   status: "loading" | "ready" | "failed";
@@ -43,7 +45,8 @@ export type FormAction =
   | { type: "fields/change"; changes: Partial<CollectionFields> }
   | { type: "errors/show" }
   | { type: "save/start" }
-  | { type: "save/finish" };
+  | { type: "save/success" }
+  | { type: "save/error" };
 
 export type PickerState = {
   query: string;
@@ -53,8 +56,9 @@ export type PickerState = {
 };
 
 export type PickerAction =
-  | { type: "query/change"; query: string }
-  | { type: "results/finish"; results: ProductCardData[] }
-  | { type: "results/error" }
-  | { type: "results/retry" }
-  | { type: "clear" };
+  | { type: "search/change"; query: string }
+  | { type: "search/start"; query: string }
+  | { type: "search/success"; results: ProductCardData[] }
+  | { type: "search/error" }
+  | { type: "search/retry" }
+  | { type: "search/reset"; query: string };

@@ -1,3 +1,5 @@
+"""HTTP-маршруты подборок в админке."""
+
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
@@ -11,9 +13,9 @@ from app.collections.admin_dependencies import (
     get_update_collection_usecase,
 )
 from app.collections.admin_schemas import (
-    CollectionAdminSchema,
-    CollectionCreateSchema,
-    CollectionUpdateSchema,
+    AdminCollectionCreateIn,
+    AdminCollectionOut,
+    AdminCollectionUpdateIn,
 )
 from app.collections.usecases.admin.create_collection import CreateCollectionUseCase
 from app.collections.usecases.admin.delete_collection import DeleteCollectionUseCase
@@ -31,7 +33,7 @@ router = APIRouter(
 @router.get("")
 async def list_collections(
     usecase: Annotated[ListCollectionsUseCase, Depends(get_list_collections_usecase)],
-) -> list[CollectionAdminSchema]:
+) -> list[AdminCollectionOut]:
     """Все подборки, включая выключенные."""
 
     return await usecase.execute()
@@ -41,7 +43,7 @@ async def list_collections(
 async def get_collection(
     collection_id: int,
     usecase: Annotated[GetCollectionUseCase, Depends(get_collection_usecase)],
-) -> CollectionAdminSchema:
+) -> AdminCollectionOut:
     """Подборка для редактирования."""
 
     return await usecase.execute(collection_id)
@@ -49,9 +51,9 @@ async def get_collection(
 
 @router.post("", status_code=status.HTTP_201_CREATED)
 async def create_collection(
-    payload: CollectionCreateSchema,
+    payload: AdminCollectionCreateIn,
     usecase: Annotated[CreateCollectionUseCase, Depends(get_create_collection_usecase)],
-) -> CollectionAdminSchema:
+) -> AdminCollectionOut:
     """Создание подборки."""
 
     return await usecase.execute(payload)
@@ -59,10 +61,10 @@ async def create_collection(
 
 @router.patch("/{collection_id}")
 async def update_collection(
-    payload: CollectionUpdateSchema,
+    payload: AdminCollectionUpdateIn,
     collection_id: int,
     usecase: Annotated[UpdateCollectionUseCase, Depends(get_update_collection_usecase)],
-) -> CollectionAdminSchema:
+) -> AdminCollectionOut:
     """Частичное обновление подборки и её состава."""
 
     return await usecase.execute(collection_id, payload)

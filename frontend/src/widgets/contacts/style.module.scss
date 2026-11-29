@@ -147,7 +147,7 @@
   font-family: "Inter";
   font-style: normal;
   font-weight: 400;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 150%;
 
   color: #8c9aa2;
@@ -181,15 +181,11 @@
   gap: 8px;
 }
 
-.feedbackText {
-  font-size: 14px;
-}
-
 .documents {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
   padding: 20px;
   gap: 4px;
 
@@ -208,16 +204,6 @@
   text-transform: uppercase;
 
   color: #f2f7f8;
-}
-
-.documents a {
-  height: auto;
-  min-height: 32px;
-  white-space: normal;
-}
-
-.documents a svg {
-  flex-shrink: 0;
 }
 
 @media (min-width: 768px) {

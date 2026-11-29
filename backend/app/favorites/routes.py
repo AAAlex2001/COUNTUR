@@ -1,8 +1,10 @@
+"""HTTP-маршруты избранного."""
+
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
 
-from app.catalog.product_details import ProductListSchema
+from app.catalog.schemas import ProductListOut
 from app.favorites.dependencies import (
     get_add_favorite_usecase,
     get_favorites_usecase,
@@ -22,7 +24,7 @@ async def get_favorites(
     usecase: Annotated[GetFavoritesUseCase, Depends(get_favorites_usecase)],
     limit: Annotated[int, Query(ge=1, le=200)] = 100,
     offset: Annotated[int, Query(ge=0)] = 0,
-) -> ProductListSchema:
+) -> ProductListOut:
     """Показать избранное."""
 
     return await usecase.execute(user.id, limit, offset)

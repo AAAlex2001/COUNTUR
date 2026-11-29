@@ -1,7 +1,9 @@
+"""Схемы документов для админки."""
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
-class DocumentUpdateSchema(BaseModel):
+class AdminDocumentUpdateIn(BaseModel):
     """Новая редакция документа."""
 
     model_config = ConfigDict(str_strip_whitespace=True)

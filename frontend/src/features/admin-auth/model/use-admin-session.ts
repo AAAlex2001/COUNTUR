@@ -14,11 +14,22 @@ export const useAdminSession = () => {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
+    let active = true;
+
     fetchMe()
-      .then(() => setReady(true))
-      .catch(() => router.replace(ADMIN_LOGIN_PATH));
+      .then(() => {
+        if (active) setReady(true);
+      })
+      .catch(() => {
+        if (active) router.replace(ADMIN_LOGIN_PATH);
+      });
+
+    return () => {
+      active = false;
+    };
   }, [router]);
 
+  /** Выйти из админки и открыть страницу входа. */
   const exit = async () => {
     try {
       await logout();

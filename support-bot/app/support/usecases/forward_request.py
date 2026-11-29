@@ -1,9 +1,11 @@
+"""Сценарий передачи заявки владельцу."""
+
 import logging
-from collections.abc import Callable
 from uuid import uuid4
 
 from app.support.exceptions import ReplyStorageError
 from app.support.repo import ReplyRepository
+from app.support.telegram_delivery import TelegramDelivery
 
 logger = logging.getLogger(__name__)
 
@@ -11,12 +13,10 @@ logger = logging.getLogger(__name__)
 class ForwardRequestUseCase:
     """Передача обращения владельцу."""
 
-    def __init__(
-        self, send_request: Callable[[str, str], bool], replies: ReplyRepository
-    ) -> None:
+    def __init__(self, delivery: TelegramDelivery, replies: ReplyRepository) -> None:
         """Подключить отправку обращений."""
 
-        self.send_request = send_request
+        self.delivery = delivery
         self.replies = replies
 
     def execute(self, chat_id: int, text: str) -> bool:
@@ -29,7 +29,7 @@ class ForwardRequestUseCase:
             logger.exception("Не удалось сохранить адресата заявки")
             return False
 
-        if not self.send_request(request_id, text):
+        if not self.delivery.send_request(request_id, text):
             logger.warning("Не удалось передать заявку %s владельцу", request_id)
             self.close_undelivered(request_id)
             return False

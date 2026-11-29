@@ -1,14 +1,16 @@
+"""Схемы запросов и ответов админки каталога."""
+
 from datetime import datetime
 from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.catalog.models import Availability, PublicationStatus
-from app.catalog.product_details import ProductSchema, ReviewSchema
+from app.catalog.models import Availability, Category, Product, PublicationStatus, Review
+from app.catalog.schemas import ProductOut, ReviewOut
 from app.core.slugs import SLUG_PATTERN
 
 
-class AttributeSchema(BaseModel):
+class AdminAttributeOut(BaseModel):
     """Параметр категории для админки."""
 
     model_config = ConfigDict(from_attributes=True)
@@ -20,7 +22,7 @@ class AttributeSchema(BaseModel):
     sort_order: int = Field(..., description="Порядок показа")
 
 
-class AttributeCreateSchema(BaseModel):
+class AdminAttributeCreateIn(BaseModel):
     """Новый параметр категории."""
 
     group: str = Field("Общие", min_length=1, max_length=60, description="Группа")
@@ -29,7 +31,7 @@ class AttributeCreateSchema(BaseModel):
     sort_order: int = Field(0, description="Порядок показа")
 
 
-class AttributeUpdateSchema(BaseModel):
+class AdminAttributeUpdateIn(BaseModel):
     """Изменение параметра. Передаются только поля, которые меняются."""
 
     group: str | None = Field(None, min_length=1, max_length=60)
@@ -38,7 +40,7 @@ class AttributeUpdateSchema(BaseModel):
     sort_order: int | None = None
 
 
-class CategoryAdminSchema(BaseModel):
+class AdminCategoryOut(BaseModel):
     """Категория для админки вместе с её параметрами."""
 
     model_config = ConfigDict(from_attributes=True)
@@ -47,10 +49,16 @@ class CategoryAdminSchema(BaseModel):
     slug: str = Field(..., description="Адрес категории")
     name: str = Field(..., description="Название")
     sort_order: int = Field(..., description="Порядок показа")
-    attributes: list[AttributeSchema] = Field(..., description="Параметры товаров категории")
+    attributes: list[AdminAttributeOut] = Field(..., description="Параметры товаров категории")
+
+    @classmethod
+    def from_category(cls, category: Category) -> "AdminCategoryOut":
+        """Собрать категорию с параметрами."""
+
+        return cls.model_validate(category, from_attributes=True)
 
 
-class CategoryCreateSchema(BaseModel):
+class AdminCategoryCreateIn(BaseModel):
     """Новая категория. Без slug он составляется из названия."""
 
     name: str = Field(..., min_length=2, max_length=100, description="Название")
@@ -58,7 +66,7 @@ class CategoryCreateSchema(BaseModel):
     sort_order: int = Field(0, description="Порядок показа")
 
 
-class CategoryUpdateSchema(BaseModel):
+class AdminCategoryUpdateIn(BaseModel):
     """Изменение категории. Передаются только поля, которые меняются."""
 
     name: str | None = Field(None, min_length=2, max_length=100)
@@ -66,21 +74,21 @@ class CategoryUpdateSchema(BaseModel):
     sort_order: int | None = None
 
 
-class BrandCreateSchema(BaseModel):
+class AdminBrandCreateIn(BaseModel):
     """Новый бренд. Без slug он составляется из названия."""
 
     name: str = Field(..., min_length=1, max_length=100, description="Название")
     slug: str | None = Field(None, max_length=100, pattern=SLUG_PATTERN)
 
 
-class BrandUpdateSchema(BaseModel):
+class AdminBrandUpdateIn(BaseModel):
     """Изменение бренда. Передаются только поля, которые меняются."""
 
     name: str | None = Field(None, min_length=1, max_length=100)
     slug: str | None = Field(None, max_length=100, pattern=SLUG_PATTERN)
 
 
-class SpecInSchema(BaseModel):
+class AdminSpecIn(BaseModel):
     """Значение характеристики при сохранении товара."""
 
     model_config = ConfigDict(str_strip_whitespace=True)
@@ -89,7 +97,7 @@ class SpecInSchema(BaseModel):
     value: str = Field(..., min_length=1, max_length=255, description="Значение")
 
 
-class ProductCreateSchema(BaseModel):
+class AdminProductCreateIn(BaseModel):
     """Новый товар. Создаётся черновиком: публикация — отдельным изменением статуса."""
 
     name: str = Field(..., min_length=2, max_length=255, description="Название")
@@ -108,10 +116,10 @@ class ProductCreateSchema(BaseModel):
     availability: Availability = Availability.IN_STOCK
     is_hit: bool = False
     sort_order: int = Field(0, description="Порядок в каталоге: меньше — выше")
-    specs: list[SpecInSchema] = Field(default_factory=list, description="Характеристики")
+    specs: list[AdminSpecIn] = Field(default_factory=list, description="Характеристики")
 
 
-class ProductUpdateSchema(BaseModel):
+class AdminProductUpdateIn(BaseModel):
     """Изменение товара. Передаются только меняемые поля, specs заменяет весь набор."""
 
     name: str | None = Field(None, min_length=2, max_length=255)
@@ -129,10 +137,10 @@ class ProductUpdateSchema(BaseModel):
     status: PublicationStatus | None = None
     is_hit: bool | None = None
     sort_order: int | None = None
-    specs: list[SpecInSchema] | None = None
+    specs: list[AdminSpecIn] | None = None
 
 
-class ProductAdminSchema(ProductSchema):
+class AdminProductOut(ProductOut):
     """Товар для админки: со служебными полями."""
 
     category_id: int = Field(..., description="ID категории")
@@ -143,35 +151,65 @@ class ProductAdminSchema(ProductSchema):
     created_at: datetime = Field(..., description="Когда создан")
     updated_at: datetime = Field(..., description="Когда изменён")
 
+    @classmethod
+    def from_product(cls, product: Product) -> "AdminProductOut":
+        """Собрать товар для админки."""
 
-class ProductAdminListSchema(BaseModel):
+        return cls.model_validate(product, from_attributes=True)
+
+
+class AdminProductListOut(BaseModel):
     """Страница списка товаров в админке."""
 
-    products: list[ProductAdminSchema]
+    products: list[AdminProductOut]
     total: int = Field(..., description="Сколько товаров подходит под фильтры")
 
+    @classmethod
+    def from_products(cls, products: list[Product], total: int) -> "AdminProductListOut":
+        """Собрать страницу товаров для админки."""
 
-class ImageOrderSchema(BaseModel):
+        return cls(
+            products=[AdminProductOut.from_product(product) for product in products],
+            total=total,
+        )
+
+
+class AdminImageOrderIn(BaseModel):
     """Новый порядок фото товара. Первое в списке становится главным."""
 
     image_ids: list[int] = Field(..., min_length=1, description="ID всех фото товара по порядку")
 
 
-class ReviewAdminSchema(ReviewSchema):
+class AdminReviewOut(ReviewOut):
     """Отзыв для админки."""
 
     product_id: int = Field(..., description="ID товара")
     is_published: bool = Field(..., description="Виден ли на сайте")
 
+    @classmethod
+    def from_review(cls, review: Review) -> "AdminReviewOut":
+        """Собрать отзыв для админки."""
 
-class ReviewAdminListSchema(BaseModel):
+        return cls.model_validate(review, from_attributes=True)
+
+
+class AdminReviewListOut(BaseModel):
     """Страница отзывов товара в админке."""
 
-    reviews: list[ReviewAdminSchema]
+    reviews: list[AdminReviewOut]
     total: int = Field(..., description="Сколько всего отзывов у товара")
 
+    @classmethod
+    def from_reviews(cls, reviews: list[Review], total: int) -> "AdminReviewListOut":
+        """Собрать страницу отзывов для админки."""
 
-class ReviewUpdateSchema(BaseModel):
+        return cls(
+            reviews=[AdminReviewOut.from_review(review) for review in reviews],
+            total=total,
+        )
+
+
+class AdminReviewUpdateIn(BaseModel):
     """Изменение отзыва. Передаются только поля, которые меняются."""
 
     author_name: str | None = Field(None, min_length=1, max_length=100)
@@ -180,8 +218,8 @@ class ReviewUpdateSchema(BaseModel):
     is_published: bool | None = None
 
 
-class AdminCatalogQuery(BaseModel):
-    """Отбор и сортировка товаров."""
+class AdminCatalogQueryIn(BaseModel):
+    """Отбор товаров в админке."""
 
     q: str | None = Field(None, max_length=100, description="Поиск по названию и артикулу")
     category_id: int | None = Field(None, description="ID категории")

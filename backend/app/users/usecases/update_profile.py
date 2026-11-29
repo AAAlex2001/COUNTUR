@@ -1,6 +1,8 @@
+"""Сценарий изменения профиля покупателя."""
+
 from app.users.models import User
 from app.users.repo import UserRepository
-from app.users.schemas import UserSchema, UserUpdateSchema
+from app.users.schemas import UserOut, UserUpdateIn
 from app.users.validators import normalize_email
 
 
@@ -12,8 +14,8 @@ class UpdateProfileUseCase:
 
         self.users = users
 
-    async def execute(self, user: User, payload: UserUpdateSchema) -> UserSchema:
-        """Обновить профиль покупателя."""
+    async def execute(self, user: User, payload: UserUpdateIn) -> UserOut:
+        """Обновить профиль: обязательные поля — если пришли, необязательные можно очистить null."""
 
         if payload.name is not None:
             user.name = payload.name
@@ -30,6 +32,6 @@ class UpdateProfileUseCase:
         if payload.notify_promo is not None:
             user.notify_promo = payload.notify_promo
 
-        user = await self.users.save(user)
+        await self.users.save(user)
 
-        return UserSchema.model_validate(user)
+        return UserOut.from_user(user)

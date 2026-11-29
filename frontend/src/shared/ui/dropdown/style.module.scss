@@ -1,15 +1,17 @@
 .select {
   box-sizing: border-box;
+  padding: 0 12px;
+
   min-width: 0;
   max-width: 100%;
   height: 42px;
-  padding: 0 12px;
-  border: 1px solid var(--field-border, #273138);
-  border-radius: 4px;
 
   font: 400 14px/1.25 "Inter", sans-serif;
+
   color: #f2f7f8;
   background-color: #101519;
+  border: 1px solid var(--field-border, #273138);
+  border-radius: 4px;
   color-scheme: dark;
   cursor: pointer;
 }
@@ -21,4 +23,68 @@
 .select:focus-visible {
   outline: 2px solid #13d8f4;
   outline-offset: 2px;
+}
+
+/* Свой вид раскрытого списка там, где браузер это умеет. Остальные показывают системный. */
+@supports (appearance: base-select) {
+  .select,
+  .select::picker(select) {
+    appearance: base-select;
+  }
+
+  .select {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .select:open {
+    border-color: #13d8f4;
+  }
+
+  .select::picker-icon {
+    color: #8c9aa2;
+    transition: rotate 0.2s;
+  }
+
+  .select:open::picker-icon {
+    color: #13d8f4;
+    rotate: 180deg;
+  }
+
+  .select::picker(select) {
+    margin-top: 6px;
+    padding: 4px;
+
+    background: #101519;
+    border: 1px solid #273138;
+    border-radius: 4px;
+    box-shadow: 0 16px 32px rgb(0 0 0 / 50%);
+  }
+
+  .select option {
+    padding: 10px 12px;
+
+    font: 400 14px/1.25 "Inter", sans-serif;
+
+    color: #f2f7f8;
+    border-radius: 2px;
+    cursor: pointer;
+  }
+
+  .select option::checkmark {
+    display: none;
+  }
+
+  .select option:checked {
+    font-weight: 500;
+    color: #13d8f4;
+    background: rgb(19 216 244 / 8%);
+  }
+
+  .select option:hover,
+  .select option:focus-visible {
+    outline: none;
+    background: #1a2329;
+  }
 }

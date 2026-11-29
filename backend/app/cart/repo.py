@@ -12,10 +12,16 @@ class CartRepository:
     """Чтение и изменение корзины."""
 
     def __init__(self, db: AsyncSession) -> None:
+        """Подключить базу данных."""
+
         self.db = db
 
     async def lock_cart(self, user_id: int) -> User:
-        """Получить покупателя для изменения его корзины."""
+        """Заблокировать корзину покупателя до конца транзакции и вернуть покупателя.
+
+        Запросы одного покупателя к корзине и оформление заказа идут по очереди:
+        без этого двойное добавление падает на уникальности или теряет количество.
+        """
 
         query = (
             select(User)
@@ -28,21 +34,21 @@ class CartRepository:
     async def list_items(self, user_id: int) -> list[CartItem]:
         """Получить товары корзины."""
 
-        stmt = (
+        query = (
             select(CartItem)
             .join(Product, Product.id == CartItem.product_id)
             .where(CartItem.user_id == user_id, Product.status == PublicationStatus.PUBLISHED)
             .order_by(CartItem.created_at, CartItem.id)
         )
-        return list(await self.db.scalars(stmt))
+        return list(await self.db.scalars(query))
 
     async def get_item(self, user_id: int, product_id: int) -> CartItem | None:
         """Позиция с этим товаром в корзине покупателя или None."""
 
-        stmt = select(CartItem).where(
+        query = select(CartItem).where(
             CartItem.user_id == user_id, CartItem.product_id == product_id
         )
-        return await self.db.scalar(stmt)
+        return await self.db.scalar(query)
 
     async def save_item(self, item: CartItem) -> None:
         """Сохранить позицию корзины."""
@@ -57,14 +63,13 @@ class CartRepository:
         await self.db.commit()
 
     async def remove_items(self, user_id: int) -> None:
-        """Удалить позиции покупателя."""
+        """Удалить позиции покупателя без сохранения: заказ сохраняет их вместе с собой."""
 
-        stmt = delete(CartItem).where(CartItem.user_id == user_id)
-        await self.db.execute(stmt)
+        query = delete(CartItem).where(CartItem.user_id == user_id)
+        await self.db.execute(query)
 
     async def clear(self, user_id: int) -> None:
-        """Очистить корзину покупателя."""
+        """Удалить позиции покупателя и сохранить."""
 
-        await self.lock_cart(user_id)
         await self.remove_items(user_id)
         await self.db.commit()

@@ -1,3 +1,5 @@
+"""Адресаты ответов в таблице telegram_replies."""
+
 from app.support.exceptions import ReplyStorageError
 from app.support.models import TelegramReply
 from sqlalchemy import select, update
@@ -37,13 +39,13 @@ class ReplyRepository:
     def close(self, request_id: str) -> None:
         """Закрыть обращение."""
 
-        statement = (
+        query = (
             update(TelegramReply)
             .where(TelegramReply.request_id == request_id)
             .values(chat_id=None)
         )
         try:
             with self.sessions.begin() as session:
-                session.execute(statement)
+                session.execute(query)
         except SQLAlchemyError as error:
             raise ReplyStorageError("Не удалось закрыть обращение") from error

@@ -1,5 +1,6 @@
 import { adminRequest, jsonBody } from "@/shared/api";
 
+/** Вошедший администратор. */
 type Admin = {
   login: string;
 };

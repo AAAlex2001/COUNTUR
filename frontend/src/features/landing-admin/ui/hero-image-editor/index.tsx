@@ -12,7 +12,8 @@ const IMAGE_TYPES = "image/jpeg,image/png,image/webp";
 
 /** Картинка первого экрана главной: показывает текущую и заменяет её новой. */
 const HeroImageEditor = () => {
-  const { hero, pending, failed, retry, upload, confirming, askDelete, cancelDelete, remove } = useHeroImage();
+  const { hero, pending, confirming, failed, retry, upload, askRemove, cancelRemove, remove } = useHeroImage();
+  const noImage = hero !== null && !hero.image_url;
 
   return (
     <Panel
@@ -23,7 +24,7 @@ const HeroImageEditor = () => {
             Загрузить картинку
           </FileButton>
           {hero?.image_url && (
-            <Button variant="danger" disabled={pending} onClick={askDelete}>
+            <Button variant="danger" disabled={pending} onClick={askRemove}>
               Удалить картинку
             </Button>
           )}
@@ -47,9 +48,8 @@ const HeroImageEditor = () => {
           />
         )}
 
-        {hero && !hero.image_url && (
-          <p className={styles.empty}>Картинка ещё не загружена</p>
-        )}
+        {noImage && <p className={styles.empty}>Картинка ещё не загружена</p>}
+        {failed && <p className={styles.empty}>Не удалось загрузить картинку</p>}
         {failed && <Button variant="outline" onClick={retry}>Повторить загрузку</Button>}
       </div>
 
@@ -60,7 +60,7 @@ const HeroImageEditor = () => {
         confirmLabel="Удалить"
         pending={pending}
         onConfirm={remove}
-        onCancel={cancelDelete}
+        onCancel={cancelRemove}
       />
     </Panel>
   );

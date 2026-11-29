@@ -1,7 +1,9 @@
+"""Сценарий витрины: отзывы товара."""
+
 from app.catalog.exceptions import ProductNotFoundError
-from app.catalog.product_details import ReviewListSchema, ReviewSchema
 from app.catalog.products_repo import ProductRepository
 from app.catalog.reviews_repo import ReviewRepository
+from app.catalog.schemas import ReviewListOut
 
 
 class GetProductReviewsUseCase:
@@ -13,7 +15,7 @@ class GetProductReviewsUseCase:
         self.products = products
         self.reviews = reviews
 
-    async def execute(self, slug: str, limit: int, offset: int) -> ReviewListSchema:
+    async def execute(self, slug: str, limit: int, offset: int) -> ReviewListOut:
         """Опубликованные отзывы товара, свежие первыми."""
 
         product = await self.products.get_published(slug)
@@ -23,7 +25,4 @@ class GetProductReviewsUseCase:
         items = await self.reviews.list_for_product(product.id, limit, offset)
         total = await self.reviews.count_for_product(product.id)
 
-        return ReviewListSchema(
-            reviews=[ReviewSchema.model_validate(item) for item in items],
-            total=total,
-        )
+        return ReviewListOut.from_reviews(items, total)

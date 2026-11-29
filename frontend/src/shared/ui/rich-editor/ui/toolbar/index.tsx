@@ -4,7 +4,7 @@ import type { Editor } from "@tiptap/react";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { LinkIcon, RedoIcon, UndoIcon } from "@/shared/ui/icons";
-import { TOOLBAR_GROUPS } from "../../model/actions";
+import { BLOCK_ACTIONS, HEADING_ACTIONS, TEXT_ACTIONS, type ToolbarAction } from "../../model/actions";
 import LinkModal from "../link-modal";
 import ToolButton from "../tool-button";
 import styles from "./style.module.scss";
@@ -37,22 +37,22 @@ const Toolbar = ({ editor }: ToolbarProps) => {
     setLinkOpen(false);
   };
 
+  const renderAction = (action: ToolbarAction) => (
+    <ToolButton
+      key={action.label}
+      label={action.label}
+      active={action.isActive(editor)}
+      onClick={() => action.run(editor)}
+    >
+      {action.content}
+    </ToolButton>
+  );
+
   return (
     <div className={styles.toolbar} role="toolbar" aria-label="Оформление текста">
-      {TOOLBAR_GROUPS.map((group) => (
-        <div className={styles.group} key={group[0].label}>
-          {group.map((action) => (
-            <ToolButton
-              key={action.label}
-              label={action.label}
-              active={action.isActive(editor)}
-              onClick={() => action.run(editor)}
-            >
-              {action.content}
-            </ToolButton>
-          ))}
-        </div>
-      ))}
+      <div className={styles.group}>{HEADING_ACTIONS.map(renderAction)}</div>
+      <div className={styles.group}>{TEXT_ACTIONS.map(renderAction)}</div>
+      <div className={styles.group}>{BLOCK_ACTIONS.map(renderAction)}</div>
 
       <div className={styles.group}>
         <ToolButton label="Ссылка" active={editor.isActive("link")} onClick={openLink}>
@@ -77,6 +77,7 @@ const Toolbar = ({ editor }: ToolbarProps) => {
         </ToolButton>
       </div>
 
+      {/* Окно выносим в body: иначе его форма окажется внутри формы документа. */}
       {createPortal(
         <LinkModal
           open={linkOpen}

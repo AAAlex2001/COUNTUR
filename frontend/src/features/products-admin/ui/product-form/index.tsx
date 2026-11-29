@@ -1,5 +1,6 @@
 "use client";
 
+import type { FormEvent } from "react";
 import type { Brand, AdminCategory, AdminProduct } from "@/entities/product";
 import Button from "@/shared/ui/button";
 import { useProductForm } from "../../model/use-product-form";
@@ -32,16 +33,15 @@ const ProductForm = ({
     onSaved,
   );
   const { fields } = state;
+  const isSaved = product !== null || state.createdId !== null;
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    save();
+  };
 
   return (
-    <form
-      className={styles.form}
-      inert={state.pending}
-      onSubmit={(event) => {
-        event.preventDefault();
-        save();
-      }}
-    >
+    <form className={styles.form} inert={state.pending} onSubmit={handleSubmit}>
       {!product && (
         <ImageGrid
           images={images.drafts}
@@ -72,7 +72,7 @@ const ProductForm = ({
       )}
 
       <Button className={styles.submit} type="submit" loading={state.pending}>
-        {product || state.createdId !== null ? "Сохранить" : "Создать товар"}
+        {isSaved ? "Сохранить" : "Создать товар"}
       </Button>
     </form>
   );

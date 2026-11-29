@@ -14,7 +14,10 @@ export const useCollectionActions = (collection: AdminCollection) => {
   const [pending, setPending] = useState(false);
   const [confirming, setConfirming] = useState(false);
 
+  /** Удалить подборку после подтверждения и вернуться к списку. */
   const remove = async () => {
+    if (pending) return;
+
     setConfirming(false);
     setPending(true);
 

@@ -1,10 +1,12 @@
+"""Сценарий ответа покупателю."""
+
 import logging
-from collections.abc import Callable
 from enum import Enum, auto
 
 from app.support.exceptions import ReplyStorageError
 from app.support.messages import message_fits
 from app.support.repo import ReplyRepository
+from app.support.telegram_delivery import TelegramDelivery
 
 logger = logging.getLogger(__name__)
 
@@ -22,12 +24,10 @@ class ReplyResult(Enum):
 class ReplyToRequestUseCase:
     """Ответ покупателю."""
 
-    def __init__(
-        self, send_reply: Callable[[int, str], bool], replies: ReplyRepository
-    ) -> None:
+    def __init__(self, delivery: TelegramDelivery, replies: ReplyRepository) -> None:
         """Подключить адресатов и отправку ответов."""
 
-        self.send_reply = send_reply
+        self.delivery = delivery
         self.replies = replies
 
     def execute(self, request_id: str, text: str) -> ReplyResult:
@@ -41,7 +41,7 @@ class ReplyToRequestUseCase:
         if not text or not message_fits(message):
             return ReplyResult.INVALID
 
-        if not self.send_reply(recipient, message):
+        if not self.delivery.send_message(recipient, message):
             logger.warning("Не удалось отправить ответ по заявке %s", request_id)
             return ReplyResult.FAILED
 

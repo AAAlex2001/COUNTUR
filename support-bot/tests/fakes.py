@@ -1,20 +1,21 @@
+"""Подмены Telegram и базы для тестов диалога."""
+
 from app.support.dependencies import build_handlers
 from requests import ConnectionError
 
 
 class FakeBot:
+    """Запоминает сообщения вместо Telegram; чаты из unavailable_chats недоступны."""
+
     def __init__(self):
         self.messages = []
         self.attempted_messages = []
         self.callback_answers = []
-        self.fail_to_admin = False
-        self.fail_to_user = False
+        self.unavailable_chats = set()
 
     def send_message(self, chat_id, text, reply_markup=None):
         self.attempted_messages.append((chat_id, text, reply_markup))
-        if chat_id == 999 and self.fail_to_admin:
-            raise ConnectionError("Telegram API unavailable")
-        if chat_id == 123 and self.fail_to_user:
+        if chat_id in self.unavailable_chats:
             raise ConnectionError("Telegram API unavailable")
         self.messages.append((chat_id, text, reply_markup))
 
@@ -39,6 +40,8 @@ class FakeReplies:
 
 
 def make_handlers(bot, replies=None):
+    """Собрать обработчики с владельцем в чате 999."""
+
     if replies is None:
         replies = FakeReplies()
     return build_handlers(bot=bot, owner_chat_id=999, replies=replies)

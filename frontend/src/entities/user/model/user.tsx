@@ -4,6 +4,7 @@ import { createContext, useContext, useState, type ReactNode } from "react";
 import { updateProfile } from "../api/auth";
 import type { User, UserChanges } from "./types";
 
+/** Покупатель, сессия его запросов и окно входа. */
 type UserValue = {
   user: User | null;
   sessionSignal: AbortSignal;
@@ -27,30 +28,35 @@ export const UserProvider = ({ initialUser, children }: UserProviderProps) => {
   const [session, setSession] = useState(() => new AbortController());
   const [authOpen, setAuthOpen] = useState(false);
 
-  /** Завершить запросы прежнего покупателя при входе или выходе. */
+  /** Запомнить покупателя после входа или выхода. При смене аккаунта отменить запросы прежнего. */
   function setUser(next: User | null) {
     if (session.signal.aborted) return;
 
-    if (next?.id !== user?.id) {
+    const accountChanged = next?.id !== user?.id;
+    if (accountChanged) {
       session.abort();
       setSession(new AbortController());
     }
+
     setCurrentUser(next);
   }
 
-  /** Применить сохранённые поля к действующему профилю. */
+  /**
+   * Сохранить поля профиля и обновить в состоянии только их:
+   * ответ на соседнее сохранение не затрёт свежие значения других полей.
+   */
   async function saveProfile(changes: UserChanges) {
     const updated = await updateProfile(changes);
     if (session.signal.aborted) return updated;
 
     const fields = Object.keys(changes) as (keyof UserChanges)[];
-    const saved = Object.fromEntries(fields.map((key) => [key, updated[key]]));
+    const saved = Object.fromEntries(fields.map((field) => [field, updated[field]]));
 
-    setCurrentUser((current) => current?.id === updated.id ? { ...current, ...saved } : current);
+    setCurrentUser((current) => (current?.id === updated.id ? { ...current, ...saved } : current));
     return updated;
   }
 
-  const value = {
+  const value: UserValue = {
     user,
     sessionSignal: session.signal,
     setUser,

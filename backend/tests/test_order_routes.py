@@ -1,3 +1,5 @@
+"""Тесты маршрутов заказов: доступ и разбор параметров запроса."""
+
 import asyncio
 from unittest.mock import AsyncMock
 
@@ -9,7 +11,7 @@ from app.admin.dependencies import require_admin
 from app.core.error_handlers import register_error_handlers
 from app.orders import admin_routes, routes
 from app.orders.admin_dependencies import get_list_orders_usecase
-from app.orders.admin_schemas import OrderAdminListSchema
+from app.orders.admin_schemas import AdminOrderListOut
 from app.orders.models import OrderStatus
 
 
@@ -41,7 +43,7 @@ def test_orders_require_login(app: FastAPI, path: str) -> None:
 
 def test_list_orders_passes_query_to_admin_usecase(app: FastAPI) -> None:
     usecase = AsyncMock()
-    usecase.execute.return_value = OrderAdminListSchema(orders=[], total=0)
+    usecase.execute.return_value = AdminOrderListOut(orders=[], total=0)
     app.dependency_overrides[require_admin] = lambda: None
     app.dependency_overrides[get_list_orders_usecase] = lambda: usecase
 

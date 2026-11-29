@@ -1,9 +1,10 @@
+"""Управление брендами в админке."""
+
 from sqlalchemy import func, select
-from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.catalog.models import Brand
-from app.core.slugs import make_slug, save_slug, numbered_slug
+from app.core.slugs import free_slug, make_slug
 
 
 class AdminBrandRepository:
@@ -17,8 +18,8 @@ class AdminBrandRepository:
     async def list_all(self) -> list[Brand]:
         """Все бренды по алфавиту."""
 
-        stmt = select(Brand).order_by(Brand.name)
-        return list(await self.db.scalars(stmt))
+        query = select(Brand).order_by(Brand.name)
+        return list(await self.db.scalars(query))
 
     async def get_by_id(self, brand_id: int) -> Brand | None:
         """Найти бренд."""
@@ -26,35 +27,36 @@ class AdminBrandRepository:
         return await self.db.get(Brand, brand_id)
 
     async def get_or_create(self, name: str) -> Brand:
-        """Найти или добавить бренд."""
+        """Найти бренд по названию без учёта регистра или добавить новый."""
 
         name = name.strip()
-        by_name = select(Brand).where(func.lower(Brand.name) == name.lower()).order_by(Brand.id)
-        base = make_slug(name)
-        number = 1
+        query = (
+            select(Brand)
+            .where(func.lower(Brand.name) == name.lower())
+            .order_by(Brand.id)
+            .limit(1)
+        )
+        brand = await self.db.scalar(query)
+        if brand is not None:
+            return brand
 
-        while True:
-            existing = await self.db.scalar(by_name.limit(1))
-            if existing is not None:
-                return existing
+        brand = Brand(name=name)
+        brand.slug = await free_slug(self.db, brand, make_slug(name))
+        self.db.add(brand)
+        await self.db.flush()
 
-            slug = numbered_slug(base, Brand.__table__.c.slug.type.length, number)
-            query = insert(Brand).values(name=name, slug=slug)
-            query = query.on_conflict_do_nothing(index_elements=[Brand.slug]).returning(Brand)
-            created = await self.db.scalar(query)
-            if created is not None:
-                return created
-            number += 1
+        return brand
 
     async def change_slug(self, brand: Brand, wanted: str) -> None:
-        """Изменить адрес."""
+        """Поставить бренду свободный адрес."""
 
-        await save_slug(self.db, brand, wanted)
+        brand.slug = await free_slug(self.db, brand, wanted)
 
     async def add(self, brand: Brand) -> Brand:
-        """Сохранить новый бренд."""
+        """Сохранить новый бренд со свободным адресом."""
 
-        await save_slug(self.db, brand, brand.slug)
+        brand.slug = await free_slug(self.db, brand, brand.slug)
+        self.db.add(brand)
         await self.db.commit()
 
         return brand

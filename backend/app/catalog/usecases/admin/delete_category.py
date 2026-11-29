@@ -1,8 +1,7 @@
+"""Сценарий админки: удалить пустую категорию."""
+
 from app.catalog.admin_categories_repo import AdminCategoryRepository
-from app.catalog.exceptions import (
-    CategoryInUseError,
-    CategoryNotFoundError,
-)
+from app.catalog.exceptions import CategoryNotFoundError
 
 
 class DeleteCategoryUseCase:
@@ -14,13 +13,10 @@ class DeleteCategoryUseCase:
         self.categories = categories
 
     async def execute(self, category_id: int) -> None:
-        """Удалить категорию."""
+        """Удалить категорию. Если в ней есть товары, база откажет и будет CategoryInUseError."""
 
         category = await self.categories.get_by_id(category_id)
         if category is None:
             raise CategoryNotFoundError(category_id)
-
-        if await self.categories.has_products(category.id):
-            raise CategoryInUseError(category.name)
 
         await self.categories.delete(category)

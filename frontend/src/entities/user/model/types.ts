@@ -1,3 +1,4 @@
+/** Покупатель. */
 export type User = {
   id: number;
   name: string;
@@ -10,10 +11,12 @@ export type User = {
   created_at: string;
 };
 
+/** Изменения профиля покупателя. */
 export type UserChanges = Partial<
   Pick<User, "name" | "last_name" | "email" | "phone" | "address" | "notify_orders" | "notify_promo">
 >;
 
+/** Страница покупателей в админке. */
 export type AdminUserList = {
   users: User[];
   total: number;

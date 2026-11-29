@@ -1,5 +1,7 @@
+"""Сценарий открытия подборки в админке."""
+
 from app.collections.admin_repo import AdminCollectionRepository
-from app.collections.admin_schemas import CollectionAdminSchema
+from app.collections.admin_schemas import AdminCollectionOut
 from app.collections.exceptions import CollectionNotFoundError
 
 
@@ -11,11 +13,11 @@ class GetCollectionUseCase:
 
         self.collections = collections
 
-    async def execute(self, collection_id: int) -> CollectionAdminSchema:
+    async def execute(self, collection_id: int) -> AdminCollectionOut:
         """Подборка для редактирования."""
 
         collection = await self.collections.get_by_id(collection_id)
         if collection is None:
             raise CollectionNotFoundError(collection_id)
 
-        return CollectionAdminSchema.model_validate(collection)
+        return AdminCollectionOut.from_collection(collection)

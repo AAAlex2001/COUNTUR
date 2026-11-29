@@ -9,19 +9,19 @@ type HeroTextFieldsProps = {
 };
 
 /** Поля первого экрана. */
-export default function HeroTextFields({ content, onChange }: HeroTextFieldsProps) {
-  return (
-    <FieldGrid>
-      {HERO_TEXT_FIELDS.map(({ name, label, maxLength, type }) => (
-        <TextField
-          key={name}
-          label={label}
-          maxLength={maxLength}
-          type={type}
-          value={content[name]}
-          onChange={(value) => onChange({ [name]: value })}
-        />
-      ))}
-    </FieldGrid>
-  );
-}
+const HeroTextFields = ({ content, onChange }: HeroTextFieldsProps) => (
+  <FieldGrid>
+    {HERO_TEXT_FIELDS.map(({ name, label, maxLength, type }) => (
+      <TextField
+        key={name}
+        label={label}
+        maxLength={maxLength}
+        type={type}
+        value={content[name]}
+        onChange={(value) => onChange({ [name]: value })}
+      />
+    ))}
+  </FieldGrid>
+);
+
+export default HeroTextFields;

@@ -1,3 +1,5 @@
+"""Сборка сценариев авторизации."""
+
 from app.auth.repo import AuthSessionRepository
 from app.auth.usecases.logout import LogoutUseCase
 from app.core.database import DatabaseSession

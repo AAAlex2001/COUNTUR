@@ -1,10 +1,7 @@
-from app.catalog.admin_products_repo import AdminProductRepository
-from app.catalog.admin_schemas import (
-    AdminCatalogQuery,
-    ProductAdminListSchema,
-    ProductAdminSchema,
-)
-from app.catalog.filters import AdminProductFilters
+"""Сценарий админки: список товаров с поиском и отбором."""
+
+from app.catalog.admin_products_repo import AdminProductFilters, AdminProductRepository
+from app.catalog.admin_schemas import AdminCatalogQueryIn, AdminProductListOut
 
 
 class ListProductsUseCase:
@@ -15,16 +12,15 @@ class ListProductsUseCase:
 
         self.products = products
 
-    async def execute(self, query: AdminCatalogQuery) -> ProductAdminListSchema:
+    async def execute(self, query: AdminCatalogQueryIn) -> AdminProductListOut:
         """Все товары, включая черновики, в порядке показа в каталоге."""
 
         search = query.q.strip() if query.q else None
-        filters = AdminProductFilters(search, query.category_id, query.status)
+        filters = AdminProductFilters(
+            search=search, category_id=query.category_id, status=query.status
+        )
 
         items = await self.products.list_all(filters, query.limit, query.offset)
         total = await self.products.count_all(filters)
 
-        return ProductAdminListSchema(
-            products=[ProductAdminSchema.model_validate(item) for item in items],
-            total=total,
-        )
+        return AdminProductListOut.from_products(items, total)

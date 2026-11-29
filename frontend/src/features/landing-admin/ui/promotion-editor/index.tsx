@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import type { FormEvent } from "react";
 import Button from "@/shared/ui/button";
 import Checkbox from "@/shared/ui/checkbox";
 import FieldGrid from "@/shared/ui/field-grid";
@@ -12,32 +13,35 @@ import { PROMOTION_TEXT_FIELDS } from "../../model/promotion-fields";
 import { usePromotion } from "../../model/use-promotion";
 import styles from "./style.module.scss";
 
-/** Редактор акции магазина. */
-export default function PromotionEditor() {
-  const { fields, failed, retry, pending, change, save, uploadImage } = usePromotion();
+const IMAGE_TYPES = "image/jpeg,image/png,image/webp";
+
+/** Редактор рекламного блока главной: тексты, картинка и показ на сайте. */
+const PromotionEditor = () => {
+  const { fields, failed, pending, retry, change, save, uploadImage } = usePromotion();
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void save();
+  };
 
   if (!fields) {
     return (
       <Panel title="Рекламный блок">
+        {failed && <p className={styles.empty}>Не удалось загрузить рекламный блок.</p>}
         {failed ? <Button onClick={retry}>Повторить загрузку</Button> : <Loader />}
       </Panel>
     );
   }
 
   const uploadButton = (
-    <FileButton accept="image/jpeg,image/png,image/webp" loading={pending} onSelect={uploadImage}>
+    <FileButton accept={IMAGE_TYPES} loading={pending} onSelect={uploadImage}>
       Загрузить картинку
     </FileButton>
   );
 
   return (
     <Panel title="Рекламный блок" action={uploadButton}>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          void save();
-        }}
-      >
+      <form onSubmit={handleSubmit}>
         <fieldset className={styles.fields} disabled={pending}>
           <FieldGrid>
             {PROMOTION_TEXT_FIELDS.map(({ name, label, maxLength, hint, type }) => (
@@ -70,4 +74,6 @@ export default function PromotionEditor() {
       </form>
     </Panel>
   );
-}
+};
+
+export default PromotionEditor;

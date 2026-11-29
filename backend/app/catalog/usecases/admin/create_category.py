@@ -1,5 +1,7 @@
+"""Сценарий админки: создать категорию."""
+
 from app.catalog.admin_categories_repo import AdminCategoryRepository
-from app.catalog.admin_schemas import CategoryAdminSchema, CategoryCreateSchema
+from app.catalog.admin_schemas import AdminCategoryCreateIn, AdminCategoryOut
 from app.catalog.models import Category
 from app.core.slugs import make_slug
 
@@ -12,7 +14,7 @@ class CreateCategoryUseCase:
 
         self.categories = categories
 
-    async def execute(self, payload: CategoryCreateSchema) -> CategoryAdminSchema:
+    async def execute(self, payload: AdminCategoryCreateIn) -> AdminCategoryOut:
         """Вернуть сохранённую категорию."""
 
         slug = payload.slug or make_slug(payload.name)
@@ -20,4 +22,4 @@ class CreateCategoryUseCase:
 
         category = await self.categories.add(category)
 
-        return CategoryAdminSchema.model_validate(category)
+        return AdminCategoryOut.from_category(category)

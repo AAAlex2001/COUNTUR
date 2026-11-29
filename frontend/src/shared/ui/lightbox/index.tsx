@@ -9,14 +9,14 @@ import { MaximizeIcon } from "@/shared/ui/icons";
 import "lightgallery/css/lightgallery.css";
 import "lightgallery/css/lg-thumbnail.css";
 
-type PhotoViewerProps = {
+type LightboxProps = {
   images: { url: string }[];
   index: number;
   className?: string;
 };
 
-/** Открыть выбранную фотографию в полноэкранной галерее. */
-export default function PhotoViewer({ images, index, className }: PhotoViewerProps) {
+/** Кнопка, которая открывает выбранную фотографию в полноэкранной галерее lightGallery. */
+const Lightbox = ({ images, index, className }: LightboxProps) => {
   const container = useRef<HTMLDivElement>(null);
   const gallery = useRef<LightGallery | null>(null);
 
@@ -49,4 +49,6 @@ export default function PhotoViewer({ images, index, className }: PhotoViewerPro
       </IconButton>
     </div>
   );
-}
+};
+
+export default Lightbox;

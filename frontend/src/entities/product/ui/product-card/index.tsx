@@ -13,6 +13,7 @@ import styles from "./style.module.scss";
 
 const IMAGE_SIZES = "(min-width: 1440px) 262px, (min-width: 768px) 330px, 100vw";
 
+/** Кнопки действий, которые страница вставляет в карточку товара. */
 export type ProductActionsProps = { product: ProductCardData };
 export type ProductActions = ComponentType<ProductActionsProps>;
 
@@ -25,6 +26,7 @@ type ProductCardProps = {
 /** Показать карточку товара. */
 const ProductCard = ({ product, actions: Actions, view = "grid" }: ProductCardProps) => {
   const href = productPath(product.slug);
+  const specLines = cardSpecLines(product.highlights);
 
   return (
     <article className={cn(styles.card, view === "list" && styles.list)}>
@@ -58,7 +60,7 @@ const ProductCard = ({ product, actions: Actions, view = "grid" }: ProductCardPr
         <Rating rating={product.rating} reviewsCount={product.reviews_count} compact />
 
         <ul className={styles.specs}>
-          {cardSpecLines(product.highlights).map((line) => (
+          {specLines.map((line) => (
             <li className={styles.spec} key={line}>
               — {line}
             </li>

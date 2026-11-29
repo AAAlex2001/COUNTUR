@@ -1,10 +1,13 @@
-export type LoginState = {
+export type LoginFields = {
   login: string;
   password: string;
+};
+
+export type LoginState = LoginFields & {
   pending: boolean;
 };
 
 export type LoginAction =
-  | { type: "field/change"; field: "login" | "password"; value: string }
+  | { type: "fields/change"; changes: Partial<LoginFields> }
   | { type: "submit/start" }
   | { type: "submit/error" };

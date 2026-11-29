@@ -1,3 +1,5 @@
+"""Чтение категорий витрины."""
+
 from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -15,7 +17,7 @@ class CategoryRepository:
     async def list_with_counts(self) -> list[tuple[Category, int]]:
         """Все категории по порядку и число опубликованных товаров в каждой."""
 
-        stmt = (
+        query = (
             select(Category, func.count(Product.id))
             .outerjoin(
                 Product,
@@ -27,12 +29,12 @@ class CategoryRepository:
             .group_by(Category.id)
             .order_by(Category.sort_order, Category.name)
         )
-        result = await self.db.execute(stmt)
+        result = await self.db.execute(query)
 
         return [(category, count) for category, count in result.all()]
 
     async def get_by_slug(self, slug: str) -> Category | None:
         """Категория по адресу или None."""
 
-        stmt = select(Category).where(Category.slug == slug)
-        return await self.db.scalar(stmt)
+        query = select(Category).where(Category.slug == slug)
+        return await self.db.scalar(query)

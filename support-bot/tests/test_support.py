@@ -139,9 +139,55 @@ def test_topic_name_can_be_used_as_question():
     assert support.requests.forms[123].step == "addition"
 
 
+def test_navigation_buttons_stay_visible_while_filling_request():
+    bot = FakeBot()
+    support = make_handlers(bot)
+
+    support.receive_text(make_message(123, "Гарантия"))
+
+    keyboard = bot.messages[-1][2]
+    assert keyboard.is_persistent
+    assert [button["text"] for button in keyboard.keyboard[-1]] == ["Назад", "Новое обращение"]
+
+
+def test_back_returns_to_previous_step_and_keeps_entered_data():
+    bot = FakeBot()
+    support = make_handlers(bot)
+    support.receive_text(make_message(123, "Гарантия"))
+    support.receive_text(make_message(123, "Александр Иванов"))
+    support.receive_text(make_message(123, "@alex_ivanov"))
+
+    support.receive_text(make_message(123, "Назад"))
+
+    form = support.requests.forms[123]
+    assert form.step == "username"
+    assert form.full_name == "Александр Иванов"
+    assert "username" in bot.messages[-1][1]
+
+    support.receive_text(make_message(123, "@new_name"))
+    assert form.username == "@new_name"
+    assert form.step == "email"
+
+
+def test_back_from_first_step_and_new_request_return_to_topics():
+    bot = FakeBot()
+    support = make_handlers(bot)
+
+    support.receive_text(make_message(123, "Гарантия"))
+    support.receive_text(make_message(123, "Назад"))
+    assert 123 not in support.requests.forms
+    assert bot.messages[-1][2].keyboard[0][0]["text"] == "Совместимость комплектующих"
+
+    support.receive_text(make_message(123, "Обслуживание"))
+    support.receive_text(make_message(123, "Александр Иванов"))
+    support.receive_text(make_message(123, "Новое обращение"))
+    assert 123 not in support.requests.forms
+    assert "Выберите тему" in bot.messages[-1][1]
+
+
 def test_delivery_failure_keeps_request_for_retry(caplog):
     bot = FakeBot()
-    bot.fail_to_admin = True
+    bot.unavailable_chats.add(999)
     support = make_handlers(bot)
 
     support.receive_text(make_message(123, "Обслуживание"))
@@ -158,7 +204,7 @@ def test_delivery_failure_keeps_request_for_retry(caplog):
     assert bot.messages[-1][2].keyboard[0][0]["text"] == "Да"
     assert "Не удалось передать заявку" in caplog.text
 
-    bot.fail_to_admin = False
+    bot.unavailable_chats.discard(999)
     support.receive_text(make_message(123, "Да"))
 
     assert 123 not in support.requests.forms
@@ -168,7 +214,7 @@ def test_delivery_failure_keeps_request_for_retry(caplog):
 
 def test_three_failed_retries_ask_user_to_start_over():
     bot = FakeBot()
-    bot.fail_to_admin = True
+    bot.unavailable_chats.add(999)
     support = make_handlers(bot)
     complete_request(support, 123, "Обслуживание", "Как почистить?")
 
@@ -220,12 +266,12 @@ def test_failed_admin_reply_can_be_retried(caplog):
     request_id = bot.messages[-2][2].keyboard[0][0].callback_data.removeprefix("reply:")
     support.select_reply(reply_callback(request_id))
 
-    bot.fail_to_user = True
+    bot.unavailable_chats.add(123)
     support.receive_text(make_message(999, "Ответ покупателю"))
     assert replies.get_recipient(request_id) == 123
     assert "Не удалось отправить ответ по заявке" in caplog.text
 
-    bot.fail_to_user = False
+    bot.unavailable_chats.discard(123)
     support.receive_text(make_message(999, "Ответ покупателю"))
     assert bot.messages[-2][0] == 123
     assert replies.get_recipient(request_id) is None
@@ -274,12 +320,12 @@ def test_sent_reply_is_deselected_if_closing_request_fails(monkeypatch):
     assert "закрыть заявку" in bot.messages[-1][1]
 
 
-def deliver_after_notice_failure(bot, handler, event, failure_flag):
-    setattr(bot, failure_flag, True)
+def deliver_after_notice_failure(bot, handler, event, chat_id):
+    bot.unavailable_chats.add(chat_id)
     with pytest.raises(ConnectionError):
         handler(event)
     failed_notice = bot.attempted_messages[-1]
-    setattr(bot, failure_flag, False)
+    bot.unavailable_chats.discard(chat_id)
     handler(event)
     assert bot.messages[-1] == failed_notice
 
@@ -303,7 +349,7 @@ def test_replayed_form_messages_resend_prompts_and_forward_one_request():
             support.receive_text(message)
         else:
             deliver_after_notice_failure(
-                bot, support.receive_text, message, "fail_to_user"
+                bot, support.receive_text, message, 123
             )
 
     owner_messages = [text for chat, text, _ in bot.messages if chat == 999]
@@ -315,12 +361,12 @@ def test_replayed_form_messages_resend_prompts_and_forward_one_request():
 
 def test_replayed_retry_notice_does_not_consume_another_attempt():
     bot = FakeBot()
-    bot.fail_to_admin = True
+    bot.unavailable_chats.add(999)
     support = make_handlers(bot)
     complete_request(support, 123, "Обслуживание", "Вопрос")
 
     deliver_after_notice_failure(
-        bot, support.receive_text, make_message(123, "Да"), "fail_to_user"
+        bot, support.receive_text, make_message(123, "Да"), 123
     )
 
     assert support.requests.forms[123].retries == 1
@@ -334,11 +380,11 @@ def test_replayed_owner_notices_preserve_callback_and_send_one_reply():
     support = make_handlers(bot, replies)
 
     deliver_after_notice_failure(
-        bot, support.select_reply, reply_callback("open"), "fail_to_admin"
+        bot, support.select_reply, reply_callback("open"), 999
     )
     assert bot.callback_answers == [("click", None)]
     deliver_after_notice_failure(
-        bot, support.receive_text, make_message(999, "Ответ"), "fail_to_admin"
+        bot, support.receive_text, make_message(999, "Ответ"), 999
     )
 
     assert [chat for chat, _, _ in bot.messages].count(123) == 1

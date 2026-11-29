@@ -1,9 +1,13 @@
+"""Схемы обращений с формы контактов."""
+
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
+from app.feedback.models import FeedbackMessage
 
-class FeedbackCreateSchema(BaseModel):
+
+class FeedbackCreateIn(BaseModel):
     """Обращение с формы контактов. Без согласия на обработку данных не принимается."""
 
     model_config = ConfigDict(str_strip_whitespace=True)
@@ -15,9 +19,13 @@ class FeedbackCreateSchema(BaseModel):
     consent: Literal[True] = Field(..., description="Согласие на обработку данных")
 
 
-class FeedbackCreatedSchema(BaseModel):
+class FeedbackCreatedOut(BaseModel):
     """Номер принятого обращения."""
 
-    model_config = ConfigDict(from_attributes=True)
-
     id: int = Field(..., description="Номер обращения")
+
+    @classmethod
+    def from_message(cls, message: FeedbackMessage) -> "FeedbackCreatedOut":
+        """Собрать номер принятого обращения."""
+
+        return cls.model_validate(message, from_attributes=True)

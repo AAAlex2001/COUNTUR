@@ -4,27 +4,31 @@ import { useEffect, useReducer } from "react";
 import { fetchMessage, replyToMessage } from "@/entities/feedback";
 import { errorMessage, INVALID_FORM_MESSAGE } from "@/shared/lib/errors";
 import { useToast } from "@/shared/ui/toaster";
-import { messageReducer } from "./reducers";
+import { INITIAL_MESSAGE, messageReducer } from "./reducer";
 
 const REPLY_MIN_LENGTH = 2;
 
 /** Карточка обращения в админке и отправка ответа на почту. */
 export const useFeedbackMessage = (messageId: number) => {
   const toast = useToast();
-  const [state, dispatch] = useReducer(messageReducer, {
-    message: null,
-    failed: false,
-    reply: "",
-    pending: false,
-    showErrors: false,
-  });
-  const replyError =
-    state.showErrors && state.reply.trim().length < REPLY_MIN_LENGTH ? "Напишите текст ответа" : undefined;
+  const [state, dispatch] = useReducer(messageReducer, INITIAL_MESSAGE);
+  const replyTooShort = state.reply.trim().length < REPLY_MIN_LENGTH;
+  const replyError = state.showErrors && replyTooShort ? "Напишите текст ответа" : undefined;
 
   useEffect(() => {
+    let active = true;
+
     fetchMessage(messageId)
-      .then((message) => dispatch({ type: "load/success", message }))
-      .catch(() => dispatch({ type: "load/error" }));
+      .then((message) => {
+        if (active) dispatch({ type: "load/success", message });
+      })
+      .catch(() => {
+        if (active) dispatch({ type: "load/error" });
+      });
+
+    return () => {
+      active = false;
+    };
   }, [messageId]);
 
   const changeReply = (reply: string) => dispatch({ type: "reply/change", reply });
@@ -33,9 +37,7 @@ export const useFeedbackMessage = (messageId: number) => {
   const send = async () => {
     if (state.pending) return;
 
-    const text = state.reply.trim();
-
-    if (text.length < REPLY_MIN_LENGTH) {
+    if (replyTooShort) {
       dispatch({ type: "errors/show" });
       toast({ text: INVALID_FORM_MESSAGE, tone: "error" });
       return;
@@ -44,7 +46,7 @@ export const useFeedbackMessage = (messageId: number) => {
     dispatch({ type: "send/start" });
 
     try {
-      const message = await replyToMessage(messageId, text);
+      const message = await replyToMessage(messageId, state.reply.trim());
       dispatch({ type: "send/success", message, sentDraft: state.reply });
       toast({ text: "Ответ отправлен на почту" });
     } catch (failure) {

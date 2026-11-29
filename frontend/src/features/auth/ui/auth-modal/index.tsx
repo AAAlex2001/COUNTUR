@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import type { FormEvent } from "react";
 import { useUser } from "@/entities/user";
 import { PRIVACY_PATH, TERMS_PATH } from "@/shared/config/site";
 import Button from "@/shared/ui/button";
@@ -10,20 +11,36 @@ import CloseButton from "@/shared/ui/close-button";
 import Dialog from "@/shared/ui/dialog";
 import { ArrowRightIcon } from "@/shared/ui/icons";
 import Segmented, { Segment } from "@/shared/ui/segmented";
+import type { AuthTab } from "../../model/types";
 import { useAuth } from "../../model/use-auth";
-import { CredentialsFields } from "./credentials-fields";
+import CredentialsFields from "../credentials-fields";
 import styles from "./style.module.scss";
 
-const TEXTS = {
+type TabTexts = {
+  title: string;
+  description: string;
+  submit: string;
+  switchQuestion: string;
+  switchLabel: string;
+  switchTo: AuthTab;
+};
+
+const TEXTS: { login: TabTexts; register: TabTexts } = {
   login: {
     title: "С возвращением",
     description: "Войдите, чтобы увидеть корзину, избранное и заказы.",
     submit: "Войти",
+    switchQuestion: "Нет аккаунта?",
+    switchLabel: "Регистрация",
+    switchTo: "register",
   },
   register: {
     title: "Создайте аккаунт",
     description: "Сохраняйте сборки, отслеживайте заказы и оформляйте покупки быстрее.",
     submit: "Зарегистрироваться",
+    switchQuestion: "Уже есть аккаунт?",
+    switchLabel: "Вход",
+    switchTo: "login",
   },
 };
 
@@ -33,6 +50,12 @@ const AuthModal = () => {
   const { state, changeTab, change, togglePassword, submit } = useAuth();
   const { tab, fields } = state;
   const texts = TEXTS[tab];
+
+  /** Отправить форму без перезагрузки страницы. */
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    submit();
+  };
 
   return (
     <Dialog open={authOpen} onClose={closeAuth} ariaLabel={texts.title} className={styles.window}>
@@ -55,14 +78,7 @@ const AuthModal = () => {
         <p className={styles.description}>{texts.description}</p>
       </div>
 
-      <form
-        className={styles.form}
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          submit();
-        }}
-      >
+      <form className={styles.form} noValidate onSubmit={handleSubmit}>
         <CredentialsFields
           tab={tab}
           fields={fields}
@@ -92,13 +108,9 @@ const AuthModal = () => {
           </Button>
 
           <p className={styles.switch}>
-            {tab === "login" ? "Нет аккаунта?" : "Уже есть аккаунт?"}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => changeTab(tab === "login" ? "register" : "login")}
-            >
-              {tab === "login" ? "Регистрация" : "Вход"}
+            {texts.switchQuestion}
+            <Button variant="ghost" size="sm" onClick={() => changeTab(texts.switchTo)}>
+              {texts.switchLabel}
             </Button>
           </p>
         </div>

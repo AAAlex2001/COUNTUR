@@ -11,6 +11,7 @@ export function useFavoriteProducts(signedIn: boolean, session: AbortSignal, ini
   const [loading, setLoading] = useState(signedIn && initialProducts === null);
   const [error, setError] = useState(false);
 
+  // Сменился аккаунт: избранное прежнего покупателя забываем и читаем заново.
   if (owner !== session) {
     setOwner(session);
     setProducts([]);
@@ -44,6 +45,7 @@ export function useFavoriteProducts(signedIn: boolean, session: AbortSignal, ini
     });
   }
 
+  /** Перечитать избранное после ошибки загрузки. */
   function reload() {
     setError(false);
     setLoading(true);

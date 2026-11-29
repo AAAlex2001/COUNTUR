@@ -3,7 +3,7 @@
 import { useUser } from "@/entities/user";
 import { OrdersHistory, useOrders } from "@/features/orders-history";
 import { AddressCard, ProfileForm, SettingsCard } from "@/features/profile";
-import type { AccountSectionId } from "../../data";
+import type { AccountSectionId } from "../../types";
 
 type AccountSectionProps = {
   section: AccountSectionId;

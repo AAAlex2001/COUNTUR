@@ -1,24 +1,29 @@
 import type { Availability, Product } from "./types";
 
+/** Публикация товара. */
 export type PublicationStatus = "draft" | "published" | "unpublished";
 
+/** Параметр характеристик категории. */
 export type AdminAttribute = {
   id: number;
   group: string;
   name: string;
 };
 
+/** Категория в админке вместе с параметрами характеристик. */
 export type AdminCategory = {
   id: number;
   name: string;
   attributes: AdminAttribute[];
 };
 
+/** Новый параметр характеристик. */
 export type AttributePayload = {
   group: string;
   name: string;
 };
 
+/** Товар в админке, включая черновики. */
 export type AdminProduct = Product & {
   category_id: number;
   brand_id: number | null;
@@ -29,11 +34,13 @@ export type AdminProduct = Product & {
   updated_at: string;
 };
 
+/** Страница товаров в админке. */
 export type AdminProductList = {
   products: AdminProduct[];
   total: number;
 };
 
+/** Поля товара для создания и сохранения. */
 export type ProductPayload = {
   name: string;
   sku: string | null;

@@ -1,3 +1,5 @@
+"""Сценарий очистки корзины."""
+
 from app.cart.repo import CartRepository
 
 
@@ -11,5 +13,7 @@ class ClearCartUseCase:
 
     async def execute(self, user_id: int) -> None:
         """Очистить корзину."""
+
+        await self.cart.lock_cart(user_id)
 
         await self.cart.clear(user_id)

@@ -1,3 +1,5 @@
+"""Сценарий подписки на поступление."""
+
 from app.catalog.exceptions import ProductNotFoundError
 from app.catalog.models import Availability
 from app.catalog.products_repo import ProductRepository
@@ -19,9 +21,10 @@ class SubscribeToStockUseCase:
     async def execute(self, user_id: int, product_id: int) -> None:
         """Подписаться на поступление товара."""
 
-        product = await self.products.lock_published_by_id(product_id)
+        product = await self.products.get_published_by_id(product_id)
         if product is None:
             raise ProductNotFoundError(product_id)
+
         if product.availability == Availability.IN_STOCK:
             raise ProductAlreadyAvailableError(product_id)
 

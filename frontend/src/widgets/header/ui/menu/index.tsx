@@ -15,7 +15,7 @@ type HeaderMenuProps = {
   className?: string;
 };
 
-/** Открыть меню магазина. */
+/** Бургер шапки и выдвижное меню: разделы магазина, вход или кабинет, избранное. */
 const HeaderMenu = ({ className }: HeaderMenuProps) => {
   const pathname = usePathname();
   const { user, openAuth } = useUser();

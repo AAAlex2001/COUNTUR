@@ -1,6 +1,7 @@
-from app.cart.models import Cart
+"""Сценарий просмотра корзины."""
+
 from app.cart.repo import CartRepository
-from app.cart.schemas import CartSchema
+from app.cart.schemas import CartOut
 
 
 class GetCartUseCase:
@@ -11,9 +12,9 @@ class GetCartUseCase:
 
         self.cart = cart
 
-    async def execute(self, user_id: int) -> CartSchema:
+    async def execute(self, user_id: int) -> CartOut:
         """Показать корзину."""
 
         items = await self.cart.list_items(user_id)
 
-        return CartSchema.model_validate(Cart(items))
+        return CartOut.from_items(items)

@@ -1,3 +1,5 @@
+"""Сценарий выхода из аккаунта покупателя или администратора."""
+
 from app.auth.repo import AuthSessionRepository
 from app.core.tokens import TokenRole, read_token
 

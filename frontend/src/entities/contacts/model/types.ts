@@ -1,3 +1,4 @@
+/** Тексты страницы контактов и реквизиты магазина. */
 export type ContactTextFields = {
   eyebrow: string;
   title: string;
@@ -32,6 +33,7 @@ export type ContactTextFields = {
   operator_note: string;
 };
 
+/** Какие разделы страницы контактов показывать. */
 export type ContactVisibility = {
   show_location: boolean;
   show_map: boolean;
@@ -40,4 +42,5 @@ export type ContactVisibility = {
   show_requisites: boolean;
 };
 
+/** Все настройки страницы контактов. */
 export type ContactsSettings = ContactTextFields & ContactVisibility;

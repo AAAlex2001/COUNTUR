@@ -1,11 +1,9 @@
-import { API_URL, adminRequest, readErrorMessage } from "@/shared/api";
+import { adminRequest, apiRequest } from "@/shared/api";
 import type { Hero } from "../model/types";
 
 /** Первый экран главной страницы. */
 export const fetchHero = async (signal: AbortSignal): Promise<Hero> => {
-  const response = await fetch(`${API_URL}/v1/landing/hero`, { signal });
-
-  if (!response.ok) throw new Error(await readErrorMessage(response));
+  const response = await apiRequest("/v1/landing/hero", { signal });
 
   return response.json();
 };

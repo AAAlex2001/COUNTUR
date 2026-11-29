@@ -1,3 +1,5 @@
+"""Подключение к PostgreSQL и сессия БД на запрос."""
+
 from collections.abc import AsyncGenerator
 from typing import Annotated
 

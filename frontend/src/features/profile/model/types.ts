@@ -14,7 +14,8 @@ export type ProfileAction =
   | { type: "fields/change"; changes: Partial<ProfileFields> }
   | { type: "fields/reset"; fields: ProfileFields }
   | { type: "save/start" }
-  | { type: "save/finish" };
+  | { type: "save/success"; fields: ProfileFields }
+  | { type: "save/error" };
 
 export type AddressState = {
   editing: boolean;
@@ -27,7 +28,8 @@ export type AddressAction =
   | { type: "edit/close" }
   | { type: "draft/change"; value: string }
   | { type: "save/start" }
-  | { type: "save/finish" };
+  | { type: "save/success" }
+  | { type: "save/error" };
 
 export type PasswordFields = {
   current: string;
@@ -46,4 +48,5 @@ export type PasswordAction =
   | { type: "modal/close" }
   | { type: "fields/change"; changes: Partial<PasswordFields> }
   | { type: "save/start" }
-  | { type: "save/finish" };
+  | { type: "save/success" }
+  | { type: "save/error" };

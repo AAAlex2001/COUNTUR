@@ -8,12 +8,12 @@ from unittest.mock import AsyncMock
 import pytest
 
 from app.cart.exceptions import NotEnoughStockError, ProductUnavailableError
-from app.catalog.models import Availability, PublicationStatus
-from app.orders.admin_schemas import OrderStatusUpdateSchema
+from app.catalog.models import Availability, Product, PublicationStatus
+from app.orders.admin_schemas import AdminOrderStatusUpdateIn
 from app.orders.exceptions import EmptyCartError, InvalidPhoneError, OrderStatusError
 from app.orders.mail_queue_repo import OrderMailQueue
 from app.orders.models import DeliveryMethod, OrderMailKind, OrderStatus, PaymentStatus
-from app.orders.schemas import OrderCreateSchema
+from app.orders.schemas import OrderCreateIn
 from app.orders.usecases.admin.update_order_status import UpdateOrderStatusUseCase
 from app.orders.usecases.create_order import CreateOrderUseCase
 from app.orders.validators import day_bounds, normalize_phone
@@ -28,8 +28,10 @@ from tests.fakes import (
 USER = 1
 
 
-def make_payload(phone: str = "+7 (999) 000-00-00") -> OrderCreateSchema:
-    return OrderCreateSchema(
+def make_payload(phone: str = "+7 (999) 000-00-00") -> OrderCreateIn:
+    """Данные покупателя для оформления заказа."""
+
+    return OrderCreateIn(
         customer_name="Алексей",
         customer_phone=phone,
         customer_email="buyer@example.com",
@@ -38,7 +40,11 @@ def make_payload(phone: str = "+7 (999) 000-00-00") -> OrderCreateSchema:
     )
 
 
-def make_usecases(*products):
+def make_usecases(
+    *products: Product,
+) -> tuple[CreateOrderUseCase, UpdateOrderStatusUseCase, FakeCartRepository, FakeOrderRepository]:
+    """Собрать оформление и изменение заказа на репозиториях в памяти."""
+
     product_repo = FakeProductRepository(list(products))
     cart = FakeCartRepository(product_repo)
     orders = FakeOrderRepository()
@@ -95,7 +101,7 @@ def test_order_and_shipment_respect_disabled_mail() -> None:
     cart.lock_cart = AsyncMock(return_value=User(id=USER, notify_orders=False))
 
     order = asyncio.run(create.execute(USER, make_payload()))
-    shipment = OrderStatusUpdateSchema(status=OrderStatus.SHIPPED, tracking_number="ABC")
+    shipment = AdminOrderStatusUpdateIn(status=OrderStatus.SHIPPED, tracking_number="ABC")
     asyncio.run(update.execute(order.id, shipment))
 
     create.mail.enqueue.assert_not_awaited()
@@ -184,7 +190,7 @@ def test_cancel_returns_stock_and_is_final() -> None:
     product.status = PublicationStatus.UNPUBLISHED
 
     order = asyncio.run(
-        update.execute(order.id, OrderStatusUpdateSchema(status=OrderStatus.CANCELED))
+        update.execute(order.id, AdminOrderStatusUpdateIn(status=OrderStatus.CANCELED))
     )
 
     assert order.status == OrderStatus.CANCELED
@@ -192,9 +198,9 @@ def test_cancel_returns_stock_and_is_final() -> None:
     assert product.availability == Availability.IN_STOCK
 
     with pytest.raises(OrderStatusError):
-        asyncio.run(update.execute(order.id, OrderStatusUpdateSchema(status=OrderStatus.NEW)))
+        asyncio.run(update.execute(order.id, AdminOrderStatusUpdateIn(status=OrderStatus.NEW)))
 
-    asyncio.run(update.execute(order.id, OrderStatusUpdateSchema(status=OrderStatus.CANCELED)))
+    asyncio.run(update.execute(order.id, AdminOrderStatusUpdateIn(status=OrderStatus.CANCELED)))
     assert product.stock_quantity == 2
 
 
@@ -205,7 +211,7 @@ def test_update_changes_statuses_independently() -> None:
     order = asyncio.run(create.execute(USER, make_payload()))
 
     order = asyncio.run(
-        update.execute(order.id, OrderStatusUpdateSchema(payment_status=PaymentStatus.PAID))
+        update.execute(order.id, AdminOrderStatusUpdateIn(payment_status=PaymentStatus.PAID))
     )
 
     assert order.status == OrderStatus.NEW

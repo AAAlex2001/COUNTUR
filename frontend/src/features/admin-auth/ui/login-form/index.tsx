@@ -1,5 +1,6 @@
 "use client";
 
+import type { FormEvent } from "react";
 import Button from "@/shared/ui/button";
 import Field from "@/shared/ui/field";
 import Input from "@/shared/ui/input";
@@ -8,16 +9,15 @@ import styles from "./style.module.scss";
 
 /** Форма входа в админку. */
 const LoginForm = () => {
-  const { state, changeField, submit } = useLogin();
+  const { state, change, submit } = useLogin();
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    submit();
+  };
 
   return (
-    <form
-      className={styles.form}
-      onSubmit={(event) => {
-        event.preventDefault();
-        submit();
-      }}
-    >
+    <form className={styles.form} onSubmit={handleSubmit}>
       <h1 className={styles.title}>Вход в админку</h1>
 
       <Field label="Логин">
@@ -25,7 +25,7 @@ const LoginForm = () => {
           ariaLabel="Логин"
           autoComplete="username"
           value={state.login}
-          onChange={(value) => changeField("login", value)}
+          onChange={(login) => change({ login })}
         />
       </Field>
 
@@ -35,7 +35,7 @@ const LoginForm = () => {
           ariaLabel="Пароль"
           autoComplete="current-password"
           value={state.password}
-          onChange={(value) => changeField("password", value)}
+          onChange={(password) => change({ password })}
         />
       </Field>
 

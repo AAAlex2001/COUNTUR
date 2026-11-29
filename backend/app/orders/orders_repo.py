@@ -1,3 +1,5 @@
+"""Заказы покупателя в базе."""
+
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -13,7 +15,7 @@ class OrderRepository:
         self.db = db
 
     async def add(self, order: Order) -> None:
-        """Присвоить заказу номер."""
+        """Добавить заказ в базу и получить его номер."""
 
         self.db.add(order)
         await self.db.flush()
@@ -25,7 +27,7 @@ class OrderRepository:
         return await self.db.scalar(query)
 
     async def save(self, order: Order) -> Order:
-        """Сохранить заказ."""
+        """Перечитать заказ с датами из базы и зафиксировать транзакцию."""
 
         query = select(Order).where(Order.id == order.id).execution_options(populate_existing=True)
         saved_order = (await self.db.scalars(query)).one()

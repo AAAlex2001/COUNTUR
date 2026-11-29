@@ -1,3 +1,5 @@
+"""Сценарий списка подписок покупателя."""
+
 from app.stock_notifications.repo import StockSubscriptionRepository
 
 

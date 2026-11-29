@@ -1,3 +1,5 @@
+"""Запросы к покупателям для панели управления."""
+
 from sqlalchemy import ColumnElement, func, or_, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -5,7 +7,7 @@ from app.users.models import User
 
 
 def matches_search(search: str | None) -> ColumnElement[bool]:
-    """Найти совпадения в профиле."""
+    """Условие поиска по имени, фамилии и email; пустой поиск подходит всем."""
 
     if not search:
         return true()
@@ -33,13 +35,14 @@ class AdminUserRepository:
     async def list_users(self, search: str | None, limit: int, offset: int) -> list[User]:
         """Получить список покупателей."""
 
-        users = await self.db.scalars(
+        query = (
             select(User)
             .where(matches_search(search))
             .order_by(User.created_at.desc(), User.id.desc())
             .limit(limit)
             .offset(offset)
         )
+        users = await self.db.scalars(query)
         return list(users)
 
     async def count_users(self, search: str | None) -> int:

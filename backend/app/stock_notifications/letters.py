@@ -1,3 +1,5 @@
+"""Письмо о поступлении товара."""
+
 from urllib.parse import quote
 
 from app.core.mail_content import MailContent

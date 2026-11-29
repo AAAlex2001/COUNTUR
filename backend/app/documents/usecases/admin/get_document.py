@@ -1,6 +1,8 @@
+"""Сценарий открытия документа в админке."""
+
 from app.documents.admin_repo import AdminDocumentRepository
 from app.documents.exceptions import DocumentNotFoundError
-from app.documents.schemas import DocumentSchema
+from app.documents.schemas import DocumentOut
 
 
 class GetDocumentUseCase:
@@ -11,11 +13,11 @@ class GetDocumentUseCase:
 
         self.documents = documents
 
-    async def execute(self, slug: str) -> DocumentSchema:
+    async def execute(self, slug: str) -> DocumentOut:
         """Открыть документ по адресу его страницы."""
 
         document = await self.documents.get_by_slug(slug)
         if document is None:
             raise DocumentNotFoundError(slug)
 
-        return DocumentSchema.model_validate(document)
+        return DocumentOut.from_document(document)

@@ -1,3 +1,4 @@
+/** Поля формы обратной связи. */
 export type FeedbackFields = {
   name: string;
   email: string;
@@ -6,8 +7,10 @@ export type FeedbackFields = {
   consent: boolean;
 };
 
+/** Обращение ждёт ответа или уже отвечено. */
 export type FeedbackStatus = "new" | "answered";
 
+/** Обращение покупателя в админке. */
 export type FeedbackMessage = {
   id: number;
   name: string;
@@ -20,9 +23,11 @@ export type FeedbackMessage = {
   created_at: string;
 };
 
+/** Страница обращений. */
 export type FeedbackList = {
   messages: FeedbackMessage[];
   total: number;
 };
 
+/** Фильтр списка обращений по статусу. */
 export type StatusFilter = FeedbackStatus | "all";

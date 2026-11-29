@@ -20,16 +20,19 @@ const Cart = () => {
   const { cart, loaded, error } = useCart();
   const positions = cart.items.length;
   const isEmpty = positions === 0;
+  const ready = loaded && Boolean(user) && !error;
+  const positionsText = `${positions} ${plural(positions, ["позиция", "позиции", "позиций"])}`;
+  const quantityText = `${cart.total_quantity} ${plural(cart.total_quantity, ["товар", "товара", "товаров"])}`;
+
+  const crumbs = [
+    { label: "Главная", href: "/" },
+    { label: "Личный кабинет", href: ACCOUNT_PATH },
+    { label: "Корзина" },
+  ];
 
   return (
     <section className={styles.cart}>
-      <Breadcrumbs
-        items={[
-          { label: "Главная", href: "/" },
-          { label: "Личный кабинет", href: ACCOUNT_PATH },
-          { label: "Корзина" },
-        ]}
-      />
+      <Breadcrumbs items={crumbs} />
 
       <div className={styles.header}>
         <div className={styles.titles}>
@@ -39,8 +42,7 @@ const Cart = () => {
 
         {!isEmpty && (
           <p className={styles.counts}>
-            {positions} {plural(positions, ["позиция", "позиции", "позиций"])} ·{" "}
-            {cart.total_quantity} {plural(cart.total_quantity, ["товар", "товара", "товаров"])}
+            {positionsText} · {quantityText}
           </p>
         )}
       </div>
@@ -58,7 +60,7 @@ const Cart = () => {
         />
       )}
 
-      {loaded && user && !error && isEmpty && (
+      {ready && isEmpty && (
         <EmptyState
           icon={<CartIcon />}
           title="В корзине пока пусто"
@@ -71,7 +73,7 @@ const Cart = () => {
         />
       )}
 
-      {loaded && user && !error && !isEmpty && (
+      {ready && !isEmpty && (
         <div className={styles.columns}>
           <ul className={styles.items}>
             {cart.items.map((item) => (

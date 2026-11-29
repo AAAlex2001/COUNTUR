@@ -1,7 +1,9 @@
+"""Сценарий админки: изменить бренд."""
+
 from app.catalog.admin_brands_repo import AdminBrandRepository
-from app.catalog.admin_schemas import BrandUpdateSchema
+from app.catalog.admin_schemas import AdminBrandUpdateIn
 from app.catalog.exceptions import BrandNotFoundError
-from app.catalog.product_details import BrandSchema
+from app.catalog.schemas import BrandOut
 
 
 class UpdateBrandUseCase:
@@ -12,7 +14,7 @@ class UpdateBrandUseCase:
 
         self.brands = brands
 
-    async def execute(self, brand_id: int, payload: BrandUpdateSchema) -> BrandSchema:
+    async def execute(self, brand_id: int, payload: AdminBrandUpdateIn) -> BrandOut:
         """Вернуть обновлённый бренд."""
 
         brand = await self.brands.get_by_id(brand_id)
@@ -26,4 +28,4 @@ class UpdateBrandUseCase:
 
         brand = await self.brands.save(brand)
 
-        return BrandSchema.model_validate(brand)
+        return BrandOut.from_brand(brand)

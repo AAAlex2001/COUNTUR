@@ -1,5 +1,7 @@
+"""Сценарий списка подборок в админке."""
+
 from app.collections.admin_repo import AdminCollectionRepository
-from app.collections.admin_schemas import CollectionAdminSchema
+from app.collections.admin_schemas import AdminCollectionOut
 
 
 class ListCollectionsUseCase:
@@ -10,9 +12,9 @@ class ListCollectionsUseCase:
 
         self.collections = collections
 
-    async def execute(self) -> list[CollectionAdminSchema]:
+    async def execute(self) -> list[AdminCollectionOut]:
         """Все подборки, включая выключенные."""
 
-        items = await self.collections.list_all()
+        collections = await self.collections.list_all()
 
-        return [CollectionAdminSchema.model_validate(item) for item in items]
+        return [AdminCollectionOut.from_collection(collection) for collection in collections]

@@ -5,6 +5,7 @@ import { addCartItem, removeCartItem, setCartItemQuantity } from "../api/cart";
 import type { Cart } from "./types";
 import { useCartContents } from "./use-cart-contents";
 
+/** Корзина и действия с ней, которые раздаёт CartProvider. */
 type CartValue = {
   cart: Cart;
   loaded: boolean;
@@ -26,12 +27,15 @@ type CartProviderProps = {
 /** Хранит корзину покупателя: с сервера приходит готовой, после смены аккаунта перечитывается. */
 export const CartProvider = ({ signedIn, session, initialCart, children }: CartProviderProps) => {
   const { cart, loaded, error, replaceCart } = useCartContents(signedIn, session, initialCart);
-  const queue = useRef({ session, lastChange: Promise.resolve(false) });
+  const lastChange = useRef(Promise.resolve(false));
 
-  /** Сохранить изменения корзины в порядке кликов покупателя. */
-  function changeCart(request: () => Promise<Cart>) {
-    const previous = queue.current.session === session ? queue.current.lastChange : Promise.resolve(false);
-    const change = previous.then(async () => {
+  /**
+   * Отправить изменение корзины после предыдущего, чтобы запросы шли в порядке кликов.
+   * Запросы прежнего аккаунта отменяет его session, поэтому очередь нового аккаунта их не ждёт,
+   * а их ответы не попадают в корзину.
+   */
+  function changeCart(request: () => Promise<Cart>): Promise<boolean> {
+    const change = lastChange.current.then(async () => {
       if (!signedIn || session.aborted) return false;
 
       const updated = await request();
@@ -41,7 +45,7 @@ export const CartProvider = ({ signedIn, session, initialCart, children }: CartP
       return true;
     });
 
-    queue.current = { session, lastChange: change.catch(() => false) };
+    lastChange.current = change.catch(() => false);
     return change;
   }
 
@@ -49,9 +53,9 @@ export const CartProvider = ({ signedIn, session, initialCart, children }: CartP
     cart,
     loaded,
     error,
-    addItem: (id, quantity) => changeCart(() => addCartItem(id, quantity, session)),
-    setQuantity: (id, quantity) => changeCart(() => setCartItemQuantity(id, quantity, session)),
-    removeItem: (id) => changeCart(() => removeCartItem(id, session)),
+    addItem: (productId, quantity) => changeCart(() => addCartItem(productId, quantity, session)),
+    setQuantity: (productId, quantity) => changeCart(() => setCartItemQuantity(productId, quantity, session)),
+    removeItem: (productId) => changeCart(() => removeCartItem(productId, session)),
   };
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

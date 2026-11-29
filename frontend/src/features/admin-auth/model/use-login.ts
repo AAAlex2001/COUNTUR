@@ -6,18 +6,21 @@ import { login } from "@/entities/admin";
 import { ADMIN_PRODUCTS_PATH } from "@/shared/lib/admin-paths";
 import { errorMessage } from "@/shared/lib/errors";
 import { useToast } from "@/shared/ui/toaster";
-import { loginReducer } from "./reducers";
+import { INITIAL_LOGIN, loginReducer } from "./reducer";
+import type { LoginFields } from "./types";
 
 /** Форма входа в админку: поля и отправка. После входа открывает список товаров. */
 export const useLogin = () => {
   const router = useRouter();
   const toast = useToast();
-  const [state, dispatch] = useReducer(loginReducer, { login: "", password: "", pending: false });
+  const [state, dispatch] = useReducer(loginReducer, INITIAL_LOGIN);
 
-  const changeField = (field: "login" | "password", value: string) =>
-    dispatch({ type: "field/change", field, value });
+  const change = (changes: Partial<LoginFields>) => dispatch({ type: "fields/change", changes });
 
+  /** Проверить логин и пароль. Повторная отправка во время запроса ничего не делает. */
   const submit = async () => {
+    if (state.pending) return;
+
     dispatch({ type: "submit/start" });
 
     try {
@@ -29,5 +32,5 @@ export const useLogin = () => {
     }
   };
 
-  return { state, changeField, submit };
+  return { state, change, submit };
 };

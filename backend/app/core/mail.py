@@ -1,21 +1,16 @@
+"""Отправка писем магазина через SMTP."""
+
 import asyncio
 import smtplib
 from email.message import EmailMessage
 
 from app.core.config import Settings
+from app.core.exceptions import MailDeliveryError, MailNotConfiguredError
 from app.core.mail_content import MailContent
 
 
-class MailDeliveryError(RuntimeError):
-    """Ошибка доставки письма."""
-
-
-class MailNotConfiguredError(RuntimeError):
-    """Отсутствуют настройки почты."""
-
-
 def build_message(sender: str, recipient: str, content: MailContent) -> EmailMessage:
-    """Подготовить письмо к отправке."""
+    """Собрать письмо с текстовой и HTML-версией; переносы строк из темы убрать."""
 
     message = EmailMessage()
     message["From"] = sender
@@ -26,6 +21,7 @@ def build_message(sender: str, recipient: str, content: MailContent) -> EmailMes
 
     message.set_content(content.text())
     message.add_alternative(content.html(), subtype="html")
+
     return message
 
 
@@ -43,22 +39,32 @@ class EmailClient:
         await asyncio.to_thread(self.send_smtp, recipient, content)
 
     def send_smtp(self, recipient: str, content: MailContent) -> None:
-        """Передать письмо SMTP-серверу."""
+        """Передать письмо SMTP-серверу; сбой соединения превращается в MailDeliveryError."""
 
         settings = self.settings
         if not settings.smtp_host:
             raise MailNotConfiguredError("Отправка писем не настроена")
 
-        message = build_message(settings.smtp_from or settings.smtp_user, recipient, content)
+        sender = settings.smtp_from
+        if not sender:
+            sender = settings.smtp_user
+        message = build_message(sender, recipient, content)
+
+        try:
+            self.deliver(message)
+        except (smtplib.SMTPException, OSError) as error:
+            raise MailDeliveryError("Почтовый сервер не принял письмо") from error
+
+    def deliver(self, message: EmailMessage) -> None:
+        """Подключиться к SMTP (порт 465 — сразу TLS, иначе STARTTLS), войти и передать письмо."""
+
+        settings = self.settings
         implicit_tls = settings.smtp_port == 465
         connect = smtplib.SMTP_SSL if implicit_tls else smtplib.SMTP
 
-        try:
-            with connect(settings.smtp_host, settings.smtp_port, timeout=15) as smtp:
-                if settings.smtp_tls and not implicit_tls:
-                    smtp.starttls()
-                if settings.smtp_user:
-                    smtp.login(settings.smtp_user, settings.smtp_password)
-                smtp.send_message(message)
-        except (smtplib.SMTPException, OSError) as error:
-            raise MailDeliveryError("Почтовый сервер не принял письмо") from error
+        with connect(settings.smtp_host, settings.smtp_port, timeout=15) as smtp:
+            if settings.smtp_tls and not implicit_tls:
+                smtp.starttls()
+            if settings.smtp_user:
+                smtp.login(settings.smtp_user, settings.smtp_password)
+            smtp.send_message(message)

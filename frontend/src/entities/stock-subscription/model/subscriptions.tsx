@@ -4,9 +4,13 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { usePendingItems } from "@/shared/lib/use-pending-items";
 import { fetchSubscriptions, subscribeToStock, unsubscribeFromStock } from "../api/subscriptions";
 
+/** Состояние загрузки подписок. */
+type SubscriptionsStatus = "loading" | "ready" | "error";
+
+/** Подписки на поступление и действия с ними, которые раздаёт StockSubscriptionsProvider. */
 type StockSubscriptions = {
   productIds: number[];
-  status: "loading" | "ready" | "error";
+  status: SubscriptionsStatus;
   reload: () => void;
   savingIds: number[];
   saveSubscription: (productId: number, subscribed: boolean) => Promise<boolean>;
@@ -20,13 +24,14 @@ type StockSubscriptionsProviderProps = {
   children: ReactNode;
 };
 
-/** Хранить подписки покупателя. */
-export function StockSubscriptionsProvider({ signedIn, session, children }: StockSubscriptionsProviderProps) {
+/** Хранит подписки покупателя на поступление товаров. После смены аккаунта перечитывает их. */
+export const StockSubscriptionsProvider = ({ signedIn, session, children }: StockSubscriptionsProviderProps) => {
   const [owner, setOwner] = useState(session);
   const [productIds, setProductIds] = useState<number[]>([]);
-  const [status, setStatus] = useState<StockSubscriptions["status"]>(signedIn ? "loading" : "ready");
+  const [status, setStatus] = useState<SubscriptionsStatus>(signedIn ? "loading" : "ready");
   const { savingIds, start, finish } = usePendingItems(session);
 
+  // Сменился аккаунт: подписки прежнего покупателя забываем и читаем заново.
   if (owner !== session) {
     setOwner(session);
     setProductIds([]);
@@ -44,37 +49,48 @@ export function StockSubscriptionsProvider({ signedIn, session, children }: Stoc
         setStatus("ready");
       })
       .catch(() => {
-        if (!controller.signal.aborted && !session.aborted) setStatus("error");
+        if (controller.signal.aborted || session.aborted) return;
+        setStatus("error");
       });
 
     return () => controller.abort();
   }, [status, signedIn, session]);
 
   /** Подписать покупателя на товар или отменить подписку. */
-  async function saveSubscription(id: number, subscribed: boolean) {
-    if (!signedIn || session.aborted || !start(id)) return false;
+  async function saveSubscription(productId: number, subscribed: boolean) {
+    if (!signedIn || session.aborted) return false;
+    if (!start(productId)) return false;
 
     try {
-      if (subscribed) await subscribeToStock(id, session);
-      else await unsubscribeFromStock(id, session);
+      if (subscribed) await subscribeToStock(productId, session);
+      else await unsubscribeFromStock(productId, session);
 
       if (session.aborted) return false;
-      setProductIds((ids) => subscribed ? [...ids, id] : ids.filter((item) => item !== id));
+      setProductIds((ids) => (subscribed ? [...ids, productId] : ids.filter((id) => id !== productId)));
       return true;
     } finally {
-      finish(id);
+      finish(productId);
     }
   }
 
-  const value = { productIds, status, savingIds, saveSubscription, reload: () => setStatus("loading") };
+  const value: StockSubscriptions = {
+    productIds,
+    status,
+    reload: () => setStatus("loading"),
+    savingIds,
+    saveSubscription,
+  };
 
   return <StockSubscriptionsContext.Provider value={value}>{children}</StockSubscriptionsContext.Provider>;
-}
+};
 
-/** Получить подписки покупателя. */
-export function useStockSubscriptions() {
-  const subscriptions = useContext(StockSubscriptionsContext);
-  if (!subscriptions) throw new Error("Для подписок нужен StockSubscriptionsProvider");
+/** Получить подписки покупателя из StockSubscriptionsProvider. */
+export const useStockSubscriptions = (): StockSubscriptions => {
+  const value = useContext(StockSubscriptionsContext);
 
-  return subscriptions;
-}
+  if (!value) {
+    throw new Error("useStockSubscriptions можно вызывать только внутри StockSubscriptionsProvider");
+  }
+
+  return value;
+};

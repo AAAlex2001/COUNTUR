@@ -27,6 +27,7 @@ const CheckboxFilter = ({ name, options, title, allLabel, resets = [] }: Checkbo
   const selected = searchParams.getAll(name);
   const cleared = Object.fromEntries(resets.map((reset) => [reset, null]));
 
+  /** Отметить значение или снять отметку. */
   const toggle = (value: string) => {
     const next = selected.includes(value)
       ? selected.filter((item) => item !== value)

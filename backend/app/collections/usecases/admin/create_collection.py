@@ -1,8 +1,10 @@
+"""Сценарий создания подборки."""
+
 from app.catalog.products_repo import ProductRepository
 from app.collections.admin_repo import AdminCollectionRepository
-from app.collections.admin_schemas import CollectionAdminSchema, CollectionCreateSchema
+from app.collections.admin_schemas import AdminCollectionCreateIn, AdminCollectionOut
+from app.collections.exceptions import UnknownProductError
 from app.collections.models import Collection
-from app.collections.products import load_products
 from app.core.slugs import make_slug
 
 
@@ -15,14 +17,17 @@ class CreateCollectionUseCase:
         self.collections = collections
         self.products = products
 
-    async def execute(self, payload: CollectionCreateSchema) -> CollectionAdminSchema:
-        """Вернуть сохранённую подборку."""
+    async def execute(self, payload: AdminCollectionCreateIn) -> AdminCollectionOut:
+        """Проверить товары, создать подборку и вернуть её."""
 
-        products = await load_products(self.products, payload.product_ids)
-        slug = payload.slug or make_slug(payload.title)
+        product_ids = set(payload.product_ids)
+        products = await self.products.list_by_ids(list(product_ids))
+
+        if len(products) != len(product_ids):
+            raise UnknownProductError("В подборке указан несуществующий товар")
 
         collection = Collection(
-            slug=slug,
+            slug=payload.slug or make_slug(payload.title),
             title=payload.title,
             description=payload.description,
             show_on_home=payload.show_on_home,
@@ -31,7 +36,6 @@ class CreateCollectionUseCase:
             sort_order=payload.sort_order,
             products=products,
         )
-
         collection = await self.collections.add(collection)
 
-        return CollectionAdminSchema.model_validate(collection)
+        return AdminCollectionOut.from_collection(collection)

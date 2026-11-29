@@ -1,10 +1,12 @@
+"""Список обращений в панели управления."""
+
 from app.feedback.admin_repo import AdminFeedbackRepository
-from app.feedback.admin_schemas import FeedbackListSchema, FeedbackSchema
+from app.feedback.admin_schemas import AdminFeedbackListOut
 from app.feedback.models import FeedbackStatus
 
 
 class ListFeedbackUseCase:
-    """Показать обращения."""
+    """Показать страницу обращений."""
 
     def __init__(self, messages: AdminFeedbackRepository) -> None:
         """Подключить обращения покупателей."""
@@ -13,13 +15,10 @@ class ListFeedbackUseCase:
 
     async def execute(
         self, message_status: FeedbackStatus | None, limit: int, offset: int
-    ) -> FeedbackListSchema:
-        """Показать обращения."""
+    ) -> AdminFeedbackListOut:
+        """Показать обращения с нужным статусом."""
 
-        items = await self.messages.list_messages(message_status, limit, offset)
+        messages = await self.messages.list_messages(message_status, limit, offset)
         total = await self.messages.count_messages(message_status)
 
-        return FeedbackListSchema(
-            messages=[FeedbackSchema.model_validate(item) for item in items],
-            total=total,
-        )
+        return AdminFeedbackListOut.from_messages(messages, total)

@@ -1,3 +1,5 @@
+"""HTTP-маршруты админки каталога."""
+
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, UploadFile, status
@@ -28,24 +30,24 @@ from app.catalog.admin_dependencies import (
     get_update_review_usecase,
 )
 from app.catalog.admin_schemas import (
-    AdminCatalogQuery,
-    AttributeCreateSchema,
-    AttributeUpdateSchema,
-    BrandCreateSchema,
-    BrandUpdateSchema,
-    CategoryAdminSchema,
-    CategoryCreateSchema,
-    CategoryUpdateSchema,
-    ImageOrderSchema,
-    ProductAdminListSchema,
-    ProductAdminSchema,
-    ProductCreateSchema,
-    ProductUpdateSchema,
-    ReviewAdminListSchema,
-    ReviewAdminSchema,
-    ReviewUpdateSchema,
+    AdminAttributeCreateIn,
+    AdminAttributeUpdateIn,
+    AdminBrandCreateIn,
+    AdminBrandUpdateIn,
+    AdminCatalogQueryIn,
+    AdminCategoryCreateIn,
+    AdminCategoryOut,
+    AdminCategoryUpdateIn,
+    AdminImageOrderIn,
+    AdminProductCreateIn,
+    AdminProductListOut,
+    AdminProductOut,
+    AdminProductUpdateIn,
+    AdminReviewListOut,
+    AdminReviewOut,
+    AdminReviewUpdateIn,
 )
-from app.catalog.product_details import BrandSchema
+from app.catalog.schemas import BrandOut
 from app.catalog.usecases.admin.add_product_image import AddProductImageUseCase
 from app.catalog.usecases.admin.create_attribute import CreateAttributeUseCase
 from app.catalog.usecases.admin.create_brand import CreateBrandUseCase
@@ -79,7 +81,7 @@ router = APIRouter(
 @router.get("/categories")
 async def list_categories(
     usecase: Annotated[ListCategoriesUseCase, Depends(get_list_categories_usecase)],
-) -> list[CategoryAdminSchema]:
+) -> list[AdminCategoryOut]:
     """Все категории вместе с параметрами."""
 
     return await usecase.execute()
@@ -87,9 +89,9 @@ async def list_categories(
 
 @router.post("/categories", status_code=status.HTTP_201_CREATED)
 async def create_category(
-    payload: CategoryCreateSchema,
+    payload: AdminCategoryCreateIn,
     usecase: Annotated[CreateCategoryUseCase, Depends(get_create_category_usecase)],
-) -> CategoryAdminSchema:
+) -> AdminCategoryOut:
     """Создание категории."""
 
     return await usecase.execute(payload)
@@ -97,10 +99,10 @@ async def create_category(
 
 @router.patch("/categories/{category_id}")
 async def update_category(
-    payload: CategoryUpdateSchema,
+    payload: AdminCategoryUpdateIn,
     category_id: int,
     usecase: Annotated[UpdateCategoryUseCase, Depends(get_update_category_usecase)],
-) -> CategoryAdminSchema:
+) -> AdminCategoryOut:
     """Частичное обновление категории."""
 
     return await usecase.execute(category_id, payload)
@@ -118,10 +120,10 @@ async def delete_category(
 
 @router.post("/categories/{category_id}/attributes", status_code=status.HTTP_201_CREATED)
 async def create_attribute(
-    payload: AttributeCreateSchema,
+    payload: AdminAttributeCreateIn,
     category_id: int,
     usecase: Annotated[CreateAttributeUseCase, Depends(get_create_attribute_usecase)],
-) -> CategoryAdminSchema:
+) -> AdminCategoryOut:
     """Добавление параметра в набор характеристик категории."""
 
     return await usecase.execute(category_id, payload)
@@ -129,10 +131,10 @@ async def create_attribute(
 
 @router.patch("/attributes/{attribute_id}")
 async def update_attribute(
-    payload: AttributeUpdateSchema,
+    payload: AdminAttributeUpdateIn,
     attribute_id: int,
     usecase: Annotated[UpdateAttributeUseCase, Depends(get_update_attribute_usecase)],
-) -> CategoryAdminSchema:
+) -> AdminCategoryOut:
     """Частичное обновление параметра категории."""
 
     return await usecase.execute(attribute_id, payload)
@@ -151,7 +153,7 @@ async def delete_attribute(
 @router.get("/brands")
 async def list_brands(
     usecase: Annotated[ListBrandsUseCase, Depends(get_list_brands_usecase)],
-) -> list[BrandSchema]:
+) -> list[BrandOut]:
     """Все бренды."""
 
     return await usecase.execute()
@@ -159,9 +161,9 @@ async def list_brands(
 
 @router.post("/brands", status_code=status.HTTP_201_CREATED)
 async def create_brand(
-    payload: BrandCreateSchema,
+    payload: AdminBrandCreateIn,
     usecase: Annotated[CreateBrandUseCase, Depends(get_create_brand_usecase)],
-) -> BrandSchema:
+) -> BrandOut:
     """Создание бренда."""
 
     return await usecase.execute(payload)
@@ -169,10 +171,10 @@ async def create_brand(
 
 @router.patch("/brands/{brand_id}")
 async def update_brand(
-    payload: BrandUpdateSchema,
+    payload: AdminBrandUpdateIn,
     brand_id: int,
     usecase: Annotated[UpdateBrandUseCase, Depends(get_update_brand_usecase)],
-) -> BrandSchema:
+) -> BrandOut:
     """Частичное обновление бренда."""
 
     return await usecase.execute(brand_id, payload)
@@ -190,9 +192,9 @@ async def delete_brand(
 
 @router.get("/products")
 async def list_products(
-    query: Annotated[AdminCatalogQuery, Query()],
+    query: Annotated[AdminCatalogQueryIn, Query()],
     usecase: Annotated[ListProductsUseCase, Depends(get_list_products_usecase)],
-) -> ProductAdminListSchema:
+) -> AdminProductListOut:
     """Получить товары каталога."""
 
     return await usecase.execute(query)
@@ -200,9 +202,9 @@ async def list_products(
 
 @router.post("/products", status_code=status.HTTP_201_CREATED)
 async def create_product(
-    payload: ProductCreateSchema,
+    payload: AdminProductCreateIn,
     usecase: Annotated[CreateProductUseCase, Depends(get_create_product_usecase)],
-) -> ProductAdminSchema:
+) -> AdminProductOut:
     """Создание товара."""
 
     return await usecase.execute(payload)
@@ -212,7 +214,7 @@ async def create_product(
 async def get_product(
     product_id: int,
     usecase: Annotated[GetProductUseCase, Depends(get_product_usecase)],
-) -> ProductAdminSchema:
+) -> AdminProductOut:
     """Товар для редактирования."""
 
     return await usecase.execute(product_id)
@@ -220,10 +222,10 @@ async def get_product(
 
 @router.patch("/products/{product_id}")
 async def update_product(
-    payload: ProductUpdateSchema,
+    payload: AdminProductUpdateIn,
     product_id: int,
     usecase: Annotated[UpdateProductUseCase, Depends(get_update_product_usecase)],
-) -> ProductAdminSchema:
+) -> AdminProductOut:
     """Частичное обновление товара."""
 
     return await usecase.execute(product_id, payload)
@@ -244,7 +246,7 @@ async def upload_product_image(
     file: UploadFile,
     product_id: int,
     usecase: Annotated[AddProductImageUseCase, Depends(get_add_product_image_usecase)],
-) -> ProductAdminSchema:
+) -> AdminProductOut:
     """Загрузка фото товара."""
 
     return await usecase.execute(product_id, file)
@@ -252,13 +254,13 @@ async def upload_product_image(
 
 @router.put("/products/{product_id}/images/order")
 async def reorder_product_images(
-    payload: ImageOrderSchema,
+    payload: AdminImageOrderIn,
     product_id: int,
     usecase: Annotated[ReorderProductImagesUseCase, Depends(get_reorder_product_images_usecase)],
-) -> ProductAdminSchema:
+) -> AdminProductOut:
     """Новый порядок фото."""
 
-    return await usecase.execute(product_id, payload.image_ids)
+    return await usecase.execute(product_id, payload)
 
 
 @router.delete("/products/{product_id}/images/{image_id}")
@@ -266,7 +268,7 @@ async def delete_product_image(
     image_id: int,
     product_id: int,
     usecase: Annotated[RemoveProductImageUseCase, Depends(get_remove_product_image_usecase)],
-) -> ProductAdminSchema:
+) -> AdminProductOut:
     """Удаление фото товара."""
 
     return await usecase.execute(product_id, image_id)
@@ -278,7 +280,7 @@ async def list_product_reviews(
     usecase: Annotated[ListProductReviewsUseCase, Depends(get_list_product_reviews_usecase)],
     limit: Annotated[int, Query(ge=1, le=50)] = 10,
     offset: Annotated[int, Query(ge=0)] = 0,
-) -> ReviewAdminListSchema:
+) -> AdminReviewListOut:
     """Отзывы товара, включая скрытые, свежие первыми."""
 
     return await usecase.execute(product_id, limit, offset)
@@ -286,10 +288,10 @@ async def list_product_reviews(
 
 @router.patch("/reviews/{review_id}")
 async def update_review(
-    payload: ReviewUpdateSchema,
+    payload: AdminReviewUpdateIn,
     review_id: int,
     usecase: Annotated[UpdateReviewUseCase, Depends(get_update_review_usecase)],
-) -> ReviewAdminSchema:
+) -> AdminReviewOut:
     """Частичное обновление отзыва."""
 
     return await usecase.execute(review_id, payload)

@@ -1,3 +1,5 @@
+"""Сборка сценария приёма обращения."""
+
 from app.core.database import DatabaseSession
 from app.feedback.repo import FeedbackRepository
 from app.feedback.usecases.create_feedback import CreateFeedbackUseCase

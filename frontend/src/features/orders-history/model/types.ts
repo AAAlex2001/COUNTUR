@@ -15,6 +15,6 @@ export type OrdersState = {
 };
 
 export type OrdersAction =
-  | { type: "load/finish"; orders: Order[] }
+  | { type: "load/success"; orders: Order[] }
   | { type: "load/error" }
   | { type: "filter/change"; filter: OrdersFilter };

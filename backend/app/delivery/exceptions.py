@@ -1,3 +1,6 @@
+"""Ошибки расчёта доставки. В HTTP-коды их переводит app/core/error_handlers.py."""
+
+
 class DeliveryNotConfiguredError(Exception):
     """Расчёт доставки выключен."""
 

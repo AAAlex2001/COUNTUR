@@ -10,7 +10,7 @@ export type ReviewsState = {
   list: AdminReviewList;
   page: number;
   loading: boolean;
-  failedPage: number | null;
+  failed: boolean;
   pending: boolean;
   editingId: number | null;
   fields: ReviewFields;
@@ -18,15 +18,17 @@ export type ReviewsState = {
 };
 
 export type ReviewsAction =
-  | { type: "load/start" }
-  | { type: "load/error"; page: number }
-  | { type: "load/finish"; page: number; list: AdminReviewList }
-  | { type: "request/start" }
-  | { type: "request/error" }
-  | { type: "review/updated"; review: AdminReview }
-  | { type: "review/removed"; id: number }
+  | { type: "load/start"; page: number }
+  | { type: "load/success"; list: AdminReviewList }
+  | { type: "load/error" }
   | { type: "edit/open"; review: AdminReview }
   | { type: "edit/close" }
   | { type: "fields/change"; changes: Partial<ReviewFields> }
+  | { type: "update/start" }
+  | { type: "update/success"; review: AdminReview }
+  | { type: "update/error" }
   | { type: "remove/ask"; id: number }
-  | { type: "remove/cancel" };
+  | { type: "remove/cancel" }
+  | { type: "remove/start" }
+  | { type: "remove/success"; id: number }
+  | { type: "remove/error" };

@@ -1,5 +1,7 @@
+"""Сценарий админки: изменить категорию."""
+
 from app.catalog.admin_categories_repo import AdminCategoryRepository
-from app.catalog.admin_schemas import CategoryAdminSchema, CategoryUpdateSchema
+from app.catalog.admin_schemas import AdminCategoryOut, AdminCategoryUpdateIn
 from app.catalog.exceptions import CategoryNotFoundError
 
 
@@ -11,7 +13,7 @@ class UpdateCategoryUseCase:
 
         self.categories = categories
 
-    async def execute(self, category_id: int, payload: CategoryUpdateSchema) -> CategoryAdminSchema:
+    async def execute(self, category_id: int, payload: AdminCategoryUpdateIn) -> AdminCategoryOut:
         """Вернуть обновлённую категорию."""
 
         category = await self.categories.get_by_id(category_id)
@@ -27,4 +29,4 @@ class UpdateCategoryUseCase:
 
         category = await self.categories.save(category.id)
 
-        return CategoryAdminSchema.model_validate(category)
+        return AdminCategoryOut.from_category(category)

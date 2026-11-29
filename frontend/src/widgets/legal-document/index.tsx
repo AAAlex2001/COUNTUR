@@ -1,7 +1,6 @@
-import Link from "next/link";
 import { getOperatorRequisites, type ContactsSettings } from "@/entities/contacts";
 import type { LegalDocument } from "@/entities/document";
-import { CONTACTS_PATH } from "@/shared/config/site";
+import { CONTACTS_PATH, DOCUMENTS_PATH } from "@/shared/config/site";
 import { formatShortDate } from "@/shared/lib/date";
 import Breadcrumbs from "@/shared/ui/breadcrumbs";
 import Button from "@/shared/ui/button";
@@ -15,20 +14,25 @@ import styles from "./style.module.scss";
 type LegalDocumentPageProps = {
   document: LegalDocument;
   contacts: ContactsSettings | null;
-  appendix?: { label: string; href: string };
 };
 
-/** Показать документ магазина. */
-const LegalDocumentPage = ({ document, contacts, appendix }: LegalDocumentPageProps) => {
+/** Показать документ магазина. Боковая колонка с оглавлением есть только у документов с разделами. */
+const LegalDocumentPage = ({ document, contacts }: LegalDocumentPageProps) => {
   const { content, headings } = withHeadings(document.content);
   const requisites = contacts ? getOperatorRequisites(contacts) : [];
+  const hasSections = headings.length > 0;
+  const showRequisites = requisites.length > 0 || Boolean(contacts?.operator_note);
+
+  const crumbs = [
+    { label: "Главная", href: "/" },
+    { label: "Документы", href: DOCUMENTS_PATH },
+    { label: document.title },
+  ];
 
   return (
     <main className={styles.page}>
       <div className={styles.intro}>
-        <Breadcrumbs
-          items={[{ label: "Главная", href: "/" }, { label: "Документы" }, { label: document.title }]}
-        />
+        <Breadcrumbs items={crumbs} />
 
         <div className={styles.heading}>
           <p className={styles.eyebrow}>Документы магазина</p>
@@ -45,32 +49,28 @@ const LegalDocumentPage = ({ document, contacts, appendix }: LegalDocumentPagePr
       <hr className={styles.divider} />
 
       <div className={styles.columns}>
-        <aside className={styles.sidebar}>
-          {headings.length > 0 && <Toc headings={headings} />}
+        {hasSections && (
+          <aside className={styles.sidebar}>
+            <Toc headings={headings} />
 
-          {appendix && (
-            <Link className={styles.appendix} href={appendix.href}>
-              {appendix.label}
-            </Link>
-          )}
-
-          <div className={styles.help}>
-            <p className={styles.helpTitle}>Есть вопрос?</p>
-            <p className={styles.helpText}>Уточните информацию у поддержки магазина.</p>
-            {contacts?.email && (
-              <a className={styles.helpEmail} href={`mailto:${contacts.email}`}>{contacts.email}</a>
-            )}
-            <Button variant="ghost" size="sm" href={CONTACTS_PATH}>
-              Контакты
-              <ArrowRightIcon />
-            </Button>
-          </div>
-        </aside>
+            <div className={styles.help}>
+              <p className={styles.helpTitle}>Есть вопрос?</p>
+              <p className={styles.helpText}>Уточните информацию у поддержки магазина.</p>
+              {contacts?.email && (
+                <a className={styles.helpEmail} href={`mailto:${contacts.email}`}>{contacts.email}</a>
+              )}
+              <Button variant="ghost" size="sm" href={CONTACTS_PATH}>
+                Контакты
+                <ArrowRightIcon />
+              </Button>
+            </div>
+          </aside>
+        )}
 
         <article className={styles.document} id="top">
           <RichContent html={content} />
 
-          {contacts && (requisites.length > 0 || contacts.operator_note) && (
+          {contacts && showRequisites && (
             <RequisitesCard
               title={contacts.operator_title}
               items={requisites}

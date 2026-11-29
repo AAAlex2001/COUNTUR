@@ -1,5 +1,6 @@
 "use client";
 
+import type { FormEvent } from "react";
 import type { DocumentFields } from "@/entities/document";
 import Button from "@/shared/ui/button";
 import Field from "@/shared/ui/field";
@@ -18,54 +19,55 @@ type DocumentFormProps = {
 };
 
 /** Форма документа: название, подзаголовок и текст в редакторе. */
-const DocumentForm = ({ fields, pending, onChange, onSave }: DocumentFormProps) => (
-  <form
-    className={styles.form}
-    onSubmit={(event) => {
-      event.preventDefault();
-      onSave();
-    }}
-  >
-    <Panel title="Шапка страницы">
-      <FieldGrid>
-        <Field label="Название" wide>
-          <Input
-            ariaLabel="Название"
-            maxLength={200}
-            value={fields.title}
-            onChange={(title) => onChange({ title })}
-          />
-        </Field>
+const DocumentForm = ({ fields, pending, onChange, onSave }: DocumentFormProps) => {
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    onSave();
+  };
 
-        <Field label="Подзаголовок" hint="Строка под названием на странице" wide>
-          <Textarea
-            ariaLabel="Подзаголовок"
-            rows={2}
-            maxLength={500}
-            value={fields.description}
-            onChange={(description) => onChange({ description })}
-          />
-        </Field>
-      </FieldGrid>
-    </Panel>
+  return (
+    <form className={styles.form} onSubmit={handleSubmit}>
+      <Panel title="Шапка страницы">
+        <FieldGrid>
+          <Field label="Название" wide>
+            <Input
+              ariaLabel="Название"
+              maxLength={200}
+              value={fields.title}
+              onChange={(title) => onChange({ title })}
+            />
+          </Field>
 
-    <Panel title="Текст документа">
-      <p className={styles.hint}>
-        Каждый «Заголовок раздела» становится пунктом оглавления и нумеруется сам. «Выделенный блок» —
-        для реквизитов и полей, которые нужно заметить.
-      </p>
+          <Field label="Подзаголовок" hint="Строка под названием на странице" wide>
+            <Textarea
+              ariaLabel="Подзаголовок"
+              rows={2}
+              maxLength={500}
+              value={fields.description}
+              onChange={(description) => onChange({ description })}
+            />
+          </Field>
+        </FieldGrid>
+      </Panel>
 
-      <RichEditor
-        ariaLabel="Текст документа"
-        value={fields.content}
-        onChange={(content) => onChange({ content })}
-      />
-    </Panel>
+      <Panel title="Текст документа">
+        <p className={styles.hint}>
+          Каждый «Заголовок раздела» становится пунктом оглавления и нумеруется сам. «Выделенный блок» —
+          для реквизитов и полей, которые нужно заметить.
+        </p>
 
-    <Button className={styles.submit} type="submit" loading={pending}>
-      Сохранить
-    </Button>
-  </form>
-);
+        <RichEditor
+          ariaLabel="Текст документа"
+          value={fields.content}
+          onChange={(content) => onChange({ content })}
+        />
+      </Panel>
+
+      <Button className={styles.submit} type="submit" loading={pending}>
+        Сохранить
+      </Button>
+    </form>
+  );
+};
 
 export default DocumentForm;

@@ -1,5 +1,7 @@
+"""Сценарий админки: изменить параметр категории."""
+
 from app.catalog.admin_categories_repo import AdminCategoryRepository
-from app.catalog.admin_schemas import AttributeUpdateSchema, CategoryAdminSchema
+from app.catalog.admin_schemas import AdminAttributeUpdateIn, AdminCategoryOut
 from app.catalog.exceptions import AttributeNotFoundError
 
 
@@ -12,8 +14,8 @@ class UpdateAttributeUseCase:
         self.categories = categories
 
     async def execute(
-        self, attribute_id: int, payload: AttributeUpdateSchema
-    ) -> CategoryAdminSchema:
+        self, attribute_id: int, payload: AdminAttributeUpdateIn
+    ) -> AdminCategoryOut:
         """Вернуть категорию с обновлённым параметром."""
 
         attribute = await self.categories.get_attribute(attribute_id)
@@ -31,4 +33,4 @@ class UpdateAttributeUseCase:
 
         category = await self.categories.save(attribute.category_id)
 
-        return CategoryAdminSchema.model_validate(category)
+        return AdminCategoryOut.from_category(category)

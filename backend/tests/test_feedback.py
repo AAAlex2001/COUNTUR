@@ -7,13 +7,14 @@ from unittest.mock import create_autospec
 import pytest
 from pydantic import ValidationError
 
-from app.core.mail import EmailClient, MailDeliveryError
+from app.core.exceptions import MailDeliveryError
+from app.core.mail import EmailClient
 from app.core.mail_content import MailContent
-from app.feedback.admin_schemas import FeedbackReplySchema
+from app.feedback.admin_schemas import AdminFeedbackReplyIn
 from app.feedback.exceptions import FeedbackNotFoundError
 from app.feedback.models import FeedbackMessage, FeedbackStatus
-from app.feedback.schemas import FeedbackCreateSchema
-from app.feedback.usecases.admin.reply_feedback import ReplyFeedbackUseCase
+from app.feedback.schemas import FeedbackCreateIn
+from app.feedback.usecases.admin.reply_to_feedback import ReplyToFeedbackUseCase
 
 
 class FakeRepository:
@@ -23,13 +24,11 @@ class FakeRepository:
         self.message = message
         self.saved = None
 
-    async def lock_for_reply(self, message_id: int) -> FeedbackMessage | None:
+    async def get_by_id(self, message_id: int) -> FeedbackMessage | None:
         return self.message if self.message.id == message_id else None
 
-    async def save(self, message: FeedbackMessage) -> FeedbackMessage:
+    async def save(self, message: FeedbackMessage) -> None:
         self.saved = message
-
-        return message
 
 
 def make_message() -> FeedbackMessage:
@@ -50,7 +49,9 @@ def test_reply_sends_letter_then_marks_answered() -> None:
     mail = create_autospec(EmailClient, instance=True)
 
     asyncio.run(
-        ReplyFeedbackUseCase(repo, mail).execute(message.id, FeedbackReplySchema(text="Уже едет"))
+        ReplyToFeedbackUseCase(repo, mail).execute(
+            message.id, AdminFeedbackReplyIn(text="Уже едет")
+        )
     )
 
     mail.send.assert_awaited_once_with(
@@ -71,7 +72,7 @@ def test_reply_keeps_message_untouched_when_mail_fails() -> None:
 
     with pytest.raises(MailDeliveryError):
         asyncio.run(
-            ReplyFeedbackUseCase(repo, mail).execute(message.id, FeedbackReplySchema(text="Ок"))
+            ReplyToFeedbackUseCase(repo, mail).execute(message.id, AdminFeedbackReplyIn(text="Ок"))
         )
 
     assert message.status == FeedbackStatus.NEW
@@ -84,7 +85,7 @@ def test_missing_feedback_sends_no_mail() -> None:
     mail = create_autospec(EmailClient, instance=True)
 
     with pytest.raises(FeedbackNotFoundError):
-        asyncio.run(ReplyFeedbackUseCase(repo, mail).execute(20, FeedbackReplySchema(text="Ок")))
+        asyncio.run(ReplyToFeedbackUseCase(repo, mail).execute(20, AdminFeedbackReplyIn(text="Ок")))
 
     mail.send.assert_not_awaited()
 
@@ -103,9 +104,9 @@ def test_reject_blank_feedback(field, value) -> None:
     data[field] = value
 
     with pytest.raises(ValidationError):
-        FeedbackCreateSchema.model_validate(data)
+        FeedbackCreateIn.model_validate(data)
 
 
 def test_reject_blank_reply() -> None:
     with pytest.raises(ValidationError):
-        FeedbackReplySchema(text="  ")
+        AdminFeedbackReplyIn(text="  ")

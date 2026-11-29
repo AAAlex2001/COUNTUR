@@ -1,3 +1,5 @@
+"""Long polling Telegram с повтором при сбоях сети и обработчиков."""
+
 import logging
 from threading import Event
 from traceback import format_tb
@@ -38,7 +40,7 @@ class TelegramPolling:
                 self.wait_for_connection(error)
 
     def disconnect_webhook(self) -> None:
-        """Отключить вебхук Telegram."""
+        """Отключить вебхук Telegram, повторяя при сбое сети."""
 
         while not self.stopped.is_set():
             try:
@@ -48,7 +50,7 @@ class TelegramPolling:
                 self.wait_for_connection(error)
 
     def receive(self) -> None:
-        """Обработать сообщения по порядку."""
+        """Получить события и обработать по порядку; упавшее оставить для повтора."""
 
         updates = self.bot.get_updates(
             offset=self.offset,
@@ -60,25 +62,28 @@ class TelegramPolling:
             if self.stopped.is_set():
                 return
 
-            try:
-                self.process_update(update)
-            except Exception as error:
-                stack_trace = "".join(format_tb(error.__traceback__))
-                logger.error(
-                    "Не удалось обработать событие %s (%s)\n%s",
-                    update.update_id,
-                    type(error).__name__,
-                    stack_trace,
-                )
+            if not self.handle(update):
                 self.stopped.wait(RETRY_SECONDS)
                 return
 
             self.offset = update.update_id + 1
 
-    def process_update(self, update: Update) -> None:
-        """Обработать одно событие Telegram."""
+    def handle(self, update: Update) -> bool:
+        """Передать событие обработчикам; False, если они упали."""
 
-        self.bot.process_new_updates([update])
+        try:
+            self.bot.process_new_updates([update])
+        except Exception as error:
+            stack_trace = "".join(format_tb(error.__traceback__))
+            logger.error(
+                "Не удалось обработать событие %s (%s)\n%s",
+                update.update_id,
+                type(error).__name__,
+                stack_trace,
+            )
+            return False
+
+        return True
 
     def wait_for_connection(self, error: Exception) -> None:
         """Подождать восстановления Telegram."""

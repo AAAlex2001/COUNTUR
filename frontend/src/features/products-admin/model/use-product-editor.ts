@@ -8,16 +8,11 @@ import {
   type AdminCategory,
   type AdminProduct,
 } from "@/entities/product";
-import { editorReducer } from "./reducers";
+import { editorReducer, INITIAL_EDITOR } from "./reducer";
 
 /** Данные страницы товара: категории, бренды и сам товар. Без productId — новый товар. */
 export const useProductEditor = (productId?: number) => {
-  const [state, dispatch] = useReducer(editorReducer, {
-    status: "loading",
-    categories: [],
-    brands: [],
-    product: null,
-  });
+  const [state, dispatch] = useReducer(editorReducer, INITIAL_EDITOR);
 
   useEffect(() => {
     let active = true;
@@ -39,7 +34,15 @@ export const useProductEditor = (productId?: number) => {
     };
   }, [productId]);
 
-  const changeProduct = (product: AdminProduct) => dispatch({ type: "product/change", product });
+  /** Заменить товар после сохранения. Новый бренд товара добавить в подсказки формы. */
+  const changeProduct = (product: AdminProduct) => {
+    const { brand } = product;
+    const isNewBrand = brand !== null && !state.brands.some((item) => item.id === brand.id);
+
+    dispatch({ type: "product/change", product });
+    if (isNewBrand) dispatch({ type: "brand/add", brand });
+  };
+
   const changeCategory = (category: AdminCategory) =>
     dispatch({ type: "category/change", category });
 

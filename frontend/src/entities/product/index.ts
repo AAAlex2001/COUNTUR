@@ -1,20 +1,15 @@
 export type {
-  AttributeFilter,
   Availability,
   Brand,
   CatalogFilters,
   CatalogView,
   Category,
-  CategoryShort,
   Product,
   ProductCardData,
   ProductImage,
   ProductList,
-  ProductSort,
   ProductSpec,
-  Review,
   ReviewList,
-  SitemapEntry,
 } from "./model/types";
 export {
   getCatalogFilters,
@@ -29,7 +24,7 @@ export { fetchProductReviews } from "./api/reviews";
 export { searchProducts } from "./api/search";
 export { AVAILABILITY_LABELS } from "./lib/availability";
 export { productStructuredData } from "./lib/structured-data";
-export { CATALOG_PAGE_SIZE, SORT_OPTIONS, catalogPage, paramValues } from "./lib/catalog";
+export { CATALOG_PAGE_SIZE, SORT_OPTIONS, catalogPage, catalogUrl, paramPairs } from "./lib/catalog";
 export { CATALOG_PATH, categoryPath, productPath } from "./lib/paths";
 export {
   default as ProductCard,
@@ -41,7 +36,6 @@ export { default as StockStatus } from "./ui/stock-status";
 
 export type {
   PublicationStatus,
-  AdminAttribute,
   AdminCategory,
   AttributePayload,
   AdminProduct,

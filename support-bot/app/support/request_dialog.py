@@ -1,8 +1,10 @@
-from app.support.keyboards import TOPICS, reply_keyboard
+"""Диалог покупателя: выбор темы и заполнение заявки."""
+
+from app.support.keyboards import BACK, NEW_REQUEST, TOPICS, form_keyboard, reply_keyboard
 from app.support.messages import INSTRUCTIONS, DialogNotice
 from app.support.request_form import RequestForm, Step
 from app.support.usecases.forward_request import ForwardRequestUseCase
-from telebot.types import ReplyKeyboardRemove
+from telebot.types import ReplyKeyboardMarkup
 
 MAX_RETRIES = 3
 
@@ -12,6 +14,16 @@ def answer_matches(text: str, expected: str) -> bool:
 
     answer = expected.casefold()
     return text.casefold() in (answer, answer + ".", answer + "!")
+
+
+def step_keyboard(form: RequestForm) -> ReplyKeyboardMarkup:
+    """Кнопки для текущего шага заявки."""
+
+    if form.step == Step.ADDITION:
+        return form_keyboard(["Нет"])
+    if form.step == Step.RETRY:
+        return form_keyboard(["Да"])
+    return form_keyboard([])
 
 
 class RequestDialog:
@@ -35,9 +47,15 @@ class RequestDialog:
     def receive(self, chat_id: int, text: str) -> DialogNotice | None:
         """Принять сообщение покупателя."""
 
+        if answer_matches(text, NEW_REQUEST):
+            return self.start(chat_id)
+
         form = self.forms.get(chat_id)
         if form is None:
             return self.choose_topic(chat_id, text)
+
+        if answer_matches(text, BACK):
+            return self.back(chat_id, form)
 
         if form.step == Step.RETRY:
             return self.retry(chat_id, form, text)
@@ -47,8 +65,7 @@ class RequestDialog:
 
         prompt = form.accept(text)
         if prompt:
-            keyboard = reply_keyboard(["Нет"]) if form.step == Step.ADDITION else None
-            return DialogNotice(prompt, keyboard)
+            return DialogNotice(prompt, step_keyboard(form))
         return None
 
     def choose_topic(self, chat_id: int, text: str) -> DialogNotice:
@@ -60,17 +77,24 @@ class RequestDialog:
                 reply_keyboard(TOPICS),
             )
 
-        self.forms[chat_id] = RequestForm(topic=text)
-        return DialogNotice(INSTRUCTIONS, ReplyKeyboardRemove())
+        form = RequestForm(topic=text)
+        self.forms[chat_id] = form
+        return DialogNotice(INSTRUCTIONS, step_keyboard(form))
+
+    def back(self, chat_id: int, form: RequestForm) -> DialogNotice:
+        """Вернуться на шаг назад. С первого шага — к выбору темы."""
+
+        if form.step == Step.NAME:
+            return self.start(chat_id)
+
+        prompt = form.go_back()
+        return DialogNotice(prompt, step_keyboard(form))
 
     def retry(self, chat_id: int, form: RequestForm, text: str) -> DialogNotice:
         """Повторить отправку заявки."""
 
         if not answer_matches(text, "Да"):
-            return DialogNotice(
-                "Для повторной отправки нажмите «Да».",
-                reply_keyboard(["Да"]),
-            )
+            return DialogNotice("Для повторной отправки нажмите «Да».", step_keyboard(form))
 
         form.retries += 1
         return self.submit(chat_id, form)
@@ -92,7 +116,7 @@ class RequestDialog:
         form.step = Step.RETRY
         return DialogNotice(
             "Не удалось отправить заявку. Нажмите «Да» для повтора.",
-            reply_keyboard(["Да"]),
+            step_keyboard(form),
         )
 
     def finish(self, chat_id: int, notice: str) -> DialogNotice:

@@ -1,13 +1,16 @@
+"""Схемы подборок для сайта."""
+
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.catalog.product_details import ProductCardSchema
+from app.catalog.schemas import ProductCardOut
+from app.collections.models import Collection
 
 Placement = Literal["home", "catalog"]
 
 
-class CollectionSchema(BaseModel):
+class CollectionOut(BaseModel):
     """Подборка для сайта: только опубликованные товары."""
 
     model_config = ConfigDict(from_attributes=True)
@@ -16,6 +19,12 @@ class CollectionSchema(BaseModel):
     slug: str = Field(..., description="Адрес подборки")
     title: str = Field(..., description="Название")
     description: str | None = Field(None, description="Описание")
-    products: list[ProductCardSchema] = Field(
+    products: list[ProductCardOut] = Field(
         ..., validation_alias="published_products", description="Товары подборки"
     )
+
+    @classmethod
+    def from_collection(cls, collection: Collection) -> "CollectionOut":
+        """Собрать подборку для сайта."""
+
+        return cls.model_validate(collection, from_attributes=True)

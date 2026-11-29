@@ -2,20 +2,13 @@
 
 import { useEffect, useReducer } from "react";
 import { fetchAdminUsers } from "@/entities/user";
-import { usersListReducer } from "./reducers";
+import { INITIAL_USERS_LIST, usersListReducer } from "./reducer";
 
 const PAGE_SIZE = 50;
 
 /** Список покупателей админки: поиск и листание страниц. */
 export const useUsersList = () => {
-  const [state, dispatch] = useReducer(usersListReducer, {
-    search: "",
-    query: "",
-    page: 1,
-    list: null,
-    loading: true,
-    failed: false,
-  });
+  const [state, dispatch] = useReducer(usersListReducer, INITIAL_USERS_LIST);
   const { query, page, loading, failed } = state;
 
   useEffect(() => {
@@ -37,9 +30,10 @@ export const useUsersList = () => {
 
   const changeSearch = (value: string) => dispatch({ type: "search/change", value });
 
-  /** Загрузить страницу списка с поисковым запросом. */
+  /** Загрузить страницу списка с поисковым запросом. Ту же страницу загружает только после ошибки. */
   const open = (nextQuery: string, nextPage: number) => {
-    if (!failed && nextQuery === query && nextPage === page) return;
+    const isSamePage = nextQuery === query && nextPage === page;
+    if (isSamePage && !failed) return;
 
     dispatch({ type: "load/start", query: nextQuery, page: nextPage });
   };

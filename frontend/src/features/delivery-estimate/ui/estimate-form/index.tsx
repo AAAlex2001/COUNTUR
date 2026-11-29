@@ -1,5 +1,6 @@
 "use client";
 
+import type { FormEvent } from "react";
 import Button from "@/shared/ui/button";
 import Field from "@/shared/ui/field";
 import Input from "@/shared/ui/input";
@@ -11,22 +12,42 @@ import styles from "./style.module.scss";
 
 const CITY_LABEL = "Город или почтовый индекс получения";
 
-/** Форма расчёта доставки. */
-export default function EstimateForm() {
-  const { pending, tariffs, submit, clearTariffs } = useDeliveryEstimate();
+/** Форма расчёта доставки: город, вес и размеры посылки, под ней — найденные тарифы. */
+const EstimateForm = () => {
+  const { state, change, calculate } = useDeliveryEstimate();
+  const { fields, tariffs, pending } = state;
+
+  /** Отправить форму без перезагрузки страницы. */
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    calculate();
+  };
 
   return (
-    <form className={styles.form} noValidate onSubmit={submit} onChange={clearTariffs}>
+    <form className={styles.form} noValidate onSubmit={handleSubmit}>
       <SectionHeading title="Расчёт доставки СДЭК" />
 
       <fieldset className={styles.fields} disabled={pending} aria-label="Параметры доставки">
         <Field label={CITY_LABEL} plain>
-          <Input name="city" ariaLabel={CITY_LABEL} required minLength={2} maxLength={120} />
+          <Input
+            ariaLabel={CITY_LABEL}
+            maxLength={120}
+            value={fields.city}
+            onChange={(city) => change({ city })}
+          />
         </Field>
 
         {PARCEL_FIELDS.map(({ name, label, max }) => (
           <Field key={name} label={label} plain>
-            <Input type="number" name={name} ariaLabel={label} required min={1} max={max} />
+            <Input
+              type="number"
+              inputMode="numeric"
+              ariaLabel={label}
+              min={1}
+              max={max}
+              value={fields[name]}
+              onChange={(value) => change({ [name]: value })}
+            />
           </Field>
         ))}
       </fieldset>
@@ -35,4 +56,6 @@ export default function EstimateForm() {
       {tariffs.length > 0 && <TariffList tariffs={tariffs} />}
     </form>
   );
-}
+};
+
+export default EstimateForm;

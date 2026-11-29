@@ -1,6 +1,8 @@
+"""Сценарий показа документа на сайте."""
+
 from app.documents.exceptions import DocumentNotFoundError
 from app.documents.repo import DocumentRepository
-from app.documents.schemas import DocumentSchema
+from app.documents.schemas import DocumentOut
 
 
 class GetDocumentUseCase:
@@ -11,11 +13,11 @@ class GetDocumentUseCase:
 
         self.documents = documents
 
-    async def execute(self, slug: str) -> DocumentSchema:
+    async def execute(self, slug: str) -> DocumentOut:
         """Показать документ."""
 
         document = await self.documents.get_by_slug(slug)
         if document is None:
             raise DocumentNotFoundError(slug)
 
-        return DocumentSchema.model_validate(document)
+        return DocumentOut.from_document(document)

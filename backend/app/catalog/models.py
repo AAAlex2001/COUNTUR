@@ -1,3 +1,5 @@
+"""Таблицы каталога: категории, бренды, параметры, товары, фото, характеристики, отзывы."""
+
 from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum

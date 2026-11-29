@@ -1,5 +1,6 @@
 "use client";
 
+import type { FormEvent } from "react";
 import { ProductsTable, useProductsList } from "@/features/products-admin";
 import { ADMIN_NEW_PRODUCT_PATH } from "@/shared/lib/admin-paths";
 import { plural } from "@/shared/lib/text";
@@ -16,6 +17,11 @@ const AdminProducts = () => {
   const { state, pages, changeSearch, submitSearch, openPage } = useProductsList();
   const { list } = state;
 
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    submitSearch();
+  };
+
   return (
     <section className={styles.products}>
       <div className={styles.header}>
@@ -23,13 +29,7 @@ const AdminProducts = () => {
         <Button href={ADMIN_NEW_PRODUCT_PATH}>Добавить товар</Button>
       </div>
 
-      <form
-        className={styles.search}
-        onSubmit={(event) => {
-          event.preventDefault();
-          submitSearch();
-        }}
-      >
+      <form className={styles.search} onSubmit={handleSubmit}>
         <Input
           className={styles.field}
           type="search"

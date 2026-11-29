@@ -1,3 +1,5 @@
+"""Сборка сценариев контактов для админки."""
+
 from app.contacts.admin_repo import AdminContactsSettingsRepository
 from app.contacts.usecases.admin.get_contacts_settings import GetContactsSettingsUseCase
 from app.contacts.usecases.admin.update_contacts import UpdateContactsUseCase

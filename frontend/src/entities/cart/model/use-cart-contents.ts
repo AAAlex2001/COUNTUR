@@ -4,12 +4,13 @@ import { useEffect, useState } from "react";
 import { fetchCart } from "../api/cart";
 import { EMPTY_CART, type Cart } from "./types";
 
-/** Загрузить корзину при входе и применить изменения покупателя. */
+/** Загрузить корзину при входе и применить изменения покупателя. null в cart — корзина ещё не прочитана. */
 export function useCartContents(signedIn: boolean, session: AbortSignal, initialCart: Cart | null) {
   const [owner, setOwner] = useState(session);
   const [cart, setCart] = useState(signedIn ? initialCart : EMPTY_CART);
   const [failed, setFailed] = useState(false);
 
+  // Сменился аккаунт: корзину прежнего покупателя забываем и читаем заново.
   if (owner !== session) {
     setOwner(session);
     setCart(null);
@@ -20,18 +21,23 @@ export function useCartContents(signedIn: boolean, session: AbortSignal, initial
 
   useEffect(() => {
     if (!loading) return;
-    const request = new AbortController();
+    const controller = new AbortController();
 
-    fetchCart(request.signal)
+    fetchCart(controller.signal)
       .then((saved) => {
-        if (!request.signal.aborted && !session.aborted) setCart((current) => current ?? saved);
+        if (controller.signal.aborted || session.aborted) return;
+        // Ответ на изменение покупателя свежее загруженной корзины — его не затираем.
+        setCart((current) => current ?? saved);
       })
       .catch(() => {
-        if (!request.signal.aborted && !session.aborted) setFailed(true);
+        if (controller.signal.aborted || session.aborted) return;
+        setFailed(true);
       });
 
-    return () => request.abort();
+    return () => controller.abort();
   }, [loading, session]);
 
-  return { cart: cart ?? EMPTY_CART, loaded: !loading, error: failed && !cart, replaceCart: setCart };
+  const error = failed && cart === null;
+
+  return { cart: cart ?? EMPTY_CART, loaded: !loading, error, replaceCart: setCart };
 }

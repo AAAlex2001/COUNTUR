@@ -1,6 +1,7 @@
+"""Сценарий корзины покупателя в админке."""
+
 from app.cart.admin_repo import AdminCartRepository
-from app.cart.admin_schemas import CartPageSchema
-from app.cart.schemas import CartItemSchema
+from app.cart.admin_schemas import AdminCartPageOut
 from app.users.admin_repo import AdminUserRepository
 from app.users.exceptions import UserNotFoundError
 
@@ -14,8 +15,8 @@ class GetUserCartUseCase:
         self.cart = cart
         self.users = users
 
-    async def execute(self, user_id: int, limit: int, offset: int) -> CartPageSchema:
-        """Показать корзину покупателя."""
+    async def execute(self, user_id: int, limit: int, offset: int) -> AdminCartPageOut:
+        """Показать страницу корзины покупателя."""
 
         user = await self.users.get_by_id(user_id)
         if user is None:
@@ -24,6 +25,4 @@ class GetUserCartUseCase:
         items = await self.cart.page_items(user.id, limit, offset)
         total = await self.cart.count_items(user.id)
 
-        rows = [CartItemSchema.model_validate(item) for item in items]
-
-        return CartPageSchema(items=rows, total=total)
+        return AdminCartPageOut.from_items(items, total)

@@ -1,20 +1,22 @@
+"""Расчёт стоимости и сроков доставки посылки."""
+
 from app.delivery.client import CdekClient
 from app.delivery.exceptions import DeliveryNotConfiguredError
-from app.delivery.schemas import DeliveryTariff, EstimateRequest
+from app.delivery.schemas import DeliveryEstimateIn, DeliveryTariffOut
 
 
 class EstimateDeliveryUseCase:
     """Рассчитать доставку посылки."""
 
     def __init__(self, carrier: CdekClient, origin_code: int, enabled: bool) -> None:
-        """Запомнить маршрут отправителя."""
+        """Запомнить клиента СДЭК и город отправителя."""
 
         self.carrier = carrier
         self.origin_code = origin_code
         self.enabled = enabled
 
-    async def execute(self, shipment: EstimateRequest) -> list[DeliveryTariff]:
-        """Подобрать тарифы по цене."""
+    async def execute(self, shipment: DeliveryEstimateIn) -> list[DeliveryTariffOut]:
+        """Найти город получателя и вернуть тарифы от дешёвого к дорогому."""
 
         if not self.enabled:
             raise DeliveryNotConfiguredError("Расчёт доставки пока недоступен.")
@@ -25,5 +27,6 @@ class EstimateDeliveryUseCase:
             destination_code=destination_code,
             shipment=shipment,
         )
+        tariffs = sorted(tariffs, key=lambda tariff: tariff.delivery_sum)
 
-        return sorted(tariffs, key=lambda tariff: tariff.delivery_sum)
+        return [DeliveryTariffOut.from_tariff(tariff) for tariff in tariffs]

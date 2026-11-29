@@ -10,21 +10,25 @@ type SectionHeadingProps = {
   actionHref?: string;
 };
 
-/** Заголовок раздела. */
-const SectionHeading = ({ as: Heading = "h2", eyebrow, title, actionLabel, actionHref }: SectionHeadingProps) => (
-  <div className={styles.heading}>
-    <div className={styles.titles}>
-      {eyebrow && <p className={styles.eyebrow}>{eyebrow}</p>}
-      <Heading className={styles.title}>{title}</Heading>
-    </div>
+/** Заголовок раздела: надзаголовок, заголовок и необязательная ссылка-кнопка справа. */
+const SectionHeading = ({ as: Heading = "h2", eyebrow, title, actionLabel, actionHref }: SectionHeadingProps) => {
+  const hasAction = actionLabel && actionHref;
 
-    {actionLabel && actionHref && (
-      <Button variant="ghost" href={actionHref}>
-        {actionLabel}
-        <ArrowRightIcon />
-      </Button>
-    )}
-  </div>
-);
+  return (
+    <div className={styles.heading}>
+      <div className={styles.titles}>
+        {eyebrow && <p className={styles.eyebrow}>{eyebrow}</p>}
+        <Heading className={styles.title}>{title}</Heading>
+      </div>
+
+      {hasAction && (
+        <Button variant="ghost" href={actionHref}>
+          {actionLabel}
+          <ArrowRightIcon />
+        </Button>
+      )}
+    </div>
+  );
+};
 
 export default SectionHeading;

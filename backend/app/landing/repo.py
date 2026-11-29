@@ -1,11 +1,11 @@
+"""Чтение блоков главной страницы."""
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.landing.models import Hero, HeroContent, Promotion
 
 HERO_CONTENT_ID = 1
-FIRST_HERO = select(Hero).order_by(Hero.id).limit(1)
-FIRST_PROMOTION = select(Promotion).order_by(Promotion.id).limit(1)
 
 
 class LandingRepository:
@@ -19,7 +19,8 @@ class LandingRepository:
     async def get_hero(self) -> Hero | None:
         """Получить первый экран."""
 
-        return await self.db.scalar(FIRST_HERO)
+        query = select(Hero).order_by(Hero.id).limit(1)
+        return await self.db.scalar(query)
 
     async def get_hero_content(self) -> HeroContent:
         """Получить тексты первого экрана."""
@@ -31,4 +32,5 @@ class LandingRepository:
     async def get_promotion(self) -> Promotion | None:
         """Найти рекламный блок."""
 
-        return await self.db.scalar(FIRST_PROMOTION)
+        query = select(Promotion).order_by(Promotion.id).limit(1)
+        return await self.db.scalar(query)

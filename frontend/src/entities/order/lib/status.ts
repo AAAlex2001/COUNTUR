@@ -1,3 +1,4 @@
+/** Подписи статусов заказа. */
 export const ORDER_STATUS_LABELS = {
   new: "Новый",
   confirmed: "Подтверждён",
@@ -8,6 +9,7 @@ export const ORDER_STATUS_LABELS = {
   canceled: "Отменён",
 };
 
+/** Подписи статусов оплаты. */
 export const PAYMENT_STATUS_LABELS = {
   unpaid: "Не оплачен",
   pending: "Ожидает оплаты",

@@ -1,6 +1,7 @@
 import { getServerResponse } from "@/shared/api/server";
 import type { HeroContent } from "../model/types";
 
+/** Тексты первого экрана, если API недоступен. */
 const DEFAULT_HERO_CONTENT: HeroContent = {
   is_visible: true,
   overline: "Комплектующие / Сборка / Поддержка",

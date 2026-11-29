@@ -6,6 +6,7 @@ import { usePendingItems } from "@/shared/lib/use-pending-items";
 import { addFavorite, removeFavorite } from "../api/favorites";
 import { useFavoriteProducts } from "./use-favorite-products";
 
+/** Избранное и действия с ним, которые раздаёт FavoritesProvider. */
 type FavoritesValue = {
   products: ProductCardData[];
   ids: number[];
@@ -32,7 +33,8 @@ export const FavoritesProvider = ({ signedIn, session, initialProducts, children
 
   /** Сохранить выбор и обновить все кнопки этого товара. */
   async function saveFavorite(product: ProductCardData, active: boolean) {
-    if (!signedIn || session.aborted || !start(product.id)) return false;
+    if (!signedIn || session.aborted) return false;
+    if (!start(product.id)) return false;
 
     try {
       if (active) await addFavorite(product.id, session);
@@ -46,7 +48,7 @@ export const FavoritesProvider = ({ signedIn, session, initialProducts, children
     }
   }
 
-  const value = {
+  const value: FavoritesValue = {
     products,
     ids: products.map((product) => product.id),
     loaded,
@@ -59,7 +61,7 @@ export const FavoritesProvider = ({ signedIn, session, initialProducts, children
   return <FavoritesContext.Provider value={value}>{children}</FavoritesContext.Provider>;
 };
 
-/** Избранное из FavoritesProvider и функция его замены. */
+/** Избранное покупателя из FavoritesProvider и сохранение выбора. */
 export const useFavorites = (): FavoritesValue => {
   const value = useContext(FavoritesContext);
 

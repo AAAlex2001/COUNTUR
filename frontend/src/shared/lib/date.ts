@@ -20,6 +20,7 @@ const MONTH_FORMAT = new Intl.DateTimeFormat("ru-RU", {
   timeZone: TIME_ZONE,
 });
 
+/** Отформатировать дату из ISO-строки; для некорректной строки вернуть пустую. */
 const format = (formatter: Intl.DateTimeFormat, value: string): string => {
   const date = new Date(value);
 

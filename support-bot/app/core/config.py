@@ -1,3 +1,5 @@
+"""Настройки бота из общего .env проекта."""
+
 from pathlib import Path
 
 from pydantic import Field, SecretStr

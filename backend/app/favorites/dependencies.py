@@ -1,3 +1,5 @@
+"""Сборка сценариев избранного."""
+
 from app.catalog.products_repo import ProductRepository
 from app.core.database import DatabaseSession
 from app.favorites.repo import FavoriteRepository

@@ -1,3 +1,5 @@
+"""Сборка сценариев витрины каталога."""
+
 from app.catalog.categories_repo import CategoryRepository
 from app.catalog.filters_repo import CatalogFilterRepository
 from app.catalog.products_repo import ProductRepository

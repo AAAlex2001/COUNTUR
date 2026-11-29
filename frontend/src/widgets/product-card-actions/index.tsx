@@ -6,8 +6,8 @@ import { StockBell } from "@/features/notify-on-stock";
 import { FavoriteButton } from "@/features/toggle-favorite";
 import styles from "./style.module.scss";
 
-/** Показать действия с товаром. */
-export default function ProductCardActions({ product }: ProductActionsProps) {
+/** Кнопки карточки товара: избранное и корзина, а без остатка — подписка на поступление. */
+const ProductCardActions = ({ product }: ProductActionsProps) => {
   const { id, name, availability } = product;
 
   return (
@@ -20,4 +20,6 @@ export default function ProductCardActions({ product }: ProductActionsProps) {
       )}
     </div>
   );
-}
+};
+
+export default ProductCardActions;

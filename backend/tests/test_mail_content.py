@@ -1,3 +1,5 @@
+"""Содержимое писем и отправка через SMTP."""
+
 import asyncio
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -15,6 +17,8 @@ from app.stock_notifications.letters import stock_notification
 
 
 def test_order_confirmation_uses_order_snapshot() -> None:
+    """Письмо о заказе берёт данные из снимка заказа и экранирует HTML."""
+
     order = Order(
         id=42,
         customer_name="Анна <А>",
@@ -41,6 +45,8 @@ def test_order_confirmation_uses_order_snapshot() -> None:
 
 @pytest.mark.parametrize(("port", "transport"), [(465, "SMTP_SSL"), (587, "SMTP")])
 def test_send_multipart_mail(monkeypatch, port, transport) -> None:
+    """Письмо уходит через SMTP или SMTP_SSL в двух версиях: текст и HTML."""
+
     settings = get_settings().model_copy(
         update={
             "smtp_host": "example.test",
@@ -68,6 +74,8 @@ def test_send_multipart_mail(monkeypatch, port, transport) -> None:
 
 
 def test_stock_mail_links_to_requested_product() -> None:
+    """Письмо о поступлении ведёт на страницу товара."""
+
     content = stock_notification("DDR5", "ddr5", "https://shop.example/")
     assert "DDR5" in content.body
     assert content.link_url == "https://shop.example/product/ddr5"

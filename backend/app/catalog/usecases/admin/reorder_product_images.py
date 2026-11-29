@@ -1,5 +1,7 @@
+"""Сценарий админки: расставить фото товара по порядку."""
+
 from app.catalog.admin_products_repo import AdminProductRepository
-from app.catalog.admin_schemas import ProductAdminSchema
+from app.catalog.admin_schemas import AdminImageOrderIn, AdminProductOut
 from app.catalog.exceptions import (
     InvalidProductError,
     ProductNotFoundError,
@@ -14,7 +16,7 @@ class ReorderProductImagesUseCase:
 
         self.products = products
 
-    async def execute(self, product_id: int, image_ids: list[int]) -> ProductAdminSchema:
+    async def execute(self, product_id: int, payload: AdminImageOrderIn) -> AdminProductOut:
         """Вернуть товар с новым порядком фото. В списке должны быть все фото товара."""
 
         product = await self.products.lock_by_id(product_id)
@@ -22,6 +24,7 @@ class ReorderProductImagesUseCase:
             raise ProductNotFoundError(product_id)
 
         images = {image.id: image for image in product.images}
+        image_ids = payload.image_ids
 
         if len(image_ids) != len(images) or set(image_ids) != set(images):
             raise InvalidProductError("Передайте идентификаторы всех фото товара по одному разу")
@@ -31,4 +34,4 @@ class ReorderProductImagesUseCase:
 
         product = await self.products.save(product)
 
-        return ProductAdminSchema.model_validate(product)
+        return AdminProductOut.from_product(product)

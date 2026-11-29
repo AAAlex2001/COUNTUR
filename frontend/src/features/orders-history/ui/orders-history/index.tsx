@@ -7,7 +7,7 @@ import Card from "@/shared/ui/card";
 import Loader from "@/shared/ui/loader";
 import { ORDERS_FILTERS, filterOrders } from "../../model/filters";
 import type { OrdersFilter, OrdersState } from "../../model/types";
-import { OrderHistoryRow } from "./order-history-row";
+import OrderHistoryRow from "../order-history-row";
 import styles from "./style.module.scss";
 
 type OrdersHistoryProps = {
@@ -17,10 +17,15 @@ type OrdersHistoryProps = {
   onFilterChange: (filter: OrdersFilter) => void;
 };
 
-/** Показать историю заказов. */
+/** История заказов покупателя с фильтром по статусу. */
 const OrdersHistory = ({ orders, status, filter, onFilterChange }: OrdersHistoryProps) => {
   const visible = filterOrders(orders, filter);
   const total = orders.length;
+  const empty = status === "ready" && total === 0;
+  const options = ORDERS_FILTERS.map((option) => ({
+    ...option,
+    count: filterOrders(orders, option.value).length,
+  }));
 
   return (
     <Card
@@ -40,28 +45,23 @@ const OrdersHistory = ({ orders, status, filter, onFilterChange }: OrdersHistory
         <p role="alert">Не удалось загрузить заказы. Обновите страницу и попробуйте снова.</p>
       )}
 
-      {status === "ready" && total === 0 && (
-        <p className={styles.empty}>Заказов пока нет — всё впереди.</p>
-      )}
+      {empty && <p className={styles.empty}>Заказов пока нет — всё впереди.</p>}
 
       {total > 0 && (
         <>
           <div className={styles.filters}>
-            {ORDERS_FILTERS.map((option) => {
-              const count = filterOrders(orders, option.value).length;
-
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  className={cn(styles.filter, option.value === filter && styles.active)}
-                  onClick={() => onFilterChange(option.value)}
-                >
-                  {option.label}
-                  <span className={styles.count}>{count}</span>
-                </button>
-              );
-            })}
+            {options.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                className={cn(styles.filter, option.value === filter && styles.active)}
+                aria-pressed={option.value === filter}
+                onClick={() => onFilterChange(option.value)}
+              >
+                {option.label}
+                <span className={styles.count}>{option.count}</span>
+              </button>
+            ))}
           </div>
 
           <ul className={styles.list}>

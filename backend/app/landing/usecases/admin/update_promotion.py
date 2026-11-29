@@ -1,26 +1,29 @@
+"""Сохранение текстов рекламного блока."""
+
 from app.landing.admin_repo import AdminLandingRepository
-from app.landing.admin_schemas import PromotionUpdateSchema
-from app.landing.schemas import PromotionSchema
+from app.landing.admin_schemas import AdminPromotionIn
+from app.landing.schemas import PromotionOut
 
 
 class UpdatePromotionUseCase:
-    """Настройки рекламного блока."""
+    """Обновить рекламный блок."""
 
     def __init__(self, landing: AdminLandingRepository) -> None:
         """Подключить главную страницу."""
 
         self.landing = landing
 
-    async def execute(self, payload: PromotionUpdateSchema) -> PromotionSchema:
-        """Обновить рекламный блок."""
+    async def execute(self, payload: AdminPromotionIn) -> PromotionOut:
+        """Сохранить тексты и показ акции. Картинка остаётся прежней."""
 
-        promotion = await self.landing.edit_promotion()
+        promotion = await self.landing.lock_or_create_promotion()
+
         promotion.label = payload.label
         promotion.title = payload.title
         promotion.text = payload.text
         promotion.button_label = payload.button_label
         promotion.button_url = payload.button_url
         promotion.is_visible = payload.is_visible
-
         await self.landing.save(promotion)
-        return PromotionSchema.model_validate(promotion)
+
+        return PromotionOut.from_promotion(promotion)

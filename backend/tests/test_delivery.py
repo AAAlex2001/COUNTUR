@@ -1,3 +1,5 @@
+"""Тесты клиента СДЭК и разбора его ответов."""
+
 import asyncio
 import json
 from urllib.parse import parse_qs
@@ -10,7 +12,7 @@ from app.delivery.auth import CdekAuth
 from app.delivery.client import CdekClient
 from app.delivery.exceptions import CarrierUnavailableError, InvalidShipmentError
 from app.delivery.responses import read_city_code, read_tariffs
-from app.delivery.schemas import EstimateRequest
+from app.delivery.schemas import DeliveryEstimateIn
 from app.delivery.usecases.estimate_delivery import EstimateDeliveryUseCase
 
 
@@ -35,13 +37,13 @@ def test_tariffs_refresh_rejected_token_and_reuse_replacement():
         assert payload["to_location"] == {"code": 268}
         assert payload["packages"] == [{"weight": 1500, "length": 30, "width": 20, "height": 10}]
         tariff = {"tariff_code": 1, "tariff_name": "Склад", "period_min": 2, "period_max": 4}
-        return Response(
-            200, json={"tariff_codes": [dict(tariff, delivery_sum=p) for p in (600, 300)]}
-        )
+        expensive = {**tariff, "delivery_sum": 600}
+        cheap = {**tariff, "delivery_sum": 300}
+        return Response(200, json={"tariff_codes": [expensive, cheap]})
 
     async def calculate():
         auth = CdekAuth("account", SecretStr("secret"))
-        shipment = EstimateRequest(city=" Омск ", weight=1500, length=30, width=20, height=10)
+        shipment = DeliveryEstimateIn(city=" Омск ", weight=1500, length=30, width=20, height=10)
         async with AsyncClient(
             base_url="https://example.test/", transport=MockTransport(respond)
         ) as client:
@@ -133,3 +135,21 @@ def test_tariff_response_distinguishes_invalid_shipment_from_carrier_failure(
 
     with pytest.raises(exception):
         read_tariffs(response)
+
+
+def test_rejected_credentials_make_carrier_unavailable(caplog):
+    def respond(request: Request) -> Response:
+        assert request.url.path.endswith("/oauth/token")
+        return Response(401, json={"error": "invalid_client"})
+
+    async def find():
+        async with AsyncClient(
+            base_url="https://example.test/", transport=MockTransport(respond)
+        ) as client:
+            carrier = CdekClient(client, CdekAuth("account", SecretStr("secret")))
+            return await carrier.find_city_code("Омск")
+
+    with pytest.raises(CarrierUnavailableError, match="не подтвердил авторизацию"):
+        asyncio.run(find())
+    assert "oauth/token: HTTP 401" in caplog.text
+    assert "secret" not in caplog.text

@@ -29,12 +29,14 @@ type RatingProps = {
 /** Звёзды и подпись «4.9 · 48 отзывов». compact — короткая подпись для карточки. */
 const Rating = ({ rating, reviewsCount, compact }: RatingProps) => {
   const reviews = plural(reviewsCount, ["отзыв", "отзыва", "отзывов"]);
-  const summary = compact ? `${rating} · ${reviewsCount}` : `${rating} · ${reviewsCount} ${reviews}`;
+  const count = compact ? `${reviewsCount}` : `${reviewsCount} ${reviews}`;
+  const summary = rating === null ? "Нет отзывов" : `${rating} · ${count}`;
+  const starsSize = compact ? "sm" : "md";
 
   return (
     <div className={cn(styles.rating, compact && styles.compact)}>
-      <Stars rating={Number(rating)} size={compact ? "sm" : "md"} />
-      <span className={styles.summary}>{rating === null ? "Нет отзывов" : summary}</span>
+      <Stars rating={Number(rating)} size={starsSize} />
+      <span className={styles.summary}>{summary}</span>
     </div>
   );
 };

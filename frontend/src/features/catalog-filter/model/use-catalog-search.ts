@@ -6,18 +6,24 @@ import { useCatalogParams } from "./catalog-params";
 const DEBOUNCE_MS = 400;
 const MIN_QUERY_LENGTH = 2;
 
+/** Набранный текст и строка поиска из адреса, при которой его начали набирать. */
+type Draft = {
+  query: string;
+  text: string;
+};
+
 /** Синхронизировать строку поиска с адресом после паузы или по Enter. */
-export function useCatalogSearch() {
+export const useCatalogSearch = () => {
   const { searchParams, update } = useCatalogParams();
   const query = searchParams.get("q") ?? "";
-  const [draft, setDraft] = useState<{ query: string; text: string } | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
 
+  // Поиск в адресе сменился (применили или сбросили фильтры) — черновик больше не нужен.
   if (draft && draft.query !== query) setDraft(null);
 
-  const value = draft?.text ?? query;
-
-  const text = value.trim();
-  const search = text.length >= MIN_QUERY_LENGTH ? text : "";
+  const value = draft ? draft.text : query;
+  const trimmed = value.trim();
+  const search = trimmed.length >= MIN_QUERY_LENGTH ? trimmed : "";
 
   useEffect(() => {
     if (!draft || search === query) return;
@@ -26,15 +32,13 @@ export function useCatalogSearch() {
     return () => clearTimeout(timer);
   }, [draft, query, search, update]);
 
-  /** Применить поиск сразу при нажатии Enter. */
-  function apply() {
-    if (search !== query) update({ q: search || null });
-  }
-
   /** Сохранить набираемый текст до применения поиска. */
-  function change(text: string) {
-    setDraft({ query, text });
-  }
+  const change = (text: string) => setDraft({ query, text });
+
+  /** Применить поиск сразу при нажатии Enter. */
+  const apply = () => {
+    if (search !== query) update({ q: search || null });
+  };
 
   return { value, change, apply };
-}
+};

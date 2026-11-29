@@ -1,5 +1,6 @@
 import type { User } from "../model/types";
 
+/** Адрес личного кабинета. */
 export const ACCOUNT_PATH = "/account";
 
 /** Номер клиента вида CT-000241. */

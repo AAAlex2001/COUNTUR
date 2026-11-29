@@ -1,12 +1,18 @@
 import type { FeedbackFields } from "@/entities/feedback";
 import type { FeedbackAction, FeedbackState } from "./types";
 
-export const EMPTY_FIELDS: FeedbackFields = {
+const EMPTY_FIELDS: FeedbackFields = {
   name: "",
   email: "",
   subject: "",
   message: "",
   consent: false,
+};
+
+export const INITIAL_FEEDBACK: FeedbackState = {
+  fields: EMPTY_FIELDS,
+  pending: false,
+  sent: false,
 };
 
 /** Обновляет форму обращения и результат отправки. */
@@ -24,7 +30,7 @@ export const feedbackReducer = (state: FeedbackState, action: FeedbackAction): F
     case "send/error":
       return { ...state, pending: false };
 
-    case "reset":
+    case "form/reset":
       return { ...state, sent: false };
 
     default:

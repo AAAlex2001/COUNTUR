@@ -1,3 +1,5 @@
+"""Сборка сценариев подборок для админки."""
+
 from app.catalog.products_repo import ProductRepository
 from app.collections.admin_repo import AdminCollectionRepository
 from app.collections.usecases.admin.create_collection import CreateCollectionUseCase

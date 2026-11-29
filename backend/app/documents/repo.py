@@ -1,3 +1,5 @@
+"""Чтение документов для сайта."""
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -15,4 +17,5 @@ class DocumentRepository:
     async def get_by_slug(self, slug: str) -> Document | None:
         """Найти документ по адресу."""
 
-        return await self.db.scalar(select(Document).where(Document.slug == slug))
+        query = select(Document).where(Document.slug == slug)
+        return await self.db.scalar(query)

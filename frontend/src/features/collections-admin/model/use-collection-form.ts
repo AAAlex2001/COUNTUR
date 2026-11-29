@@ -2,41 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import { useReducer } from "react";
-import {
-  createCollection,
-  updateCollection,
-  type AdminCollection,
-  type CollectionPayload,
-} from "@/entities/collection";
+import { createCollection, updateCollection, type AdminCollection } from "@/entities/collection";
 import type { ProductCardData } from "@/entities/product";
 import { adminCollectionPath } from "@/shared/lib/admin-paths";
 import { errorMessage, INVALID_FORM_MESSAGE } from "@/shared/lib/errors";
 import { useToast } from "@/shared/ui/toaster";
-import { formReducer } from "./reducers";
+import { collectionFields, collectionPayload } from "./collection-fields";
+import { formReducer } from "./reducer";
 import type { CollectionFields } from "./types";
 import { validateCollection } from "./validate";
-
-/** Поля формы из подборки. Для новой — пустые с показом на главной. */
-const toFields = (collection: AdminCollection | null): CollectionFields => ({
-  title: collection?.title ?? "",
-  description: collection?.description ?? "",
-  showOnHome: collection?.show_on_home ?? true,
-  showInCatalog: collection?.show_in_catalog ?? false,
-  isActive: collection?.is_active ?? true,
-  sortOrder: String(collection?.sort_order ?? 0),
-  products: collection?.products ?? [],
-});
-
-/** Данные для API из полей формы. */
-const toPayload = (fields: CollectionFields): CollectionPayload => ({
-  title: fields.title.trim(),
-  description: fields.description.trim() || null,
-  show_on_home: fields.showOnHome,
-  show_in_catalog: fields.showInCatalog,
-  is_active: fields.isActive,
-  sort_order: Number(fields.sortOrder) || 0,
-  product_ids: fields.products.map((product) => product.id),
-});
 
 /** Форма подборки: поля, состав и сохранение. */
 export const useCollectionForm = (
@@ -46,7 +20,7 @@ export const useCollectionForm = (
   const router = useRouter();
   const toast = useToast();
   const [state, dispatch] = useReducer(formReducer, {
-    fields: toFields(collection),
+    fields: collectionFields(collection),
     pending: false,
     showErrors: false,
   });
@@ -56,6 +30,7 @@ export const useCollectionForm = (
   const change = (changes: Partial<CollectionFields>) =>
     dispatch({ type: "fields/change", changes });
 
+  /** Добавить товар в состав. Уже добавленный товар не повторяется. */
   const addProduct = (product: ProductCardData) => {
     if (fields.products.some((item) => item.id === product.id)) return;
 
@@ -65,31 +40,51 @@ export const useCollectionForm = (
   const removeProduct = (productId: number) =>
     change({ products: fields.products.filter((product) => product.id !== productId) });
 
-  /** Сохранить подборку. Новая создаётся и открывается на редактирование. */
+  /** Сохранить изменения существующей подборки. */
+  const update = async (current: AdminCollection) => {
+    dispatch({ type: "save/start" });
+
+    try {
+      onSaved(await updateCollection(current.id, collectionPayload(fields)));
+      dispatch({ type: "save/success" });
+      toast({ text: "Подборка сохранена" });
+    } catch (failure) {
+      dispatch({ type: "save/error" });
+      toast({ text: errorMessage(failure, "Не удалось сохранить подборку"), tone: "error" });
+    }
+  };
+
+  /** Создать подборку и открыть её на редактирование. */
+  const create = async () => {
+    dispatch({ type: "save/start" });
+
+    try {
+      const created = await createCollection(collectionPayload(fields));
+      toast({ text: "Подборка создана" });
+      router.replace(adminCollectionPath(created.id));
+    } catch (failure) {
+      dispatch({ type: "save/error" });
+      toast({ text: errorMessage(failure, "Не удалось сохранить подборку"), tone: "error" });
+    }
+  };
+
+  /** Проверить поля и сохранить подборку. Повторная отправка во время запроса ничего не делает. */
   const save = async () => {
-    if (Object.keys(validateCollection(fields)).length) {
+    if (state.pending) return;
+
+    const invalid = Object.keys(validateCollection(fields)).length > 0;
+    if (invalid) {
       dispatch({ type: "errors/show" });
       toast({ text: INVALID_FORM_MESSAGE, tone: "error" });
       return;
     }
 
-    dispatch({ type: "save/start" });
-
-    try {
-      if (collection) {
-        onSaved(await updateCollection(collection.id, toPayload(fields)));
-        toast({ text: "Подборка сохранена" });
-        dispatch({ type: "save/finish" });
-      } else {
-        const created = await createCollection(toPayload(fields));
-
-        toast({ text: "Подборка создана" });
-        router.replace(adminCollectionPath(created.id));
-      }
-    } catch (failure) {
-      toast({ text: errorMessage(failure, "Не удалось сохранить подборку"), tone: "error" });
-      dispatch({ type: "save/finish" });
+    if (collection) {
+      await update(collection);
+      return;
     }
+
+    await create();
   };
 
   return { state, errors, change, addProduct, removeProduct, save };

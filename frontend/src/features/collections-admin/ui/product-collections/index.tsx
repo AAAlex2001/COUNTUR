@@ -15,7 +15,9 @@ type ProductCollectionsProps = {
 /** Подборки, в которые входит товар. Состав меняется на странице подборки. */
 const ProductCollections = ({ productId }: ProductCollectionsProps) => {
   const { collections, failed } = useCollectionsList();
-  const included = collections?.filter((collection) => collection.product_ids.includes(productId));
+  const included = (collections ?? []).filter((collection) => collection.product_ids.includes(productId));
+  const loading = !collections && !failed;
+  const isEmpty = collections !== null && included.length === 0;
 
   return (
     <Panel
@@ -28,13 +30,11 @@ const ProductCollections = ({ productId }: ProductCollectionsProps) => {
     >
       {failed && <p className={styles.error}>Не удалось загрузить подборки.</p>}
 
-      {!included && !failed && <Loader className={styles.loader} />}
+      {loading && <Loader className={styles.loader} />}
 
-      {included && included.length === 0 && (
-        <p className={styles.empty}>Товар пока не входит ни в одну подборку.</p>
-      )}
+      {isEmpty && <p className={styles.empty}>Товар пока не входит ни в одну подборку.</p>}
 
-      {included && included.length > 0 && (
+      {included.length > 0 && (
         <ul className={styles.list}>
           {included.map((collection) => (
             <li key={collection.id}>

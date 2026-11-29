@@ -1,6 +1,7 @@
-import { internalFetch } from "@/shared/api/server";
+import { getServerResponse } from "@/shared/api/server";
 import type { Product, ReviewList } from "../model/types";
 
+/** Сколько отзывов показывать на одной странице. */
 export const REVIEWS_PER_PAGE = 10;
 
 const EMPTY_REVIEWS: ReviewList = { reviews: [], total: 0 };
@@ -8,11 +9,9 @@ const EMPTY_REVIEWS: ReviewList = { reviews: [], total: 0 };
 /** Товар по slug. null, если товара нет или бэкенд недоступен. */
 export const getProduct = async (slug: string): Promise<Product | null> => {
   try {
-    const response = await internalFetch(`/v1/products/${encodeURIComponent(slug)}`, {
-      cache: "no-store",
-    });
+    const response = await getServerResponse(`/v1/products/${encodeURIComponent(slug)}`);
 
-    return response.ok ? await response.json() : null;
+    return await response.json();
   } catch {
     return null;
   }
@@ -21,12 +20,9 @@ export const getProduct = async (slug: string): Promise<Product | null> => {
 /** Первая страница отзывов товара. */
 export const getProductReviews = async (slug: string): Promise<ReviewList> => {
   try {
-    const response = await internalFetch(
-      `/v1/products/${encodeURIComponent(slug)}/reviews?limit=${REVIEWS_PER_PAGE}`,
-      { cache: "no-store" },
-    );
+    const response = await getServerResponse(`/v1/products/${encodeURIComponent(slug)}/reviews?limit=${REVIEWS_PER_PAGE}`);
 
-    return response.ok ? await response.json() : EMPTY_REVIEWS;
+    return await response.json();
   } catch {
     return EMPTY_REVIEWS;
   }

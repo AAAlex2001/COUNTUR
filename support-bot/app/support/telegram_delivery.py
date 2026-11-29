@@ -1,3 +1,5 @@
+"""Отправка сообщений в Telegram."""
+
 from app.support.keyboards import reply_button
 from requests import RequestException
 from telebot import TeleBot

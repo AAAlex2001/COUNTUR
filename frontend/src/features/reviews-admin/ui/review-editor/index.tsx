@@ -1,3 +1,4 @@
+import type { FormEvent } from "react";
 import Button from "@/shared/ui/button";
 import Dropdown from "@/shared/ui/dropdown";
 import Field from "@/shared/ui/field";
@@ -18,54 +19,54 @@ type ReviewEditorProps = {
 };
 
 /** Правка отзыва на месте: автор, оценка и текст. */
-const ReviewEditor = ({ fields, pending, onChange, onSave, onCancel }: ReviewEditorProps) => (
-  <form
-    className={styles.editor}
-    inert={pending}
-    onSubmit={(event) => {
-      event.preventDefault();
-      onSave();
-    }}
-  >
-    <FieldGrid>
-      <Field label="Автор">
-        <Input
-          ariaLabel="Автор отзыва"
-          maxLength={100}
-          value={fields.author}
-          onChange={(author) => onChange({ author })}
-        />
-      </Field>
+const ReviewEditor = ({ fields, pending, onChange, onSave, onCancel }: ReviewEditorProps) => {
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    onSave();
+  };
 
-      <Field label="Оценка">
-        <Dropdown
-          label="Оценка"
-          value={fields.rating}
-          options={RATING_OPTIONS}
-          onChange={(rating) => onChange({ rating })}
-        />
-      </Field>
+  return (
+    <form className={styles.editor} inert={pending} onSubmit={handleSubmit}>
+      <FieldGrid>
+        <Field label="Автор">
+          <Input
+            ariaLabel="Автор отзыва"
+            maxLength={100}
+            value={fields.author}
+            onChange={(author) => onChange({ author })}
+          />
+        </Field>
 
-      <Field label="Текст" wide>
-        <Textarea
-          ariaLabel="Текст отзыва"
-          maxLength={5000}
-          value={fields.text}
-          onChange={(text) => onChange({ text })}
-        />
-      </Field>
-    </FieldGrid>
+        <Field label="Оценка">
+          <Dropdown
+            label="Оценка"
+            value={fields.rating}
+            options={RATING_OPTIONS}
+            onChange={(rating) => onChange({ rating })}
+          />
+        </Field>
 
-    <div className={styles.actions}>
-      <Button type="submit" loading={pending}>
-        Сохранить
-      </Button>
+        <Field label="Текст" wide>
+          <Textarea
+            ariaLabel="Текст отзыва"
+            maxLength={5000}
+            value={fields.text}
+            onChange={(text) => onChange({ text })}
+          />
+        </Field>
+      </FieldGrid>
 
-      <Button variant="outline" disabled={pending} onClick={onCancel}>
-        Отмена
-      </Button>
-    </div>
-  </form>
-);
+      <div className={styles.actions}>
+        <Button type="submit" loading={pending}>
+          Сохранить
+        </Button>
+
+        <Button variant="outline" disabled={pending} onClick={onCancel}>
+          Отмена
+        </Button>
+      </div>
+    </form>
+  );
+};
 
 export default ReviewEditor;

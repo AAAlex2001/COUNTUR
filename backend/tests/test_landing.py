@@ -10,10 +10,10 @@ from PIL import Image
 
 from app.core import uploads
 from app.core.config import Settings
-from app.core.uploads import UploadError
-from app.landing.admin_schemas import HeroContentUpdateSchema, PromotionUpdateSchema
-from app.landing.content import HeroStatisticSchema
+from app.core.exceptions import UploadError
+from app.landing.admin_schemas import AdminHeroContentIn, AdminHeroStatisticIn, AdminPromotionIn
 from app.landing.models import Hero, HeroContent, Promotion
+from app.landing.schemas import HeroStatisticOut
 from app.landing.usecases.admin.delete_hero_image import DeleteHeroImageUseCase
 from app.landing.usecases.admin.set_hero_image import SetHeroImageUseCase
 from app.landing.usecases.admin.set_promotion_image import SetPromotionImageUseCase
@@ -30,13 +30,15 @@ class FakeRepository:
     async def lock_hero(self):
         return self.item
 
-    async def edit_hero(self):
-        return self.item or Hero(id=1)
+    async def lock_or_create_hero(self):
+        if self.item is None:
+            return Hero(id=1)
+        return self.item
 
     async def get_hero_content(self):
         return self.item
 
-    async def edit_promotion(self):
+    async def lock_or_create_promotion(self):
         if self.item is None:
             self.item = Promotion(
                 label="", title="", text="", button_label="", button_url="", is_visible=False
@@ -45,8 +47,6 @@ class FakeRepository:
 
     async def save(self, item):
         self.item = item
-
-        return item
 
 
 def make_upload(content: bytes) -> UploadFile:
@@ -138,7 +138,7 @@ def test_delete_hero_image_when_hero_is_absent_returns_empty_image() -> None:
 
 def test_promotion_update_keeps_image_and_image_keeps_texts(media_dir: Path) -> None:
     promotions = FakeRepository()
-    payload = PromotionUpdateSchema(title="До −30% на видеокарты", is_visible=True)
+    payload = AdminPromotionIn(title="До −30% на видеокарты", is_visible=True)
 
     asyncio.run(UpdatePromotionUseCase(promotions).execute(payload))
     with_image = asyncio.run(SetPromotionImageUseCase(promotions).execute(make_upload(png_bytes())))
@@ -147,7 +147,7 @@ def test_promotion_update_keeps_image_and_image_keeps_texts(media_dir: Path) -> 
     assert with_image.is_visible is True
 
     hidden = asyncio.run(
-        UpdatePromotionUseCase(promotions).execute(PromotionUpdateSchema(title="Новая акция"))
+        UpdatePromotionUseCase(promotions).execute(AdminPromotionIn(title="Новая акция"))
     )
 
     assert hidden.title == "Новая акция"
@@ -159,7 +159,7 @@ def test_promotion_update_keeps_image_and_image_keeps_texts(media_dir: Path) -> 
 def test_clear_hero_text_and_remove_empty_statistics():
     repository = FakeRepository()
     repository.item = HeroContent(title="Предыдущий заголовок")
-    content = HeroContentUpdateSchema(
+    content = AdminHeroContentIn(
         is_visible=False,
         title="",
         overline="",
@@ -169,8 +169,8 @@ def test_clear_hero_text_and_remove_empty_statistics():
         image_alt="",
         image_badge="",
         statistics=[
-            HeroStatisticSchema(value="", label=""),
-            HeroStatisticSchema(value="24/7", label="Поддержка"),
+            AdminHeroStatisticIn(value="", label=""),
+            AdminHeroStatisticIn(value="24/7", label="Поддержка"),
         ],
     )
 
@@ -179,4 +179,4 @@ def test_clear_hero_text_and_remove_empty_statistics():
     assert saved.title == ""
     assert saved.description == "Новый подзаголовок"
     assert saved.is_visible is False
-    assert saved.statistics == [HeroStatisticSchema(value="24/7", label="Поддержка")]
+    assert saved.statistics == [HeroStatisticOut(value="24/7", label="Поддержка")]

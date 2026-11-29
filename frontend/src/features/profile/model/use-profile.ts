@@ -4,8 +4,9 @@ import { useReducer } from "react";
 import { useUser, type User } from "@/entities/user";
 import { errorMessage } from "@/shared/lib/errors";
 import { useToast } from "@/shared/ui/toaster";
-import { profileReducer } from "./reducers";
+import { profileReducer } from "./reducer";
 import type { ProfileFields } from "./types";
+import { validateProfile } from "./validate";
 
 /** Поля формы из профиля. */
 const toFields = (user: User): ProfileFields => ({
@@ -24,14 +25,20 @@ export const useProfile = (user: User) => {
     pending: false,
   });
 
+  /** Изменить поля формы. */
   const change = (changes: Partial<ProfileFields>) => dispatch({ type: "fields/change", changes });
+  /** Вернуть поля к сохранённому профилю. */
   const reset = () => dispatch({ type: "fields/reset", fields: toFields(user) });
 
+  /** Проверить имя и сохранить личные данные. */
   const save = async () => {
-    const { fields } = state;
+    if (state.pending) return;
 
-    if (!fields.name.trim()) {
-      toast({ text: "Укажите имя", tone: "error" });
+    const { fields } = state;
+    const error = validateProfile(fields);
+
+    if (error) {
+      toast({ text: error, tone: "error" });
 
       return;
     }
@@ -46,12 +53,11 @@ export const useProfile = (user: User) => {
         email: fields.email,
       });
 
-      dispatch({ type: "fields/reset", fields: toFields(updated) });
+      dispatch({ type: "save/success", fields: toFields(updated) });
       toast({ text: "Данные сохранены" });
     } catch (failure) {
+      dispatch({ type: "save/error" });
       toast({ text: errorMessage(failure, "Не удалось сохранить данные"), tone: "error" });
-    } finally {
-      dispatch({ type: "save/finish" });
     }
   };
 

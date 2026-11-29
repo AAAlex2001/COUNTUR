@@ -1,53 +1,57 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useReducer, useState } from "react";
 import { fetchUserOrders, updateOrder, type Order, type OrderChanges } from "@/entities/order";
 import { errorMessage } from "@/shared/lib/errors";
 import { useToast } from "@/shared/ui/toaster";
-import { PAGE_SIZE, useUserPage } from "./use-user-page";
+import { INITIAL_PAGE, pageReducer } from "./reducer";
 
-/** Загрузить заказы покупателя для админки. */
-export function useUserOrders(userId: number) {
+const PAGE_SIZE = 10;
+
+/** Заказы покупателя в админке: листание и смена статусов и трек-номера. */
+export const useUserOrders = (userId: number) => {
+  const toast = useToast();
   const [items, setItems] = useState<Order[]>([]);
   const [savingIds, setSavingIds] = useState<number[]>([]);
-  const toast = useToast();
-
-  const { state, pages, openPage, dispatch } = useUserPage();
-  const page = state.page;
+  const [state, dispatch] = useReducer(pageReducer, INITIAL_PAGE);
+  const { page, loading } = state;
 
   useEffect(() => {
+    if (!loading) return;
     const controller = new AbortController();
-    const offset = (page - 1) * PAGE_SIZE;
 
-    fetchUserOrders(userId, PAGE_SIZE, offset, controller.signal)
+    fetchUserOrders(userId, PAGE_SIZE, (page - 1) * PAGE_SIZE, controller.signal)
       .then((result) => {
         if (controller.signal.aborted) return;
         setItems(result.orders);
-        dispatch({ type: "loaded", total: result.total });
+        dispatch({ type: "load/success", total: result.total });
       })
       .catch(() => {
-        if (!controller.signal.aborted) dispatch({ type: "failed" });
+        if (!controller.signal.aborted) dispatch({ type: "load/error" });
       });
 
     return () => controller.abort();
-  }, [userId, page, dispatch]);
+  }, [userId, page, loading]);
 
+  const openPage = (nextPage: number) => dispatch({ type: "load/start", page: nextPage });
+  const pages = Math.ceil(state.total / PAGE_SIZE);
 
-  /** Сохранить изменения заказа. */
-  async function save(orderId: number, changes: OrderChanges) {
+  /** Сохранить изменения заказа. Повторное изменение того же заказа во время запроса ничего не делает. */
+  const save = async (orderId: number, changes: OrderChanges) => {
     if (savingIds.includes(orderId)) return;
+
     setSavingIds((ids) => [...ids, orderId]);
 
     try {
       const updated = await updateOrder(orderId, changes);
-      setItems((orders) => orders.map((order) => order.id === orderId ? updated : order));
+      setItems((orders) => orders.map((order) => (order.id === orderId ? updated : order)));
       toast({ text: "Заказ обновлён" });
-    } catch (error) {
-      toast({ text: errorMessage(error, "Не удалось изменить заказ"), tone: "error" });
+    } catch (failure) {
+      toast({ text: errorMessage(failure, "Не удалось изменить заказ"), tone: "error" });
     } finally {
       setSavingIds((ids) => ids.filter((id) => id !== orderId));
     }
-  }
+  };
 
   return { state, pages, openPage, items, savingIds, save };
-}
+};

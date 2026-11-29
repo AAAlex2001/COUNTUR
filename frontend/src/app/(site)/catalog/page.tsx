@@ -5,11 +5,11 @@ import {
   CATALOG_PATH,
   CATALOG_PAGE_SIZE,
   catalogPage,
+  catalogUrl,
   categoryPath,
   getCatalogFilters,
   getCategories,
   getProducts,
-  paramValues,
   type SearchParams,
 } from "@/entities/product";
 import Catalog from "@/widgets/catalog";
@@ -26,59 +26,60 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const params = await searchParams;
   const categorySlug = typeof params.category === "string" ? params.category : null;
   const filtered = Object.keys(params).some((name) => name !== "category");
+  const robots = filtered ? { index: false, follow: true } : undefined;
 
-  const category = categorySlug
-    ? (await getCategories()).find((item) => item.slug === categorySlug)
-    : undefined;
+  const categories = categorySlug ? await getCategories() : [];
+  const category = categories.find((item) => item.slug === categorySlug);
+
+  if (!category) {
+    return {
+      title: "Каталог комплектующих",
+      description: "Процессоры, видеокарты, материнские платы и другие комплектующие для сборки ПК",
+      alternates: { canonical: CATALOG_PATH },
+      robots,
+    };
+  }
 
   return {
-    title: category ? category.name : "Каталог комплектующих",
-    description: category
-      ? `${category.name} в COUNTUR: цены, характеристики, наличие. Подбор комплектующих для сборки ПК.`
-      : "Процессоры, видеокарты, материнские платы и другие комплектующие для сборки ПК",
-    alternates: { canonical: category ? categoryPath(category.slug) : CATALOG_PATH },
-    robots: filtered ? { index: false, follow: true } : undefined,
+    title: category.name,
+    description: `${category.name} в COUNTUR: цены, характеристики, наличие. Подбор комплектующих для сборки ПК.`,
+    alternates: { canonical: categoryPath(category.slug) },
+    robots,
   };
 }
 
 /** Каталог. Фильтры по характеристикам бэкенд отдаёт только для одной выбранной категории. */
 export default async function CatalogRoute({ searchParams }: Props) {
   const params = await searchParams;
-  const category = typeof params.category === "string" ? params.category : null;
+  const categorySlug = typeof params.category === "string" ? params.category : null;
 
   const [list, categories, filters, collections] = await Promise.all([
     getProducts(params),
     getCategories(),
-    getCatalogFilters(category),
+    getCatalogFilters(categorySlug),
     getCollections("catalog"),
   ]);
 
   const lastPage = Math.ceil(list.total / CATALOG_PAGE_SIZE);
+  const pageAfterLast = lastPage > 0 && catalogPage(params.page) > lastPage;
 
-  if (lastPage > 0 && catalogPage(params.page) > lastPage) {
-    const query = new URLSearchParams();
+  if (pageAfterLast) redirect(catalogUrl(params, lastPage));
 
-    for (const [name, value] of Object.entries(params)) {
-      if (name === "page") continue;
-
-      for (const item of paramValues(value)) query.append(name, item);
-    }
-
-    if (lastPage > 1) query.set("page", String(lastPage));
-
-    redirect(query.size ? `${CATALOG_PATH}?${query}` : CATALOG_PATH);
-  }
+  const category = categories.find((item) => item.slug === categorySlug);
+  const view = params.view === "list" ? "list" : "grid";
+  const search = typeof params.q === "string" ? params.q : "";
 
   return (
     <main>
       <Catalog
         actions={ProductCardActions}
         list={list}
+        category={category}
         categories={categories}
         filters={filters}
         collections={collections}
-        view={params.view === "list" ? "list" : "grid"}
-        search={typeof params.q === "string" ? params.q : ""}
+        view={view}
+        search={search}
       />
     </main>
   );

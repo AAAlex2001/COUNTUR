@@ -9,17 +9,17 @@ type DeliveryProps = {
 };
 
 /** Показать доставку и оплату. */
-export default function Delivery({ calculatorAvailable }: DeliveryProps) {
-  return (
-    <section className={styles.page}>
-      <SectionHeading as="h1" title="Доставка и оплата" />
-      <p>Доставляем комплектующие по России. Стоимость и срок зависят от города и размеров посылки.</p>
-      {calculatorAvailable && <EstimateForm />}
+const Delivery = ({ calculatorAvailable }: DeliveryProps) => (
+  <section className={styles.page}>
+    <SectionHeading as="h1" title="Доставка и оплата" />
+    <p>Доставляем комплектующие по России. Стоимость и срок зависят от города и размеров посылки.</p>
+    {calculatorAvailable && <EstimateForm />}
 
-      <SectionHeading title="Оплата заказа" />
-      <Button href={TELEGRAM_SUPPORT_URL} variant="outline" newTab>
-        Уточнить условия оплаты
-      </Button>
-    </section>
-  );
-}
+    <SectionHeading title="Оплата заказа" />
+    <Button href={TELEGRAM_SUPPORT_URL} variant="outline" newTab>
+      Уточнить условия оплаты
+    </Button>
+  </section>
+);
+
+export default Delivery;

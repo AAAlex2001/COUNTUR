@@ -1,5 +1,7 @@
+"""Проверка, включён ли расчёт доставки."""
+
 from app.core.config import Settings
-from app.delivery.schemas import DeliveryAvailability
+from app.delivery.schemas import DeliveryAvailabilityOut
 
 
 class GetDeliveryAvailabilityUseCase:
@@ -10,7 +12,7 @@ class GetDeliveryAvailabilityUseCase:
 
         self.settings = settings
 
-    def execute(self) -> DeliveryAvailability:
+    def execute(self) -> DeliveryAvailabilityOut:
         """Проверить доступность доставки."""
 
-        return DeliveryAvailability(available=self.settings.delivery_enabled)
+        return DeliveryAvailabilityOut.from_settings(self.settings)

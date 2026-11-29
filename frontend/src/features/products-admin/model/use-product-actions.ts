@@ -18,7 +18,10 @@ export const useProductActions = (
   const [confirming, setConfirming] = useState(false);
   const published = product.status === "published";
 
+  /** Опубликовать товар или снять с публикации. */
   const togglePublication = async () => {
+    if (pending) return;
+
     setPending(true);
 
     try {
@@ -31,7 +34,10 @@ export const useProductActions = (
     }
   };
 
+  /** Удалить товар после подтверждения и вернуться к списку. */
   const remove = async () => {
+    if (pending) return;
+
     setConfirming(false);
     setPending(true);
 

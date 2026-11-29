@@ -20,6 +20,7 @@ const AdminShell = ({ children }: AdminShellProps) => {
   const { ready, exit } = useAdminSession();
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = () => setMenuOpen(false);
+  const logo = <Logo href={ADMIN_PRODUCTS_PATH} ariaLabel="COUNTUR — админка" caption="Control panel" />;
 
   if (!ready) {
     return <Loader size="lg" />;
@@ -28,12 +29,12 @@ const AdminShell = ({ children }: AdminShellProps) => {
   return (
     <div className={styles.shell}>
       <aside className={styles.sidebar}>
-        <Logo href={ADMIN_PRODUCTS_PATH} ariaLabel="COUNTUR — админка" caption="Control panel" />
+        {logo}
         <AdminNav onExit={exit} />
       </aside>
 
       <header className={styles.bar}>
-        <Logo href={ADMIN_PRODUCTS_PATH} ariaLabel="COUNTUR — админка" caption="Control panel" />
+        {logo}
 
         <IconButton tone="outline" ariaLabel="Открыть меню" onClick={() => setMenuOpen(true)}>
           <MenuIcon />

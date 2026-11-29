@@ -1,5 +1,6 @@
 "use client";
 
+import type { FormEvent } from "react";
 import { SearchIcon } from "@/shared/ui/icons";
 import Input from "@/shared/ui/input";
 import { useCatalogSearch } from "../../model/use-catalog-search";
@@ -13,15 +14,14 @@ type SearchFilterProps = {
 const SearchFilter = ({ className }: SearchFilterProps) => {
   const { value, change, apply } = useCatalogSearch();
 
+  /** Применить поиск по Enter без перезагрузки страницы. */
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    apply();
+  };
+
   return (
-    <form
-      className={className}
-      role="search"
-      onSubmit={(event) => {
-        event.preventDefault();
-        apply();
-      }}
-    >
+    <form className={className} role="search" onSubmit={handleSubmit}>
       <Input
         className={styles.field}
         type="search"

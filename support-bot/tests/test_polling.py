@@ -120,7 +120,7 @@ def test_failed_handler_keeps_update_pending_until_retry(monkeypatch, caplog):
     assert "RuntimeError" in caplog.text
     assert "private-token" not in caplog.text
     assert "Traceback" not in caplog.text
-    assert "receive" in caplog.text
+    assert "in handle" in caplog.text
 
     polling.receive()
 

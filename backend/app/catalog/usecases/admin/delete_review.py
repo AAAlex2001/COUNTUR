@@ -1,3 +1,5 @@
+"""Сценарий админки: удалить отзыв."""
+
 from app.catalog.admin_reviews_repo import AdminReviewRepository
 from app.catalog.exceptions import ReviewNotFoundError
 
@@ -11,8 +13,17 @@ class DeleteReviewUseCase:
         self.reviews = reviews
 
     async def execute(self, review_id: int) -> None:
-        """Удалить отзыв и обновить рейтинг."""
+        """Удалить отзыв и, если он был виден, пересчитать рейтинг товара."""
 
-        deleted = await self.reviews.delete(review_id)
-        if not deleted:
+        product = await self.reviews.lock_product_of_review(review_id)
+        if product is None:
             raise ReviewNotFoundError(review_id)
+
+        review = await self.reviews.get_by_id(review_id)
+        if review is None:
+            raise ReviewNotFoundError(review_id)
+
+        await self.reviews.delete(review)
+        if review.is_published:
+            await self.reviews.update_product_rating(product)
+        await self.reviews.save()

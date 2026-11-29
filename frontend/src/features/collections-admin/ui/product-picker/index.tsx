@@ -19,6 +19,8 @@ type ProductPickerProps = {
 const ProductPicker = ({ chosenIds, onPick }: ProductPickerProps) => {
   const { state, visible, change, pick, retry } = useProductPicker(onPick);
   const results = state.results.filter((product) => !chosenIds.includes(product.id));
+  const menuOpen = visible && !state.loading;
+  const nothingFound = !state.failed && results.length === 0;
 
   return (
     <div className={styles.picker}>
@@ -34,14 +36,14 @@ const ProductPicker = ({ chosenIds, onPick }: ProductPickerProps) => {
         onChange={change}
       />
 
-      {visible && !state.loading && (
+      {menuOpen && (
         <ul className={styles.menu}>
           {state.failed && (
             <li className={styles.empty}>
               Не удалось загрузить товары. <Button variant="ghost" onClick={retry}>Повторить</Button>
             </li>
           )}
-          {!state.failed && results.length === 0 && <li className={styles.empty}>Ничего не нашлось.</li>}
+          {nothingFound && <li className={styles.empty}>Ничего не нашлось.</li>}
 
           {results.map((product) => (
             <li key={product.id}>

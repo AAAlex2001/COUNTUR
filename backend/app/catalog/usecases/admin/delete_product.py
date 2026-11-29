@@ -1,3 +1,5 @@
+"""Сценарий админки: удалить товар вместе с фото."""
+
 from app.catalog.admin_products_repo import AdminProductRepository
 from app.catalog.exceptions import ProductNotFoundError
 from app.core.uploads import remove_image

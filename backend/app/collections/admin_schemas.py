@@ -1,10 +1,13 @@
+"""Схемы подборок для админки."""
+
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.catalog.product_details import ProductCardSchema
+from app.catalog.schemas import ProductCardOut
+from app.collections.models import Collection
 from app.core.slugs import SLUG_PATTERN
 
 
-class CollectionAdminSchema(BaseModel):
+class AdminCollectionOut(BaseModel):
     """Подборка для админки: со всеми товарами и настройками показа."""
 
     model_config = ConfigDict(from_attributes=True)
@@ -18,10 +21,16 @@ class CollectionAdminSchema(BaseModel):
     is_active: bool = Field(..., description="Включена ли подборка")
     sort_order: int = Field(..., description="Порядок показа")
     product_ids: list[int] = Field(..., description="ID товаров подборки")
-    products: list[ProductCardSchema] = Field(..., description="Товары подборки")
+    products: list[ProductCardOut] = Field(..., description="Товары подборки")
+
+    @classmethod
+    def from_collection(cls, collection: Collection) -> "AdminCollectionOut":
+        """Собрать подборку для админки."""
+
+        return cls.model_validate(collection, from_attributes=True)
 
 
-class CollectionCreateSchema(BaseModel):
+class AdminCollectionCreateIn(BaseModel):
     """Новая подборка. Без slug он составляется из названия."""
 
     title: str = Field(..., min_length=2, max_length=150, description="Название")
@@ -34,7 +43,7 @@ class CollectionCreateSchema(BaseModel):
     product_ids: list[int] = Field(default_factory=list, description="ID товаров подборки")
 
 
-class CollectionUpdateSchema(BaseModel):
+class AdminCollectionUpdateIn(BaseModel):
     """Изменение подборки. Передаются только меняемые поля, product_ids заменяет состав."""
 
     title: str | None = Field(None, min_length=2, max_length=150)

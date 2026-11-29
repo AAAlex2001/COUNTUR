@@ -1,6 +1,6 @@
+import { isEmail } from "@/shared/lib/email";
 import type { ContactFields } from "./types";
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_MIN_DIGITS = 10;
 const PHONE_MAX_DIGITS = 15;
 
@@ -15,7 +15,7 @@ export const validateContacts = (contacts: ContactFields, consent: boolean): str
     return "Укажите телефон в формате +7 999 000-00-00";
   }
 
-  if (!EMAIL_PATTERN.test(contacts.email.trim())) return "Укажите корректный email";
+  if (!isEmail(contacts.email)) return "Укажите корректный email";
   if (!contacts.city.trim()) return "Укажите город";
   if (!consent) return "Нужно согласие на обработку персональных данных";
 

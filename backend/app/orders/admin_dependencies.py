@@ -1,3 +1,5 @@
+"""Сборка сценариев заказов в админке."""
+
 from typing import Annotated
 
 from fastapi import Depends
@@ -16,7 +18,7 @@ def get_list_orders_usecase(
     db: DatabaseSession,
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> ListAdminOrdersUseCase:
-    """Показать заказы магазина."""
+    """Собрать сценарий списка заказов магазина."""
 
     return ListAdminOrdersUseCase(
         orders=AdminOrderRepository(db),
@@ -25,13 +27,13 @@ def get_list_orders_usecase(
 
 
 def get_order_usecase(db: DatabaseSession) -> GetAdminOrderUseCase:
-    """Показать заказ."""
+    """Собрать сценарий просмотра заказа в админке."""
 
     return GetAdminOrderUseCase(orders=AdminOrderRepository(db))
 
 
 def get_update_order_status_usecase(db: DatabaseSession) -> UpdateOrderStatusUseCase:
-    """Сценарий изменения статусов заказа."""
+    """Собрать сценарий изменения статусов заказа."""
 
     return UpdateOrderStatusUseCase(
         orders=AdminOrderRepository(db),

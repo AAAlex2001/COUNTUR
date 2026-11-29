@@ -1,3 +1,5 @@
+"""Таблица подписок на поступление."""
+
 from datetime import datetime
 
 from sqlalchemy import DateTime, ForeignKey, func

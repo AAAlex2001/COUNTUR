@@ -1,3 +1,5 @@
+"""HTTP-маршруты витрины каталога."""
+
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
@@ -10,12 +12,14 @@ from app.catalog.dependencies import (
     get_products_sitemap_usecase,
     get_products_usecase,
 )
-from app.catalog.product_details import ProductListSchema, ProductSchema, ReviewListSchema
 from app.catalog.schemas import (
-    CatalogFiltersSchema,
-    CatalogQuery,
-    CategorySchema,
-    SitemapEntrySchema,
+    CatalogFiltersOut,
+    CatalogQueryIn,
+    CategoryOut,
+    ProductListOut,
+    ProductOut,
+    ReviewListOut,
+    SitemapEntryOut,
 )
 from app.catalog.usecases.get_catalog_filters import GetCatalogFiltersUseCase
 from app.catalog.usecases.get_categories import GetCategoriesUseCase
@@ -30,7 +34,7 @@ router = APIRouter(tags=["catalog"])
 @router.get("/categories")
 async def get_categories(
     usecase: Annotated[GetCategoriesUseCase, Depends(get_categories_usecase)],
-) -> list[CategorySchema]:
+) -> list[CategoryOut]:
     """Категории каталога с количеством товаров в каждой."""
 
     return await usecase.execute()
@@ -40,7 +44,7 @@ async def get_categories(
 async def get_catalog_filters(
     usecase: Annotated[GetCatalogFiltersUseCase, Depends(get_catalog_filters_usecase)],
     category: Annotated[str | None, Query(description="Slug категории")] = None,
-) -> CatalogFiltersSchema:
+) -> CatalogFiltersOut:
     """Что показать в панели фильтров: диапазон цен, бренды, характеристики категории."""
 
     return await usecase.execute(category)
@@ -48,9 +52,9 @@ async def get_catalog_filters(
 
 @router.get("/products")
 async def get_products(
-    query: Annotated[CatalogQuery, Query()],
+    query: Annotated[CatalogQueryIn, Query()],
     usecase: Annotated[GetProductsUseCase, Depends(get_products_usecase)],
-) -> ProductListSchema:
+) -> ProductListOut:
     """Получить товары каталога."""
 
     return await usecase.execute(query)
@@ -59,7 +63,7 @@ async def get_products(
 @router.get("/products/sitemap")
 async def get_products_sitemap(
     usecase: Annotated[GetProductsSitemapUseCase, Depends(get_products_sitemap_usecase)],
-) -> list[SitemapEntrySchema]:
+) -> list[SitemapEntryOut]:
     """Адреса всех опубликованных товаров для карты сайта."""
 
     return await usecase.execute()
@@ -69,7 +73,7 @@ async def get_products_sitemap(
 async def get_product(
     slug: str,
     usecase: Annotated[GetProductUseCase, Depends(get_product_usecase)],
-) -> ProductSchema:
+) -> ProductOut:
     """Товар целиком: фото, описание, характеристики."""
 
     return await usecase.execute(slug)
@@ -81,7 +85,7 @@ async def get_product_reviews(
     usecase: Annotated[GetProductReviewsUseCase, Depends(get_product_reviews_usecase)],
     limit: Annotated[int, Query(ge=1, le=50)] = 10,
     offset: Annotated[int, Query(ge=0)] = 0,
-) -> ReviewListSchema:
+) -> ReviewListOut:
     """Опубликованные отзывы товара, свежие первыми."""
 
     return await usecase.execute(slug, limit, offset)

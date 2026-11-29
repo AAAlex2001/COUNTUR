@@ -39,14 +39,14 @@
   pointer-events: none;
 }
 
+.front {
+  z-index: 1;
+}
+
 .thumb::-webkit-slider-runnable-track {
   height: 12px;
 
   background: transparent;
-}
-
-.front {
-  z-index: 1;
 }
 
 .thumb::-webkit-slider-thumb {

@@ -14,8 +14,9 @@ const Hero = ({ imageUrl, content }: HeroProps) => {
   const hasText = Boolean(content.overline || content.title || content.description);
   const hasStatistics = content.statistics.length > 0;
   const hasCopy = hasText || hasActions || hasStatistics;
+  const isEmpty = !hasCopy && !imageUrl;
 
-  if (!content.is_visible || (!hasCopy && !imageUrl)) return null;
+  if (!content.is_visible || isEmpty) return null;
 
   return (
     <section className={styles.hero}>

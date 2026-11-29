@@ -1,3 +1,5 @@
+"""Получение и кэширование токена доступа СДЭК."""
+
 import logging
 from asyncio import Lock
 from time import monotonic
@@ -30,7 +32,7 @@ class CdekAuth:
         self.lock = Lock()
 
     async def access_token(self, client: AsyncClient, rejected_token: str = "") -> str:
-        """Получить действующий токен."""
+        """Вернуть сохранённый токен или запросить новый, если он истёк или его отклонили."""
 
         async with self.lock:
             if monotonic() < self.expires_at and self.token != rejected_token:
@@ -52,7 +54,9 @@ class CdekAuth:
                 "client_secret": self.password.get_secret_value(),
             },
         )
-        response.raise_for_status()
+        if not response.is_success:
+            logger.warning("CDEK oauth/token: HTTP %s", response.status_code)
+            raise CarrierUnavailableError("СДЭК не подтвердил авторизацию.")
 
         try:
             return CdekToken.model_validate_json(response.content)

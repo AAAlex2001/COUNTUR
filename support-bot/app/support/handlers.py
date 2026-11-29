@@ -1,3 +1,5 @@
+"""Обработчики команд, сообщений и кнопок Telegram."""
+
 from collections.abc import Callable
 
 from app.support.keyboards import REPLY_PREFIX
@@ -30,7 +32,8 @@ class SupportHandlers:
         self.owner_chat_id = owner_chat_id
         self.requests = requests
         self.replies = replies
-        self.pending_notice: tuple[tuple[int, int | str], DialogNotice] | None = None
+        self.pending_event: tuple[int, int | str] | None = None
+        self.pending_notice: DialogNotice | None = None
 
     def register(self) -> None:
         """Подключить команды Telegram."""
@@ -69,7 +72,7 @@ class SupportHandlers:
     def cancel_dialog(self, chat_id: int) -> DialogNotice:
         """Завершить ответ владельца или сбросить форму."""
 
-        if chat_id == self.owner_chat_id and self.replies.selected_request_id:
+        if chat_id == self.owner_chat_id and self.replies.selected_request_id is not None:
             self.replies.selected_request_id = None
             return DialogNotice("Ответ отменён.")
         return self.requests.start(chat_id)
@@ -77,11 +80,12 @@ class SupportHandlers:
     def select_reply(self, call: CallbackQuery) -> None:
         """Выбрать заявку для ответа."""
 
-        if (
-            not call.message
-            or call.from_user.id != self.owner_chat_id
-            or call.message.chat.id != self.owner_chat_id
-        ):
+        pressed_by_owner = (
+            call.message is not None
+            and call.from_user.id == self.owner_chat_id
+            and call.message.chat.id == self.owner_chat_id
+        )
+        if not pressed_by_owner:
             self.replies.acknowledge(call.id, "Эта кнопка доступна только владельцу.")
             return
 
@@ -95,18 +99,18 @@ class SupportHandlers:
         )
 
     def accept_text(self, message: Message) -> DialogNotice | None:
-        """Обновить диалог и подготовить подсказку."""
+        """Передать текст ответу владельца или заявке покупателя."""
 
-        chat_id = message.chat.id
-        text = (message.text or "").strip()
-        if (
-            chat_id == self.owner_chat_id
-            and message.from_user.id == chat_id
-            and self.replies.selected_request_id
-        ):
+        text = message.text.strip()
+        owner_is_replying = (
+            message.chat.id == self.owner_chat_id
+            and message.from_user.id == self.owner_chat_id
+            and self.replies.selected_request_id is not None
+        )
+        if owner_is_replying:
             return self.replies.answer(self.replies.selected_request_id, text)
 
-        return self.requests.receive(chat_id, text)
+        return self.requests.receive(message.chat.id, text)
 
     def send_notice(
         self,
@@ -114,17 +118,19 @@ class SupportHandlers:
         event_id: int | str,
         prepare: Callable[[], DialogNotice | None],
     ) -> None:
-        """При повторе события дослать его уведомление."""
+        """Отправить подсказку; при повторе события дослать прежнюю, не повторяя шаг."""
 
-        key = (chat_id, event_id)
-        if self.pending_notice is not None and self.pending_notice[0] == key:
-            notice = self.pending_notice[1]
-        else:
-            notice = prepare()
-            if notice is None:
-                self.pending_notice = None
-                return
-            self.pending_notice = (key, notice)
+        event = (chat_id, event_id)
+        if event != self.pending_event:
+            self.pending_notice = prepare()
+            self.pending_event = event
 
-        self.bot.send_message(chat_id, notice.text, reply_markup=notice.keyboard)
+        if self.pending_notice is None:
+            self.pending_event = None
+            return
+
+        self.bot.send_message(
+            chat_id, self.pending_notice.text, reply_markup=self.pending_notice.keyboard
+        )
+        self.pending_event = None
         self.pending_notice = None

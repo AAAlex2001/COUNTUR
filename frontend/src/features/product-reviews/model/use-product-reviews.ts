@@ -13,15 +13,20 @@ export const useProductReviews = (slug: string, initial: ReviewList) => {
 
   /** Загрузить и показать страницу отзывов. */
   const openPage = async (page: number) => {
+    if (state.pending) return;
+
     dispatch({ type: "page/start" });
 
     try {
-      dispatch({ type: "page/success", list: await fetchProductReviews(slug, page), page });
+      const list = await fetchProductReviews(slug, page);
+      dispatch({ type: "page/success", list, page });
     } catch (failure) {
       dispatch({ type: "page/error" });
       toast({ text: errorMessage(failure, "Не удалось загрузить отзывы"), tone: "error" });
     }
   };
 
-  return { state, pages: Math.ceil(state.list.total / REVIEWS_PER_PAGE), openPage };
+  const pages = Math.ceil(state.list.total / REVIEWS_PER_PAGE);
+
+  return { state, pages, openPage };
 };

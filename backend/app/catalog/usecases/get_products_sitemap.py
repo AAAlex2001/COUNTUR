@@ -1,5 +1,7 @@
+"""Сценарий витрины: адреса товаров для карты сайта."""
+
 from app.catalog.products_repo import ProductRepository
-from app.catalog.schemas import SitemapEntrySchema
+from app.catalog.schemas import SitemapEntryOut
 
 
 class GetProductsSitemapUseCase:
@@ -10,11 +12,9 @@ class GetProductsSitemapUseCase:
 
         self.products = products
 
-    async def execute(self) -> list[SitemapEntrySchema]:
+    async def execute(self) -> list[SitemapEntryOut]:
         """Адреса всех опубликованных товаров для карты сайта."""
 
         entries = await self.products.list_published_slugs()
 
-        return [
-            SitemapEntrySchema(slug=slug, updated_at=updated_at) for slug, updated_at in entries
-        ]
+        return [SitemapEntryOut.from_entry(slug, updated_at) for slug, updated_at in entries]

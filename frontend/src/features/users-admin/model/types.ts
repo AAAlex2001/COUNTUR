@@ -15,9 +15,14 @@ export type UsersListAction =
   | { type: "load/success"; list: AdminUserList }
   | { type: "load/error" };
 
-export type PageStatus = {
+export type PageState = {
   page: number;
   total: number;
   loading: boolean;
   failed: boolean;
 };
+
+export type PageAction =
+  | { type: "load/start"; page: number }
+  | { type: "load/success"; total: number }
+  | { type: "load/error" };

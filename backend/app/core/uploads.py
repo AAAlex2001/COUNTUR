@@ -9,6 +9,7 @@ from uuid import uuid4
 from PIL import Image, UnidentifiedImageError
 
 from app.core.config import get_settings
+from app.core.exceptions import UploadError
 
 logger = logging.getLogger(__name__)
 MEGABYTE = 1024 * 1024
@@ -24,10 +25,6 @@ class ImageUpload(Protocol):
         ...
 
 
-class UploadError(ValueError):
-    """Файл не подходит: это не картинка или превышен размер."""
-
-
 def detect_extension(content: bytes) -> str:
     """Определить формат картинки по содержимому, а не по заголовку от клиента."""
 
@@ -38,7 +35,7 @@ def detect_extension(content: bytes) -> str:
     except (UnidentifiedImageError, Image.DecompressionBombError, OSError, SyntaxError) as error:
         raise UploadError("Файл не является изображением") from error
 
-    extension = IMAGE_EXTENSIONS.get(image_format or "")
+    extension = IMAGE_EXTENSIONS.get(image_format)
     if extension is None:
         raise UploadError("Допустимы только JPEG, PNG и WebP")
 
@@ -64,7 +61,7 @@ async def save_image(file: ImageUpload, folder: str) -> str:
 
 
 def remove_image(path: str | None) -> None:
-    """Удалить неиспользуемую картинку."""
+    """Удалить картинку из media; ошибку удаления только записать в лог."""
 
     if path is None:
         return

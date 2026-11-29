@@ -1,17 +1,20 @@
+"""Тексты первого экрана главной страницы."""
+
 from app.landing.repo import LandingRepository
-from app.landing.schemas import HeroContentSchema
+from app.landing.schemas import HeroContentOut
 
 
 class GetHeroContentUseCase:
-    """Показать тексты экрана."""
+    """Показать тексты первого экрана."""
 
     def __init__(self, landing: LandingRepository) -> None:
-        """Подключить настройки главной страницы."""
+        """Подключить главную страницу."""
 
         self.landing = landing
 
-    async def execute(self) -> HeroContentSchema:
-        """Показать тексты экрана."""
+    async def execute(self) -> HeroContentOut:
+        """Показать тексты первого экрана."""
 
         content = await self.landing.get_hero_content()
-        return HeroContentSchema.model_validate(content)
+
+        return HeroContentOut.from_content(content)

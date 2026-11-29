@@ -7,10 +7,14 @@ type UserSummaryProps = {
   user: User;
 };
 
-/** Какие уведомления покупатель согласился получать. */
-const notifications = (user: User) =>
-  [user.notify_orders && "о заказах", user.notify_promo && "об акциях"].filter(Boolean).join(", ") ||
-  "выключены";
+/** Какие уведомления покупатель согласился получать, одной строкой. */
+const notifications = (user: User) => {
+  const topics: string[] = [];
+  if (user.notify_orders) topics.push("о заказах");
+  if (user.notify_promo) topics.push("об акциях");
+
+  return topics.length > 0 ? topics.join(", ") : "выключены";
+};
 
 /** Профиль покупателя: контакты, адрес, дата регистрации и настройки уведомлений. */
 const UserSummary = ({ user }: UserSummaryProps) => {

@@ -8,24 +8,24 @@ type HeroImageProps = {
 };
 
 /** Выводит изображение первого экрана и заданную в админке подпись. */
-export default function HeroImage({ url, alt, badge }: HeroImageProps) {
-  return (
-    <div className={styles.media}>
-      <Image
-        src={url}
-        alt={alt}
-        fill
-        sizes="(min-width: 1440px) 574px, 100vw"
-        unoptimized
-        loading="eager"
-        className={styles.image}
-      />
-      {badge && (
-        <p className={styles.tag}>
-          <span className={styles.dot} aria-hidden="true" />
-          {badge}
-        </p>
-      )}
-    </div>
-  );
-}
+const HeroImage = ({ url, alt, badge }: HeroImageProps) => (
+  <div className={styles.media}>
+    <Image
+      src={url}
+      alt={alt}
+      fill
+      sizes="(min-width: 1440px) 574px, 100vw"
+      unoptimized
+      loading="eager"
+      className={styles.image}
+    />
+    {badge && (
+      <p className={styles.tag}>
+        <span className={styles.dot} aria-hidden="true" />
+        {badge}
+      </p>
+    )}
+  </div>
+);
+
+export default HeroImage;

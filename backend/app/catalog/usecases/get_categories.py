@@ -1,5 +1,7 @@
+"""Сценарий витрины: категории каталога."""
+
 from app.catalog.categories_repo import CategoryRepository
-from app.catalog.schemas import CategorySchema
+from app.catalog.schemas import CategoryOut
 
 
 class GetCategoriesUseCase:
@@ -10,14 +12,9 @@ class GetCategoriesUseCase:
 
         self.categories = categories
 
-    async def execute(self) -> list[CategorySchema]:
+    async def execute(self) -> list[CategoryOut]:
         """Категории каталога с количеством товаров в каждой."""
 
         items = await self.categories.list_with_counts()
 
-        return [
-            CategorySchema(
-                id=category.id, slug=category.slug, name=category.name, products_count=count
-            )
-            for category, count in items
-        ]
+        return [CategoryOut.from_category(category, count) for category, count in items]

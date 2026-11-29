@@ -14,7 +14,7 @@ type NavLinkProps = {
   ariaLabel?: string;
 };
 
-/** Выделить текущий раздел. */
+/** Ссылка шапки; подсвечена, когда открыта её страница или раздел. */
 const NavLink = ({ href, children, className, ariaLabel }: NavLinkProps) => {
   const pathname = usePathname();
 

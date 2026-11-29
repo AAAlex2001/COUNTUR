@@ -1,3 +1,5 @@
+"""Модерация отзывов в админке и пересчёт рейтинга товара."""
+
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import lazyload
@@ -31,72 +33,46 @@ class AdminReviewRepository:
         query = select(func.count()).select_from(Review).where(Review.product_id == product_id)
         return await self.db.scalar(query) or 0
 
-    async def get_product_for_review(self, review_id: int) -> Product | None:
-        """Получить товар для модерации отзыва."""
+    async def lock_product_of_review(self, review_id: int) -> Product | None:
+        """Найти товар отзыва и заблокировать его строку до конца транзакции.
 
-        query = select(Product).join(Review).where(Review.id == review_id).options(lazyload("*"))
-        return await self.db.scalar(query.with_for_update(of=Product))
+        Без блокировки две одновременные правки отзывов одного товара посчитают
+        средний рейтинг каждая по своим данным, и вторая запись затрёт первую.
+        """
 
-    async def update(
-        self,
-        review_id: int,
-        author_name: str | None,
-        text: str | None,
-        rating: int | None,
-        is_published: bool | None,
-    ) -> Review | None:
-        """Сохранить изменения отзыва и его оценку."""
+        query = (
+            select(Product)
+            .join(Review)
+            .where(Review.id == review_id)
+            .options(lazyload("*"))
+            .with_for_update(of=Product)
+        )
+        return await self.db.scalar(query)
 
-        product = await self.get_product_for_review(review_id)
-        if product is None:
-            return None
+    async def get_by_id(self, review_id: int) -> Review | None:
+        """Найти отзыв."""
 
-        review = await self.db.get(Review, review_id)
-        if review is None:
-            return None
+        return await self.db.get(Review, review_id)
 
-        previous_rating = review.published_rating
-        if author_name is not None:
-            review.author_name = author_name
-        if text is not None:
-            review.text = text
-        if rating is not None:
-            review.rating = rating
-        if is_published is not None:
-            review.is_published = is_published
-
-        if review.published_rating != previous_rating:
-            await self.update_product_rating(product)
-
-        await self.db.commit()
-        return review
-
-    async def delete(self, review_id: int) -> bool:
-        """Удалить отзыв и его оценку."""
-
-        product = await self.get_product_for_review(review_id)
-        if product is None:
-            return False
-
-        review = await self.db.get(Review, review_id)
-        if review is None:
-            return False
+    async def delete(self, review: Review) -> None:
+        """Удалить отзыв. Изменение записывается вместе с рейтингом в save()."""
 
         await self.db.delete(review)
-        if review.is_published:
-            await self.update_product_rating(product)
-
-        await self.db.commit()
-        return True
 
     async def update_product_rating(self, product: Product) -> None:
-        """Обновить среднюю оценку и число видимых отзывов."""
+        """Пересчитать среднюю оценку и число видимых отзывов товара."""
 
-        published = select(func.avg(Review.rating), func.count()).where(
+        query = select(func.avg(Review.rating), func.count()).where(
             Review.product_id == product.id,
             Review.is_published.is_(True),
         )
-        average, count = (await self.db.execute(published)).one()
+        result = await self.db.execute(query)
+        average, count = result.one()
 
         product.reviews_count = count
-        product.rating = round(average, 1) if average is not None else None
+        product.rating = None if average is None else round(average, 1)
+
+    async def save(self) -> None:
+        """Записать изменения отзыва и рейтинга товара."""
+
+        await self.db.commit()

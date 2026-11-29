@@ -1,3 +1,5 @@
+"""Точка входа API: приложение FastAPI, роутеры, обработчики ошибок и почтовый обработчик."""
+
 import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -19,6 +21,7 @@ from app.contacts import routes as contacts
 from app.core.config import MEDIA_URL, get_settings
 from app.core.error_handlers import register_error_handlers
 from app.core.mail_worker import run_mail_queues
+from app.core.schemas import HealthOut
 from app.core.usecases.get_health import GetHealthUseCase
 from app.delivery import routes as delivery
 from app.delivery.auth import CdekAuth
@@ -73,7 +76,7 @@ app.add_middleware(
 
 
 @app.get("/api/health", tags=["service"])
-async def health(usecase: Annotated[GetHealthUseCase, Depends()]) -> dict[str, str]:
+async def health(usecase: Annotated[GetHealthUseCase, Depends()]) -> HealthOut:
     """Подтвердить доступность API."""
 
     return usecase.execute()

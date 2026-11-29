@@ -1,3 +1,5 @@
+"""Фоновый почтовый обработчик."""
+
 import asyncio
 from unittest.mock import AsyncMock
 
@@ -5,6 +7,8 @@ from app.core import mail_worker
 
 
 def test_queue_retries_after_error_and_drains_pending_mail(monkeypatch) -> None:
+    """После ошибки очередь продолжает работу и отправляет письма подряд."""
+
     async def run() -> None:
         stop = asyncio.Event()
         attempts = 0
@@ -26,6 +30,8 @@ def test_queue_retries_after_error_and_drains_pending_mail(monkeypatch) -> None:
 
 
 def test_stop_wakes_idle_queue_and_finishes_current_mail(monkeypatch) -> None:
+    """Остановка будит ждущую очередь и дожидается текущей отправки."""
+
     async def run() -> None:
         stop = asyncio.Event()
         started = asyncio.Event()

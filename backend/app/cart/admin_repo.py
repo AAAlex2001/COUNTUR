@@ -1,3 +1,5 @@
+"""Чтение корзин покупателей для панели управления."""
+
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -9,6 +11,8 @@ class AdminCartRepository:
     """Корзины покупателей в панели управления."""
 
     def __init__(self, db: AsyncSession) -> None:
+        """Подключить базу данных."""
+
         self.db = db
 
     async def page_items(self, user_id: int, limit: int, offset: int) -> list[CartItem]:

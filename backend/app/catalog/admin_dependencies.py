@@ -1,3 +1,5 @@
+"""Сборка сценариев админки каталога."""
+
 from app.catalog.admin_brands_repo import AdminBrandRepository
 from app.catalog.admin_categories_repo import AdminCategoryRepository
 from app.catalog.admin_products_repo import AdminProductRepository

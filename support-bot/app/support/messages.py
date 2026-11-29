@@ -1,6 +1,8 @@
+"""Тексты и сообщения диалога."""
+
 from dataclasses import dataclass
 
-from telebot.types import ReplyKeyboardMarkup, ReplyKeyboardRemove
+from telebot.types import ReplyKeyboardMarkup
 
 
 @dataclass(frozen=True)
@@ -8,7 +10,7 @@ class DialogNotice:
     """Сообщение участнику диалога."""
 
     text: str
-    keyboard: ReplyKeyboardMarkup | ReplyKeyboardRemove | None = None
+    keyboard: ReplyKeyboardMarkup | None = None
 
 
 TELEGRAM_MESSAGE_LIMIT = 4096

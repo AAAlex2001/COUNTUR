@@ -9,19 +9,19 @@ type DropdownProps = {
   className?: string;
 };
 
-/** Выбрать одно значение из списка. */
-export default function Dropdown({ label, value, options, onChange, className }: DropdownProps) {
-  return (
-    <select
-      className={cn(styles.select, className)}
-      aria-label={label}
-      value={value}
-      onChange={(event) => onChange(event.currentTarget.value)}
-    >
-      <option hidden disabled value="">Выберите значение</option>
-      {options.map((option) => (
-        <option key={option.value} value={option.value}>{option.label}</option>
-      ))}
-    </select>
-  );
-}
+/** Нативный select: выбрать одно значение из списка. */
+const Dropdown = ({ label, value, options, onChange, className }: DropdownProps) => (
+  <select
+    className={cn(styles.select, className)}
+    aria-label={label}
+    value={value}
+    onChange={(event) => onChange(event.currentTarget.value)}
+  >
+    <option hidden disabled value="">Выберите значение</option>
+    {options.map((option) => (
+      <option key={option.value} value={option.value}>{option.label}</option>
+    ))}
+  </select>
+);
+
+export default Dropdown;

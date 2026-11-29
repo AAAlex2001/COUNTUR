@@ -16,6 +16,9 @@ type AddressCardProps = {
 /** Карточка «Адрес доставки»: показ адреса и правка на месте. */
 const AddressCard = ({ user }: AddressCardProps) => {
   const { state, openEdit, closeEdit, changeDraft, save } = useAddress(user);
+  const editLabel = user.address ? "Изменить" : "Добавить";
+  const showAddress = !state.editing && Boolean(user.address);
+  const showEmpty = !state.editing && !user.address;
 
   return (
     <Card
@@ -24,12 +27,12 @@ const AddressCard = ({ user }: AddressCardProps) => {
       action={
         !state.editing && (
           <Button variant="ghost" size="sm" onClick={openEdit}>
-            {user.address ? "Изменить" : "Добавить"}
+            {editLabel}
           </Button>
         )
       }
     >
-      {state.editing ? (
+      {state.editing && (
         <div className={styles.editor}>
           <Textarea
             className={styles.control}
@@ -50,28 +53,30 @@ const AddressCard = ({ user }: AddressCardProps) => {
             </Button>
           </div>
         </div>
-      ) : (
-        <>
-          <div className={styles.kind}>
-            <span className={styles.place}>
-              <MapPinIcon className={styles.icon} />
-              Основной адрес
-            </span>
-            {user.address && <Badge tone="soft">Основной</Badge>}
-          </div>
+      )}
 
-          {user.address ? (
-            <div className={styles.recipient}>
-              <p className={styles.name}>{fullName(user)}</p>
-              <p className={styles.address}>{user.address}</p>
-              {user.phone && <p className={styles.phone}>{user.phone}</p>}
-            </div>
-          ) : (
-            <p className={styles.address}>
-              Адрес ещё не указан — добавьте его, чтобы быстрее оформлять заказы.
-            </p>
-          )}
-        </>
+      {!state.editing && (
+        <div className={styles.kind}>
+          <span className={styles.place}>
+            <MapPinIcon className={styles.icon} />
+            Основной адрес
+          </span>
+          {user.address && <Badge tone="soft">Основной</Badge>}
+        </div>
+      )}
+
+      {showAddress && (
+        <div className={styles.recipient}>
+          <p className={styles.name}>{fullName(user)}</p>
+          <p className={styles.address}>{user.address}</p>
+          {user.phone && <p className={styles.phone}>{user.phone}</p>}
+        </div>
+      )}
+
+      {showEmpty && (
+        <p className={styles.address}>
+          Адрес ещё не указан — добавьте его, чтобы быстрее оформлять заказы.
+        </p>
       )}
     </Card>
   );

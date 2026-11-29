@@ -12,13 +12,20 @@ type TextFieldProps = {
   rows?: number;
 };
 
-/** Текстовое поле с подписью. */
-export default function TextField({ label, value, maxLength, onChange, type, hint, rows = 3 }: TextFieldProps) {
-  const input = { ariaLabel: label, value, maxLength, onChange };
+/** Поле формы с подписью: однострочное или textarea на всю ширину сетки. */
+const TextField = ({ label, value, maxLength, onChange, type, hint, rows = 3 }: TextFieldProps) => {
+  const isTextarea = type === "textarea";
 
   return (
-    <Field label={label} hint={hint} wide={type === "textarea"}>
-      {type === "textarea" ? <Textarea {...input} rows={rows} /> : <Input {...input} type={type} />}
+    <Field label={label} hint={hint} wide={isTextarea}>
+      {isTextarea && (
+        <Textarea ariaLabel={label} value={value} maxLength={maxLength} rows={rows} onChange={onChange} />
+      )}
+      {!isTextarea && (
+        <Input ariaLabel={label} value={value} maxLength={maxLength} type={type} onChange={onChange} />
+      )}
     </Field>
   );
-}
+};
+
+export default TextField;

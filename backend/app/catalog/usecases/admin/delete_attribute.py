@@ -1,3 +1,5 @@
+"""Сценарий админки: удалить параметр категории."""
+
 from app.catalog.admin_categories_repo import AdminCategoryRepository
 from app.catalog.exceptions import AttributeNotFoundError
 

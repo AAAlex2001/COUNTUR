@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type ReactNode } from "react";
+import { useRef, type ChangeEvent, type ReactNode } from "react";
 import Button from "@/shared/ui/button";
 
 type FileButtonProps = {
@@ -15,6 +15,12 @@ type FileButtonProps = {
 const FileButton = ({ children, onSelect, accept, multiple, loading }: FileButtonProps) => {
   const input = useRef<HTMLInputElement>(null);
 
+  /** Отдать выбранные файлы и очистить поле, чтобы тот же файл можно было выбрать снова. */
+  const selectFiles = (event: ChangeEvent<HTMLInputElement>) => {
+    onSelect(Array.from(event.target.files ?? []));
+    event.target.value = "";
+  };
+
   return (
     <>
       <Button variant="outline" loading={loading} onClick={() => input.current?.click()}>
@@ -27,10 +33,7 @@ const FileButton = ({ children, onSelect, accept, multiple, loading }: FileButto
         hidden
         accept={accept}
         multiple={multiple}
-        onChange={(event) => {
-          onSelect(Array.from(event.target.files ?? []));
-          event.target.value = "";
-        }}
+        onChange={selectFiles}
       />
     </>
   );

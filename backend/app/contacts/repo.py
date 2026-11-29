@@ -1,3 +1,5 @@
+"""Чтение настроек контактов для сайта и писем."""
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 

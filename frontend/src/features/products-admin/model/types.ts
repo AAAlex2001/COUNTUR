@@ -71,6 +71,7 @@ export type EditorAction =
     }
   | { type: "load/error" }
   | { type: "product/change"; product: AdminProduct }
+  | { type: "brand/add"; brand: Brand }
   | { type: "category/change"; category: AdminCategory };
 
 export type FormState = {
@@ -82,10 +83,11 @@ export type FormState = {
 
 export type FormAction =
   | { type: "fields/change"; changes: Partial<ProductFields> }
-  | { type: "product/created"; id: number }
   | { type: "errors/show" }
   | { type: "save/start" }
-  | { type: "save/finish" };
+  | { type: "save/success" }
+  | { type: "save/error" }
+  | { type: "create/success"; id: number };
 
 export type AttributeErrors = {
   group?: string;

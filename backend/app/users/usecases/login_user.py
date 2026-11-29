@@ -7,7 +7,7 @@ from app.core.tokens import AuthToken, TokenRole, create_token
 from app.users.exceptions import InvalidCredentialsError
 from app.users.passwords import verify_password
 from app.users.repo import UserRepository
-from app.users.schemas import UserLoginSchema, UserSchema
+from app.users.schemas import UserLoginIn, UserOut
 from app.users.validators import normalize_email
 
 
@@ -20,8 +20,8 @@ class LoginUserUseCase:
         self.users = users
         self.sessions = sessions
 
-    async def execute(self, payload: UserLoginSchema) -> tuple[UserSchema, AuthToken]:
-        """Открыть сессию покупателя по email и паролю."""
+    async def execute(self, payload: UserLoginIn) -> tuple[UserOut, AuthToken]:
+        """Открыть сессию покупателя и вернуть токен для cookie."""
 
         user = await self.users.get_by_email(normalize_email(payload.email))
         if user is None:
@@ -35,4 +35,5 @@ class LoginUserUseCase:
 
         token = create_token(str(user.id), TokenRole.CUSTOMER)
         await self.sessions.create(token)
-        return UserSchema.model_validate(user), token
+
+        return UserOut.from_user(user), token

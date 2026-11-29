@@ -2,19 +2,15 @@
 
 import { useEffect, useReducer } from "react";
 import { fetchFeedback, type StatusFilter } from "@/entities/feedback";
-import { listReducer } from "./reducers";
+import { INITIAL_LIST, listReducer } from "./reducer";
+import type { FeedbackQuery } from "./types";
 
 const PAGE_SIZE = 20;
 
 /** Список обращений админки: фильтр по статусу и листание страниц. */
 export const useFeedbackList = () => {
-  const [state, dispatch] = useReducer(listReducer, {
-    query: { filter: "new", page: 1 },
-    list: null,
-    loading: true,
-    failed: false,
-  });
-  const { query } = state;
+  const [state, dispatch] = useReducer(listReducer, INITIAL_LIST);
+  const { query, failed } = state;
 
   useEffect(() => {
     let active = true;
@@ -32,8 +28,16 @@ export const useFeedbackList = () => {
     };
   }, [query]);
 
-  const changeFilter = (filter: StatusFilter) => dispatch({ type: "load/start", query: { filter, page: 1 } });
-  const openPage = (page: number) => dispatch({ type: "load/start", query: { ...query, page } });
+  /** Загрузить страницу с фильтром. Ту же страницу загружает только после ошибки. */
+  const open = (nextQuery: FeedbackQuery) => {
+    const isSamePage = nextQuery.filter === query.filter && nextQuery.page === query.page;
+    if (isSamePage && !failed) return;
+
+    dispatch({ type: "load/start", query: nextQuery });
+  };
+
+  const changeFilter = (filter: StatusFilter) => open({ filter, page: 1 });
+  const openPage = (page: number) => open({ ...query, page });
 
   const pages = Math.ceil((state.list?.total ?? 0) / PAGE_SIZE);
 

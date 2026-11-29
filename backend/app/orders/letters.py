@@ -1,3 +1,5 @@
+"""Тексты писем о заказе."""
+
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
@@ -19,21 +21,21 @@ PAYMENT_METHODS = {"card": "Онлайн картой", "invoice": "По счё�
 
 
 def format_rubles(value: Decimal) -> str:
-    """Записать сумму в рублях."""
+    """Записать сумму в рублях: 1500 → «1 500 ₽», 99.5 → «99,50 ₽»."""
 
     amount = f"{value:,.2f}".replace(",", " ").replace(".", ",")
     return f"{amount.removesuffix(',00')} ₽"
 
 
 def item_line(item: OrderItem) -> str:
-    """Описать позицию заказа."""
+    """Собрать строку письма о позиции заказа."""
 
     sku = f" (арт. {item.product_sku})" if item.product_sku else ""
     return f"{item.product_name} — {item.quantity} шт.{sku} — {format_rubles(item.subtotal)}"
 
 
 def order_details(order: Order) -> tuple[tuple[str, str], ...]:
-    """Указать условия заказа."""
+    """Собрать пары «название — значение» с условиями заказа."""
 
     delivery = DELIVERY_METHODS[order.delivery_method]
     if order.delivery_address:
@@ -49,7 +51,7 @@ def order_details(order: Order) -> tuple[tuple[str, str], ...]:
 
 
 def support_note(phone: str, delivery_method: str) -> str:
-    """Подсказать способ связи."""
+    """Собрать подсказку, как связаться с магазином."""
 
     note = "Если нужно изменить заказ, ответьте на это письмо"
     if phone:
@@ -62,12 +64,11 @@ def support_note(phone: str, delivery_method: str) -> str:
 
 
 def order_confirmation(order: Order, phone: str, settings: Settings) -> MailContent:
-    """Подтвердить оформление заказа."""
+    """Собрать письмо о том, что заказ оформлен."""
 
     number = f"CT-{order.id:06d}"
-    placed_at = order.created_at.astimezone(ZoneInfo(settings.shop_timezone)).strftime(
-        "%d.%m.%Y в %H:%M"
-    )
+    shop_timezone = ZoneInfo(settings.shop_timezone)
+    placed_at = order.created_at.astimezone(shop_timezone).strftime("%d.%m.%Y в %H:%M")
 
     return MailContent(
         subject=f"COUNTUR — заказ №{number} оформлен",
@@ -84,9 +85,10 @@ def order_confirmation(order: Order, phone: str, settings: Settings) -> MailCont
 
 
 def shipment_notice(order: Order, tracking_number: str, settings: Settings) -> MailContent:
-    """Сообщить трек-номер заказа."""
+    """Собрать письмо с трек-номером заказа."""
 
     number = f"CT-{order.id:06d}"
+
     return MailContent(
         subject=f"COUNTUR — заказ №{number} передан в доставку",
         heading=f"Здравствуйте, {order.customer_name}!",

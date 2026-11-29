@@ -8,22 +8,24 @@ import { FavoriteButton } from "@/features/toggle-favorite";
 import { formatRub } from "@/shared/lib/money";
 import styles from "./style.module.scss";
 
-/** Выбрать товар для покупки. */
-const Purchase = ({ product }: { product: ProductCardData }) => {
+type PurchaseProps = {
+  product: ProductCardData;
+};
+
+/** Блок покупки: цена за выбранное количество, кнопка корзины или подписка на поступление, избранное. */
+const Purchase = ({ product }: PurchaseProps) => {
   const [quantity, setQuantity] = useState(1);
+
+  const inStock = product.availability === "in_stock";
+  const total = formatRub(Number(product.price) * quantity);
+  const oldTotal = product.old_price ? formatRub(Number(product.old_price) * quantity) : null;
 
   return (
     <div className={styles.purchase}>
       <div className={styles.summary}>
         <div className={styles.price}>
-          <span className={styles.priceValue}>{formatRub(Number(product.price) * quantity)}</span>
-
-          {product.old_price && (
-            <span className={styles.oldPrice}>
-              {formatRub(Number(product.old_price) * quantity)}
-            </span>
-          )}
-
+          <span className={styles.priceValue}>{total}</span>
+          {oldTotal && <span className={styles.oldPrice}>{oldTotal}</span>}
           {product.discount_percent !== null && (
             <span className={styles.discount}>−{product.discount_percent}%</span>
           )}
@@ -37,16 +39,15 @@ const Purchase = ({ product }: { product: ProductCardData }) => {
       </div>
 
       <div className={styles.actions}>
-        {product.availability === "in_stock" ? (
+        {inStock && (
           <AddToCart
             className={styles.addToCart}
             productId={product.id}
             quantity={quantity}
             onQuantityChange={setQuantity}
           />
-        ) : (
-          <StockBell productId={product.id} productName={product.name} />
         )}
+        {!inStock && <StockBell productId={product.id} productName={product.name} />}
         <FavoriteButton product={product} />
       </div>
     </div>

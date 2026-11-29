@@ -1,4 +1,12 @@
+import type { User } from "@/entities/user";
 import type { CheckoutAction, CheckoutState } from "./types";
+
+/** Начало оформления: первый шаг, имя и email подставлены из аккаунта. */
+export const initialCheckout = (user: User): CheckoutState => ({
+  step: 0,
+  contacts: { firstName: user.name, lastName: "", phone: "", email: user.email, city: "" },
+  consent: false,
+});
 
 /** Обновляет шаг оформления заказа и введённые контакты. */
 export const checkoutReducer = (state: CheckoutState, action: CheckoutAction): CheckoutState => {

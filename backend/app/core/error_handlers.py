@@ -1,4 +1,4 @@
-from functools import partial
+"""Перевод доменных ошибок всех фич в HTTP-ответы `{"detail": ...}`."""
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
@@ -22,8 +22,7 @@ from app.catalog.exceptions import (
     SkuAlreadyTakenError,
 )
 from app.collections.exceptions import CollectionNotFoundError, UnknownProductError
-from app.core.mail import MailDeliveryError, MailNotConfiguredError
-from app.core.uploads import UploadError
+from app.core.exceptions import MailDeliveryError, MailNotConfiguredError, UploadError
 from app.delivery.exceptions import (
     CarrierUnavailableError,
     DeliveryNotConfiguredError,
@@ -88,17 +87,18 @@ ERROR_RESPONSES = {
 }
 
 
-async def error_response(
-    request: Request, error: Exception, *, status: int, detail: str | None
-) -> JSONResponse:
-    """Вернуть причину ошибки."""
+async def error_response(request: Request, error: Exception) -> JSONResponse:
+    """Ответить кодом и текстом из ERROR_RESPONSES; без текста — сообщением самой ошибки."""
 
-    return JSONResponse({"detail": detail or str(error)}, status_code=status)
+    status, detail = ERROR_RESPONSES[type(error)]
+    if detail is None:
+        detail = str(error)
+
+    return JSONResponse({"detail": detail}, status_code=status)
 
 
 def register_error_handlers(app: FastAPI) -> None:
-    """Подключить ошибки магазина."""
+    """Подключить обработчик к каждой ошибке из ERROR_RESPONSES."""
 
-    for error, (status, detail) in ERROR_RESPONSES.items():
-        handler = partial(error_response, status=status, detail=detail)
-        app.add_exception_handler(error, handler)
+    for error in ERROR_RESPONSES:
+        app.add_exception_handler(error, error_response)

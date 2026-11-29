@@ -26,13 +26,14 @@ export default async function HomePage() {
     getFeaturedProducts(),
     getCollections("home"),
   ]);
+  const hasHits = featured.products.length > 0;
 
   return (
     <main>
       <Hero imageUrl={hero.image_url} content={heroContent} />
       <Categories categories={categories} />
       {promotion && <Promotion promotion={promotion} />}
-      {featured.products.length > 0 && <Hits products={featured.products} actions={ProductCardActions} />}
+      {hasHits && <Hits products={featured.products} actions={ProductCardActions} />}
       <Collections collections={collections} actions={ProductCardActions} />
       <Benefits />
     </main>

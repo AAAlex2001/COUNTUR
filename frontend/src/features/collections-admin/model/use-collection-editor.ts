@@ -2,7 +2,7 @@
 
 import { useEffect, useReducer } from "react";
 import { fetchCollection, type AdminCollection } from "@/entities/collection";
-import { editorReducer } from "./reducers";
+import { editorReducer } from "./reducer";
 
 /** Страница подборки в админке. Без collectionId — новая подборка. */
 export const useCollectionEditor = (collectionId?: number) => {

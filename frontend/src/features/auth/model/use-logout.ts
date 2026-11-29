@@ -13,6 +13,7 @@ export const useLogout = () => {
   const toast = useToast();
   const [pending, setPending] = useState(false);
 
+  /** Завершить сессию и открыть главную. */
   const exit = async () => {
     setPending(true);
 

@@ -1,3 +1,5 @@
+"""Сборка сценариев админки покупателей."""
+
 from app.cart.admin_repo import AdminCartRepository
 from app.core.database import DatabaseSession
 from app.favorites.repo import FavoriteRepository
@@ -11,19 +13,19 @@ from app.users.usecases.admin.list_users import ListUsersUseCase
 
 
 def get_list_users_usecase(db: DatabaseSession) -> ListUsersUseCase:
-    """Показать покупателей."""
+    """Собрать сценарий списка покупателей."""
 
     return ListUsersUseCase(users=AdminUserRepository(db))
 
 
 def get_user_usecase(db: DatabaseSession) -> GetUserUseCase:
-    """Показать покупателя."""
+    """Собрать сценарий карточки покупателя."""
 
     return GetUserUseCase(users=AdminUserRepository(db))
 
 
-def get_list_user_cart_usecase(db: DatabaseSession) -> GetUserCartUseCase:
-    """Показать корзину покупателя."""
+def get_user_cart_usecase(db: DatabaseSession) -> GetUserCartUseCase:
+    """Собрать сценарий корзины покупателя."""
 
     return GetUserCartUseCase(
         cart=AdminCartRepository(db),
@@ -32,7 +34,7 @@ def get_list_user_cart_usecase(db: DatabaseSession) -> GetUserCartUseCase:
 
 
 def get_list_user_favorites_usecase(db: DatabaseSession) -> ListUserFavoritesUseCase:
-    """Показать избранное покупателя."""
+    """Собрать сценарий избранного покупателя."""
 
     return ListUserFavoritesUseCase(
         favorites=FavoriteRepository(db),
@@ -41,7 +43,7 @@ def get_list_user_favorites_usecase(db: DatabaseSession) -> ListUserFavoritesUse
 
 
 def get_list_user_orders_usecase(db: DatabaseSession) -> ListUserOrdersUseCase:
-    """Показать заказы покупателя."""
+    """Собрать сценарий заказов покупателя."""
 
     return ListUserOrdersUseCase(
         orders=AdminOrderRepository(db),

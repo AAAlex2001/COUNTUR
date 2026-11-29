@@ -4,7 +4,7 @@ import { useReducer } from "react";
 import { createAttribute, type AdminCategory, type AttributePayload } from "@/entities/product";
 import { errorMessage, INVALID_FORM_MESSAGE } from "@/shared/lib/errors";
 import { useToast } from "@/shared/ui/toaster";
-import { attributeReducer } from "./reducers";
+import { attributeReducer, INITIAL_ATTRIBUTE } from "./reducer";
 import { validateAttribute } from "./validate";
 
 /** Новый параметр характеристик категории: группа, название и сохранение. */
@@ -13,11 +13,7 @@ export const useAttributeForm = (
   onSaved: (category: AdminCategory) => void,
 ) => {
   const toast = useToast();
-  const [state, dispatch] = useReducer(attributeReducer, {
-    fields: { group: "Общие", name: "" },
-    pending: false,
-    showErrors: false,
-  });
+  const [state, dispatch] = useReducer(attributeReducer, INITIAL_ATTRIBUTE);
   const errors = state.showErrors ? validateAttribute(state.fields) : {};
 
   const change = (changes: Partial<AttributePayload>) =>
@@ -25,7 +21,10 @@ export const useAttributeForm = (
 
   /** Добавить параметр в категорию, название очистить для следующего. */
   const save = async () => {
-    if (Object.keys(validateAttribute(state.fields)).length) {
+    if (state.pending) return;
+
+    const invalid = Object.keys(validateAttribute(state.fields)).length > 0;
+    if (invalid) {
       dispatch({ type: "errors/show" });
       toast({ text: INVALID_FORM_MESSAGE, tone: "error" });
       return;

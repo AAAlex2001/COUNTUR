@@ -1,3 +1,5 @@
+"""Фоновая задача почтового обработчика: одно письмо о заказе за вызов."""
+
 from app.contacts.repo import ContactsSettingsRepository
 from app.core.config import get_settings
 from app.core.database import SessionLocal
@@ -11,7 +13,7 @@ async def send_next_order_mail() -> bool:
 
     settings = get_settings()
 
-    async with SessionLocal.begin() as db:
+    async with SessionLocal() as db:
         usecase = SendOrderMailUseCase(
             queue=OrderMailQueue(db),
             contacts=ContactsSettingsRepository(db),

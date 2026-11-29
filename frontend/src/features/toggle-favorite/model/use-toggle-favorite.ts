@@ -14,6 +14,7 @@ export const useToggleFavorite = (product: ProductCardData) => {
   const pending = savingIds.includes(product.id) || !loaded;
   const active = ids.includes(product.id);
 
+  /** Добавить товар в избранное или убрать из него. */
   const toggle = async () => {
     if (!user) {
       openAuth();

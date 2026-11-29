@@ -7,14 +7,15 @@ import {
   updateProduct,
   type AdminCategory,
   type AdminProduct,
+  type ProductPayload,
 } from "@/entities/product";
 import { adminProductPath } from "@/shared/lib/admin-paths";
 import { errorMessage, INVALID_FORM_MESSAGE } from "@/shared/lib/errors";
 import { useToast } from "@/shared/ui/toaster";
 import { productFields, productPayload } from "./product-fields";
-import { useDraftImages } from "./use-draft-images";
-import { formReducer } from "./reducers";
+import { formReducer } from "./reducer";
 import type { ProductFields } from "./types";
+import { useDraftImages } from "./use-draft-images";
 import { validateProduct } from "./validate";
 
 /** Форма товара: поля, фото нового товара и сохранение. */
@@ -39,46 +40,68 @@ export const useProductForm = (
 
   const change = (changes: Partial<ProductFields>) => dispatch({ type: "fields/change", changes });
 
-  /** Сохранить товар. Новый товар создаётся, получает выбранные фото и открывается. */
+  /** Сохранить изменения существующего товара. */
+  const update = async (current: AdminProduct, payload: ProductPayload) => {
+    dispatch({ type: "save/start" });
+
+    try {
+      onSaved(await updateProduct(current.id, payload));
+      dispatch({ type: "save/success" });
+      toast({ text: "Товар сохранён" });
+    } catch (failure) {
+      dispatch({ type: "save/error" });
+      toast({ text: errorMessage(failure, "Не удалось сохранить товар"), tone: "error" });
+    }
+  };
+
+  /** Загрузить выбранные фото нового товара и открыть его страницу. */
+  const uploadImagesAndOpen = async (productId: number) => {
+    try {
+      await images.upload(productId);
+      toast({ text: "Товар сохранён" });
+      router.replace(adminProductPath(productId));
+    } catch (failure) {
+      const message = errorMessage(failure, "Не удалось загрузить фото");
+      dispatch({ type: "save/error" });
+      toast({ text: `Товар сохранён. ${message}. Оставшиеся фото можно отправить ещё раз.`, tone: "error" });
+    }
+  };
+
+  /** Создать товар и отправить его фото. Повтор после ошибки фото обновляет уже созданный товар. */
+  const create = async (payload: ProductPayload) => {
+    dispatch({ type: "save/start" });
+
+    try {
+      const created =
+        state.createdId === null
+          ? await createProduct(payload)
+          : await updateProduct(state.createdId, payload);
+      dispatch({ type: "create/success", id: created.id });
+      await uploadImagesAndOpen(created.id);
+    } catch (failure) {
+      dispatch({ type: "save/error" });
+      toast({ text: errorMessage(failure, "Не удалось сохранить товар"), tone: "error" });
+    }
+  };
+
+  /** Проверить поля и сохранить товар. Повторная отправка во время запроса ничего не делает. */
   const save = async () => {
-    if (!category || Object.keys(validateProduct(fields, category)).length) {
+    if (state.pending) return;
+
+    const invalid = !category || Object.keys(validateProduct(fields, category)).length > 0;
+    if (invalid) {
       dispatch({ type: "errors/show" });
       toast({ text: INVALID_FORM_MESSAGE, tone: "error" });
       return;
     }
 
-    dispatch({ type: "save/start" });
-
-    let saved: AdminProduct;
-    try {
-      const payload = productPayload(fields, category);
-      const id = product?.id ?? state.createdId;
-      saved = id === null ? await createProduct(payload) : await updateProduct(id, payload);
-    } catch (failure) {
-      toast({ text: errorMessage(failure, "Не удалось сохранить товар"), tone: "error" });
-      dispatch({ type: "save/finish" });
-      return;
-    }
-
+    const payload = productPayload(fields, category);
     if (product) {
-      onSaved(saved);
-      toast({ text: "Товар сохранён" });
-      dispatch({ type: "save/finish" });
+      await update(product, payload);
       return;
     }
 
-    dispatch({ type: "product/created", id: saved.id });
-    try {
-      await images.upload(saved.id);
-    } catch (failure) {
-      const message = errorMessage(failure, "Не удалось загрузить фото");
-      toast({ text: `Товар сохранён. ${message}. Оставшиеся фото можно отправить ещё раз.`, tone: "error" });
-      dispatch({ type: "save/finish" });
-      return;
-    }
-
-    toast({ text: "Товар сохранён" });
-    router.replace(adminProductPath(saved.id));
+    await create(payload);
   };
 
   return { state, category, errors, change, images, save };

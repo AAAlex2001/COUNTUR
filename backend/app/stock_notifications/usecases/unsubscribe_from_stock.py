@@ -1,3 +1,5 @@
+"""Сценарий отмены подписки на поступление."""
+
 from app.stock_notifications.repo import StockSubscriptionRepository
 
 

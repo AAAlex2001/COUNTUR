@@ -1,3 +1,5 @@
+"""Сценарий проверки входа покупателя по cookie."""
+
 from app.auth.exceptions import AuthenticationRequiredError
 from app.auth.repo import AuthSessionRepository
 from app.core.tokens import TokenRole, read_token

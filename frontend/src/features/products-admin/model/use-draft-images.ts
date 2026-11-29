@@ -4,63 +4,60 @@ import { useEffect, useRef, useState } from "react";
 import { uploadProductImage } from "@/entities/product";
 import type { DraftImage } from "./types";
 
-/** Управлять фотографиями нового товара. */
-export function useDraftImages() {
+/** Фото нового товара до создания: очередь с превью, порядок и загрузка после создания. */
+export const useDraftImages = () => {
   const [drafts, setDrafts] = useState<DraftImage[]>([]);
-  const urls = useRef(new Set<string>());
   const [hasUploadedImages, setHasUploadedImages] = useState(false);
+  const previewUrls = useRef(new Set<string>());
 
   useEffect(() => {
-    const previews = urls.current;
+    const urls = previewUrls.current;
+
     return () => {
-      for (const url of previews) URL.revokeObjectURL(url);
+      for (const url of urls) URL.revokeObjectURL(url);
     };
   }, []);
 
-  /** Добавить выбранные изображения. */
-  function add(files: File[]) {
+  /** Добавить выбранные файлы в конец очереди. */
+  const add = (files: File[]) => {
     const images = files.map((file) => {
       const url = URL.createObjectURL(file);
-      urls.current.add(url);
+      previewUrls.current.add(url);
       return { id: url, url, file };
     });
 
     setDrafts((current) => [...current, ...images]);
-  }
+  };
 
-  /** Переставить изображение. */
-  function move(index: number, shift: number) {
-    setDrafts((current) => {
-      const target = index + shift;
-      if (!current[index] || !current[target]) return current;
+  /** Поменять фото местами с соседним. */
+  const move = (index: number, shift: number) => {
+    const target = index + shift;
+    if (!drafts[index] || !drafts[target]) return;
 
-      const images = [...current];
-      images[index] = current[target];
-      images[target] = current[index];
-      return images;
-    });
-  }
+    const images = [...drafts];
+    images[index] = drafts[target];
+    images[target] = drafts[index];
+    setDrafts(images);
+  };
 
-  function discard(image: DraftImage) {
-    urls.current.delete(image.url);
+  /** Убрать фото из очереди и освободить его превью. */
+  const discard = (image: DraftImage) => {
+    previewUrls.current.delete(image.url);
     URL.revokeObjectURL(image.url);
     setDrafts((current) => current.filter((item) => item !== image));
-  }
+  };
 
-  /** Удалить выбранное изображение. */
-  function remove(index: number) {
-    const image = drafts[index];
-    if (image) discard(image);
-  }
+  /** Удалить фото из очереди по позиции. */
+  const remove = (index: number) => discard(drafts[index]);
 
-  /** Отправить фото по порядку, оставляя в очереди только незагруженные. */
-  async function upload(productId: number) {
+  /** Отправить фото по порядку. При ошибке в очереди остаются только незагруженные. */
+  const upload = async (productId: number) => {
     for (const image of drafts) {
       await uploadProductImage(productId, image.file);
       setHasUploadedImages(true);
       discard(image);
     }
-  }
+  };
 
-  return { drafts, add, move, remove, upload, hasUploadedImages };
-}
+  return { drafts, hasUploadedImages, add, move, remove, upload };
+};

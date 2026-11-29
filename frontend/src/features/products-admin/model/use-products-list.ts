@@ -2,20 +2,13 @@
 
 import { useEffect, useReducer } from "react";
 import { fetchAdminProducts } from "@/entities/product";
-import { listReducer } from "./reducers";
+import { INITIAL_LIST, listReducer } from "./reducer";
 
 const PAGE_SIZE = 50;
 
 /** Список товаров админки: поиск и листание страниц. */
 export const useProductsList = () => {
-  const [state, dispatch] = useReducer(listReducer, {
-    search: "",
-    query: "",
-    page: 1,
-    list: null,
-    loading: true,
-    failed: false,
-  });
+  const [state, dispatch] = useReducer(listReducer, INITIAL_LIST);
   const { query, page, loading, failed } = state;
 
   useEffect(() => {
@@ -37,9 +30,10 @@ export const useProductsList = () => {
 
   const changeSearch = (value: string) => dispatch({ type: "search/change", value });
 
-  /** Загрузить страницу списка с поисковым запросом. */
+  /** Загрузить страницу списка с поисковым запросом. Ту же страницу загружает только после ошибки. */
   const open = (nextQuery: string, nextPage: number) => {
-    if (!failed && nextQuery === query && nextPage === page) return;
+    const isSamePage = nextQuery === query && nextPage === page;
+    if (isSamePage && !failed) return;
 
     dispatch({ type: "load/start", query: nextQuery, page: nextPage });
   };

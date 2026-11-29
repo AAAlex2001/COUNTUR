@@ -11,7 +11,10 @@ export const useNotifications = () => {
   const toast = useToast();
   const [pending, setPending] = useState(false);
 
+  /** Сохранить переключатель. При ошибке он остаётся в прежнем положении. */
   const toggle = async (changes: UserChanges) => {
+    if (pending) return;
+
     setPending(true);
 
     try {

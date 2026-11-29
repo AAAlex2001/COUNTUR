@@ -1,81 +1,82 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useReducer } from "react";
 import { fetchHeroContent, saveHeroContent, type HeroStatistic, type HeroContent } from "@/entities/landing";
 import { errorMessage } from "@/shared/lib/errors";
 import { useToast } from "@/shared/ui/toaster";
+import { heroContentReducer, INITIAL_HERO_CONTENT } from "./reducer";
 
 const MAX_STATISTICS = 8;
 
-/** Редактировать тексты первого экрана. */
-export function useHeroContent() {
-  const [draft, setDraft] = useState<HeroContent | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState(false);
+/** Редактировать тексты и показатели первого экрана. */
+export const useHeroContent = () => {
   const toast = useToast();
+  const [state, dispatch] = useReducer(heroContentReducer, INITIAL_HERO_CONTENT);
+  const { status, content, saving } = state;
+  const statistics = content?.statistics ?? [];
+  const canAddStatistic = statistics.length < MAX_STATISTICS;
 
   useEffect(() => {
-    if (draft || failed) return;
+    if (status !== "loading") return;
     const controller = new AbortController();
 
     fetchHeroContent(controller.signal)
       .then((saved) => {
-        if (!controller.signal.aborted) setDraft(saved);
+        if (!controller.signal.aborted) dispatch({ type: "load/success", content: saved });
       })
-      .catch((error) => {
-        if (controller.signal.aborted) return;
-        setFailed(true);
-        toast({ text: errorMessage(error, "Не удалось загрузить тексты первого экрана"), tone: "error" });
+      .catch(() => {
+        if (!controller.signal.aborted) dispatch({ type: "load/error" });
       });
 
     return () => controller.abort();
-  }, [draft, failed, toast]);
+  }, [status]);
 
-  const retry = () => setFailed(false);
+  const retry = () => dispatch({ type: "load/start" });
 
-  const statistics = draft?.statistics ?? [];
-  const canAddStatistic = statistics.length < MAX_STATISTICS;
+  const change = (changes: Partial<HeroContent>) => dispatch({ type: "fields/change", changes });
 
-  /** Изменить поля черновика. */
-  function change(fields: Partial<HeroContent>) {
-    setDraft((current) => current && { ...current, ...fields });
-  }
+  /** Изменить показатель на выбранной позиции. */
+  const changeStatistic = (index: number, fields: Partial<HeroStatistic>) =>
+    change({
+      statistics: statistics.map((item, position) => (position === index ? { ...item, ...fields } : item)),
+    });
 
-  /** Обновляет показатель на выбранной позиции. */
-  function changeStatistic(index: number, fields: Partial<HeroStatistic>) {
-    const updated = statistics.map((item, position) =>
-      position === index ? { ...item, ...fields } : item,
-    );
-    change({ statistics: updated });
-  }
-
-  /** Удаляет показатель из черновика. */
-  function removeStatistic(index: number) {
+  /** Удалить показатель из черновика. */
+  const removeStatistic = (index: number) =>
     change({ statistics: statistics.filter((_, position) => position !== index) });
-  }
 
-  /** Добавляет показатель в конец списка. */
-  function addStatistic() {
-    if (canAddStatistic) change({ statistics: [...statistics, { value: "", label: "" }] });
-  }
+  /** Добавить пустой показатель в конец списка. */
+  const addStatistic = () => {
+    if (!canAddStatistic) return;
 
-  /** Сохранить первый экран. */
-  async function save() {
-    if (!draft || saving) return;
-    setSaving(true);
+    change({ statistics: [...statistics, { value: "", label: "" }] });
+  };
+
+  /** Сохранить первый экран. Повторная отправка во время запроса ничего не делает. */
+  const save = async () => {
+    if (!content || saving) return;
+
+    dispatch({ type: "save/start" });
 
     try {
-      setDraft(await saveHeroContent(draft));
+      dispatch({ type: "save/success", content: await saveHeroContent(content) });
       toast({ text: "Первый экран сохранён" });
-    } catch (error) {
-      toast({ text: errorMessage(error, "Не удалось сохранить первый экран"), tone: "error" });
-    } finally {
-      setSaving(false);
+    } catch (failure) {
+      dispatch({ type: "save/error" });
+      toast({ text: errorMessage(failure, "Не удалось сохранить первый экран"), tone: "error" });
     }
-  }
+  };
 
   return {
-    fields: draft, failed, retry, saving, change, save,
-    canAddStatistic, addStatistic, changeStatistic, removeStatistic,
+    fields: content,
+    failed: status === "failed",
+    saving,
+    canAddStatistic,
+    retry,
+    change,
+    changeStatistic,
+    removeStatistic,
+    addStatistic,
+    save,
   };
-}
+};

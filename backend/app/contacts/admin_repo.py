@@ -1,4 +1,6 @@
-from sqlalchemy import select
+"""Запросы к настройкам контактов для админки."""
+
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.contacts.models import ContactsSettings
@@ -21,8 +23,13 @@ class AdminContactsSettingsRepository:
         result = await self.db.execute(query)
         return result.scalar_one()
 
-    async def save(self, settings: ContactsSettings) -> ContactsSettings:
-        """Сохранить контакты магазина."""
+    async def update(self, values: dict[str, str | bool]) -> None:
+        """Записать все поля контактов магазина."""
 
+        query = (
+            update(ContactsSettings)
+            .where(ContactsSettings.id == CONTACTS_SETTINGS_ID)
+            .values(values)
+        )
+        await self.db.execute(query)
         await self.db.commit()
-        return settings

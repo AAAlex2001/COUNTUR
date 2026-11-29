@@ -1,5 +1,7 @@
+"""Сценарий списка подборок на сайте."""
+
 from app.collections.repo import CollectionRepository
-from app.collections.schemas import CollectionSchema, Placement
+from app.collections.schemas import CollectionOut, Placement
 
 
 class GetCollectionsUseCase:
@@ -10,9 +12,10 @@ class GetCollectionsUseCase:
 
         self.collections = collections
 
-    async def execute(self, placement: Placement | None) -> list[CollectionSchema]:
-        """Подборки с товарами."""
+    async def execute(self, placement: Placement | None) -> list[CollectionOut]:
+        """Подборки с опубликованными товарами. Пустые подборки не показываются."""
 
-        items = await self.collections.list_active(placement)
+        collections = await self.collections.list_active(placement)
+        filled = [collection for collection in collections if collection.published_products]
 
-        return [CollectionSchema.model_validate(item) for item in items if item.published_products]
+        return [CollectionOut.from_collection(collection) for collection in filled]

@@ -1,0 +1,36 @@
+.list {
+  display: flex;
+  flex-direction: column;
+}
+
+.link {
+  display: grid;
+  grid-template-columns: 1fr 16px;
+  align-items: center;
+  padding: 10px 0;
+  gap: 16px;
+
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 16px;
+  text-decoration: none;
+
+  color: #13d8f4;
+  border-radius: 4px;
+}
+
+.link:hover .label {
+  text-decoration: underline;
+}
+
+.link:focus-visible {
+  outline: 2px solid #13d8f4;
+  outline-offset: 2px;
+}
+
+.icon {
+  width: 16px;
+  height: 16px;
+}

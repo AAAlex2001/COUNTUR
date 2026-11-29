@@ -1,8 +1,10 @@
+"""Запросы к подборкам для админки."""
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.collections.models import Collection
-from app.core.slugs import save_slug
+from app.core.slugs import free_slug
 
 
 class AdminCollectionRepository:
@@ -16,8 +18,8 @@ class AdminCollectionRepository:
     async def list_all(self) -> list[Collection]:
         """Все подборки для админки, включая выключенные."""
 
-        stmt = select(Collection).order_by(Collection.sort_order, Collection.title)
-        return list(await self.db.scalars(stmt))
+        query = select(Collection).order_by(Collection.sort_order, Collection.title)
+        return list(await self.db.scalars(query))
 
     async def get_by_id(self, collection_id: int) -> Collection | None:
         """Найти подборку."""
@@ -30,14 +32,16 @@ class AdminCollectionRepository:
         return await self.db.get(Collection, collection_id, with_for_update=True)
 
     async def change_slug(self, collection: Collection, wanted: str) -> None:
-        """Изменить адрес."""
+        """Поставить подборке свободный адрес."""
 
-        await save_slug(self.db, collection, wanted)
+        collection.slug = await free_slug(self.db, collection, wanted)
 
     async def add(self, collection: Collection) -> Collection:
-        """Создать подборку."""
+        """Создать подборку со свободным адресом."""
 
-        await save_slug(self.db, collection, collection.slug)
+        collection.slug = await free_slug(self.db, collection, collection.slug)
+        self.db.add(collection)
+
         return await self.save(collection)
 
     async def save(self, collection: Collection) -> Collection:
@@ -56,11 +60,11 @@ class AdminCollectionRepository:
     async def reload(self, collection_id: int) -> Collection:
         """Загрузить подборку с товарами."""
 
-        stmt = (
+        query = (
             select(Collection)
             .where(Collection.id == collection_id)
             .execution_options(populate_existing=True)
         )
-        result = await self.db.execute(stmt)
+        result = await self.db.execute(query)
 
         return result.scalar_one()
