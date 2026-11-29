@@ -81,20 +81,35 @@ def test_contact_fields_are_required_and_validated():
     assert any("корректный email" in message[1] for message in bot.messages)
 
 
-def test_form_instructions_are_sent_in_one_message():
+def test_topic_starts_request_with_instructions_and_first_step():
     bot = FakeBot()
     support = make_handlers(bot)
 
     support.receive_text(make_message(123, "Гарантия"))
 
-    assert len(bot.messages) == 1
-    assert bot.messages[0][1] == (
-        "Заполните заявку, отправляя ответы по одному сообщению:\n"
-        "1. Укажите ваше имя.\n"
-        "2. Укажите username в Telegram, например @username.\n"
-        "3. Укажите ваш email.\n"
-        "4. Напишите ваш вопрос."
-    )
+    instructions, first_step = bot.messages[0][1], bot.messages[1][1]
+    assert len(bot.messages) == 2
+    assert instructions.startswith("Заявка по теме «Гарантия».")
+    assert "1. Имя\n2. Username в Telegram\n3. Email\n4. Вопрос" in instructions
+    assert first_step == "1. Укажите ваше имя."
+
+
+def test_bot_asks_each_step_after_accepted_answer():
+    bot = FakeBot()
+    support = make_handlers(bot)
+    support.receive_text(make_message(123, "Гарантия"))
+
+    support.receive_text(make_message(123, "Александр Иванов"))
+    assert bot.messages[-1][1] == "2. Укажите username в Telegram, например @username."
+
+    support.receive_text(make_message(123, "1234"))
+    assert "корректный username" in bot.messages[-1][1]
+
+    support.receive_text(make_message(123, "@alex_ivanov"))
+    assert bot.messages[-1][1] == "3. Укажите ваш email."
+
+    support.receive_text(make_message(123, "alex@example.com"))
+    assert bot.messages[-1][1] == "4. Напишите ваш вопрос."
 
 
 def test_question_cannot_be_empty_and_additions_are_preserved():
@@ -326,8 +341,9 @@ def deliver_after_notice_failure(bot, handler, event, chat_id):
         handler(event)
     failed_notice = bot.attempted_messages[-1]
     bot.unavailable_chats.discard(chat_id)
+    delivered_before = len(bot.messages)
     handler(event)
-    assert bot.messages[-1] == failed_notice
+    assert failed_notice in bot.messages[delivered_before:]
 
 
 def test_replayed_form_messages_resend_prompts_and_forward_one_request():

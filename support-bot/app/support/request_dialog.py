@@ -1,8 +1,8 @@
 """Диалог покупателя: выбор темы и заполнение заявки."""
 
 from app.support.keyboards import BACK, NEW_REQUEST, TOPICS, form_keyboard, reply_keyboard
-from app.support.messages import INSTRUCTIONS, DialogNotice
-from app.support.request_form import RequestForm, Step
+from app.support.messages import DialogNotice, request_instructions
+from app.support.request_form import STEP_PROMPTS, RequestForm, Step
 from app.support.usecases.forward_request import ForwardRequestUseCase
 from telebot.types import ReplyKeyboardMarkup
 
@@ -44,7 +44,7 @@ class RequestDialog:
             reply_keyboard(TOPICS),
         )
 
-    def receive(self, chat_id: int, text: str) -> DialogNotice | None:
+    def receive(self, chat_id: int, text: str) -> DialogNotice:
         """Принять сообщение покупателя."""
 
         if answer_matches(text, NEW_REQUEST):
@@ -64,9 +64,7 @@ class RequestDialog:
             return self.submit(chat_id, form)
 
         prompt = form.accept(text)
-        if prompt:
-            return DialogNotice(prompt, step_keyboard(form))
-        return None
+        return DialogNotice(prompt, step_keyboard(form))
 
     def choose_topic(self, chat_id: int, text: str) -> DialogNotice:
         """Начать заполнение заявки."""
@@ -79,7 +77,11 @@ class RequestDialog:
 
         form = RequestForm(topic=text)
         self.forms[chat_id] = form
-        return DialogNotice(INSTRUCTIONS, step_keyboard(form))
+        return DialogNotice(
+            STEP_PROMPTS[form.step],
+            step_keyboard(form),
+            intro=request_instructions(text),
+        )
 
     def back(self, chat_id: int, form: RequestForm) -> DialogNotice:
         """Вернуться на шаг назад. С первого шага — к выбору темы."""

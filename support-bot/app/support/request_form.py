@@ -27,10 +27,10 @@ PREVIOUS_STEP = {
     Step.RETRY: Step.ADDITION,
 }
 STEP_PROMPTS = {
-    Step.NAME: "Укажите ваше имя.",
-    Step.USERNAME: "Укажите username в Telegram, например @username.",
-    Step.EMAIL: "Укажите ваш email.",
-    Step.QUESTION: "Напишите ваш вопрос.",
+    Step.NAME: "1. Укажите ваше имя.",
+    Step.USERNAME: "2. Укажите username в Telegram, например @username.",
+    Step.EMAIL: "3. Укажите ваш email.",
+    Step.QUESTION: "4. Напишите ваш вопрос.",
     Step.ADDITION: ADDITION_PROMPT,
 }
 
@@ -61,7 +61,7 @@ class RequestForm:
     retries: int = 0
 
     def accept(self, text: str) -> str:
-        """Принять ответ текущего шага и вернуть подсказку (пустая — подсказка не нужна)."""
+        """Принять ответ текущего шага и вернуть следующий вопрос или текст ошибки."""
 
         match self.step:
             case Step.NAME:
@@ -90,7 +90,7 @@ class RequestForm:
 
         self.full_name = text
         self.step = Step.USERNAME
-        return ""
+        return STEP_PROMPTS[self.step]
 
     def fill_username(self, text: str) -> str:
         """Записать контакт Telegram."""
@@ -100,7 +100,7 @@ class RequestForm:
 
         self.username = "@" + text.removeprefix("@")
         self.step = Step.EMAIL
-        return ""
+        return STEP_PROMPTS[self.step]
 
     def fill_email(self, text: str) -> str:
         """Записать электронную почту."""
@@ -111,7 +111,7 @@ class RequestForm:
             return "Укажите корректный email, например name@example.com."
 
         self.step = Step.QUESTION
-        return ""
+        return STEP_PROMPTS[self.step]
 
     def fill_question(self, text: str) -> str:
         """Записать вопрос покупателя."""
@@ -124,7 +124,7 @@ class RequestForm:
 
         self.question = text
         self.step = Step.ADDITION
-        return ADDITION_PROMPT
+        return STEP_PROMPTS[self.step]
 
     def add_note(self, text: str) -> str:
         """Дополнить заявку покупателя."""

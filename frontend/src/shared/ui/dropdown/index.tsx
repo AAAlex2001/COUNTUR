@@ -1,4 +1,5 @@
 import cn from "classnames";
+import { ChevronDownIcon } from "@/shared/ui/icons";
 import styles from "./style.module.scss";
 
 type DropdownProps = {
@@ -9,19 +10,23 @@ type DropdownProps = {
   className?: string;
 };
 
-/** Нативный select: выбрать одно значение из списка. */
+/** Нативный select с серым шевроном справа: выбрать одно значение из списка. */
 const Dropdown = ({ label, value, options, onChange, className }: DropdownProps) => (
-  <select
-    className={cn(styles.select, className)}
-    aria-label={label}
-    value={value}
-    onChange={(event) => onChange(event.currentTarget.value)}
-  >
-    <option hidden disabled value="">Выберите значение</option>
-    {options.map((option) => (
-      <option key={option.value} value={option.value}>{option.label}</option>
-    ))}
-  </select>
+  <span className={cn(styles.dropdown, className)}>
+    <select
+      className={styles.select}
+      aria-label={label}
+      value={value}
+      onChange={(event) => onChange(event.currentTarget.value)}
+    >
+      <option hidden disabled value="">Выберите значение</option>
+      {options.map((option) => (
+        <option key={option.value} value={option.value}>{option.label}</option>
+      ))}
+    </select>
+
+    <ChevronDownIcon className={styles.chevron} />
+  </span>
 );
 
 export default Dropdown;

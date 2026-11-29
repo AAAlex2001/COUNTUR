@@ -129,8 +129,10 @@ class SupportHandlers:
             self.pending_event = None
             return
 
-        self.bot.send_message(
-            chat_id, self.pending_notice.text, reply_markup=self.pending_notice.keyboard
-        )
+        notice = self.pending_notice
+        if notice.intro:
+            self.bot.send_message(chat_id, notice.intro)
+        self.bot.send_message(chat_id, notice.text, reply_markup=notice.keyboard)
+
         self.pending_event = None
         self.pending_notice = None

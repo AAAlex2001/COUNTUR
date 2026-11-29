@@ -1,7 +1,17 @@
+/* Кнопки прижаты к правому краю шапки; перенесённые на новую строку тоже встают справа. */
 .actions {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 10px;
+
+  width: 100%;
+}
+
+@media (min-width: 1440px) {
+  .actions {
+    width: auto;
+  }
 }

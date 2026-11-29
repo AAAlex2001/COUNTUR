@@ -1,14 +1,23 @@
+/* Список выходит на 12px в отступ карточки: текст ссылок встаёт по краю заголовка, а подсветка при наведении — в поле карточки. */
 .list {
   display: flex;
   flex-direction: column;
+  margin: 0 -12px;
+  padding: 0;
+  gap: 2px;
+
+  list-style: none;
 }
 
 .link {
+  box-sizing: border-box;
   display: grid;
   grid-template-columns: 1fr 16px;
   align-items: center;
-  padding: 10px 0;
+  padding: 10px 12px;
   gap: 16px;
+
+  min-height: 36px;
 
   font-family: "Inter";
   font-style: normal;
@@ -19,10 +28,11 @@
 
   color: #13d8f4;
   border-radius: 4px;
+  transition: background-color 0.15s ease;
 }
 
-.link:hover .label {
-  text-decoration: underline;
+.link:hover {
+  background: rgba(19, 216, 244, 0.12);
 }
 
 .link:focus-visible {

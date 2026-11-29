@@ -1,0 +1,61 @@
+.list {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+
+  width: 100%;
+
+  list-style: none;
+
+  background: #0c1114;
+  border: 1px solid #273138;
+  border-radius: 8px;
+}
+
+.tariff {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  padding: 12px 16px;
+  column-gap: 16px;
+  row-gap: 4px;
+}
+
+.tariff + .tariff {
+  border-top: 1px solid #1a2329;
+}
+
+.name {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 18px;
+
+  color: #f2f7f8;
+}
+
+.price {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 18px;
+  white-space: nowrap;
+
+  color: #13d8f4;
+}
+
+.period {
+  grid-column: 1 / -1;
+
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 16px;
+
+  color: #8c9aa2;
+}

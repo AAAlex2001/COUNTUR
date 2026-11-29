@@ -1,4 +1,5 @@
 export { SearchIcon } from "./search-icon";
+export { ChevronDownIcon } from "./chevron-down-icon";
 export { HeartIcon } from "./heart-icon";
 export { CartIcon } from "./cart-icon";
 export { MaximizeIcon } from "./maximize-icon";
