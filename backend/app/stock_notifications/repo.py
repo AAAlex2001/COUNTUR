@@ -41,10 +41,14 @@ class StockSubscriptionRepository:
     async def next_subscription(self) -> StockSubscription | None:
         """Выбрать подписку на товар, который появился в продаже."""
 
-        ready = select(StockSubscription).join(Product).where(
-            Product.status == PublicationStatus.PUBLISHED,
-            Product.availability == Availability.IN_STOCK,
-            StockSubscription.next_attempt_at <= func.now(),
+        ready = (
+            select(StockSubscription)
+            .join(Product)
+            .where(
+                Product.status == PublicationStatus.PUBLISHED,
+                Product.availability == Availability.IN_STOCK,
+                StockSubscription.next_attempt_at <= func.now(),
+            )
         )
         oldest = ready.order_by(StockSubscription.next_attempt_at).limit(1)
         return await self.db.scalar(oldest.with_for_update(of=StockSubscription, skip_locked=True))

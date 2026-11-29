@@ -142,3 +142,15 @@ def test_remove_deletes_only_requested_item() -> None:
 
     with pytest.raises(CartItemNotFoundError):
         asyncio.run(usecase.execute(USER, 1))
+
+
+def test_quantity_cannot_change_after_product_is_unpublished() -> None:
+    product = make_product(1)
+    cart, _ = make_repositories(product)
+    cart.put(USER, product.id, 2)
+    product.status = PublicationStatus.DRAFT
+
+    with pytest.raises(CartItemNotFoundError):
+        asyncio.run(SetCartItemQuantityUseCase(cart).execute(USER, product.id, 5))
+
+    assert cart.items[0].quantity == 2

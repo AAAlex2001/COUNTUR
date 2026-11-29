@@ -28,11 +28,15 @@ def section(title, text, subtitle=None, items=(), fields=()):
         parts.append(f"<h3>{escape(subtitle)}</h3>")
 
     if items:
-        parts.append("<ul>" + "".join(f"<li><p>{escape(item)}</p></li>" for item in items) + "</ul>")
+        parts.append(
+            "<ul>" + "".join(f"<li><p>{escape(item)}</p></li>" for item in items) + "</ul>"
+        )
 
     if fields:
         parts.append(
-            "<blockquote>" + "".join(f"<p>{escape(field)}</p>" for field in fields) + "</blockquote>"
+            "<blockquote>"
+            + "".join(f"<p>{escape(field)}</p>" for field in fields)
+            + "</blockquote>"
         )
 
     return "".join(parts)
@@ -117,7 +121,10 @@ PERSONAL_DATA = "".join(
         section(
             "Оператор",
             "Документ объясняет, как обрабатываются персональные данные, и содержит текст согласия. Укажите организацию или лицо, которое определяет цели и порядок обработки.",
-            fields=["Оператор: [Наименование оператора]", "ИНН: [ИНН] · Адрес: [Юридический адрес]"],
+            fields=[
+                "Оператор: [Наименование оператора]",
+                "ИНН: [ИНН] · Адрес: [Юридический адрес]",
+            ],
         ),
         section(
             "Перечень данных",
@@ -132,7 +139,10 @@ PERSONAL_DATA = "".join(
         section(
             "Цели и основания",
             "Зачем нужны сведения и на каком основании они обрабатываются.",
-            items=["Обработка обращения: [Конкретная цель].", "Сопровождение заказа: [Конкретная цель]."],
+            items=[
+                "Обработка обращения: [Конкретная цель].",
+                "Сопровождение заказа: [Конкретная цель].",
+            ],
             fields=[
                 "Правовые основания: [Основания обработки]",
                 "Связь целей и данных: [Цель → перечень данных]",

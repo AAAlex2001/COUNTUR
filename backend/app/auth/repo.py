@@ -6,7 +6,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.models import AuthSession
-from app.core.tokens import AuthToken, TokenClaims, TokenRole, read_token
+from app.core.tokens import AuthToken, TokenClaims
 
 
 class AuthSessionRepository:
@@ -43,12 +43,8 @@ class AuthSessionRepository:
         )
         return session_id is not None
 
-    async def revoke_token(self, token: str | None, role: TokenRole) -> None:
+    async def revoke(self, claims: TokenClaims) -> None:
         """Отозвать сессию из cookie, если токен действителен."""
-
-        claims = read_token(token, role)
-        if claims is None:
-            return
 
         await self.db.execute(
             delete(AuthSession).where(

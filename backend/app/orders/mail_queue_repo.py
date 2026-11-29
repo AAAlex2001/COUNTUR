@@ -1,7 +1,7 @@
-from sqlalchemy import and_, func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import aliased, joinedload, selectinload
+from sqlalchemy.orm import joinedload, selectinload
 
 from app.orders.models import Order, OrderItem, OrderMail, OrderMailKind
 
@@ -26,28 +26,36 @@ class OrderMailQueue:
     async def next_pending(self) -> OrderMail | None:
         """Взять следующее письмо."""
 
-        confirmation = aliased(OrderMail)
-        awaiting_confirmation = and_(
-            OrderMail.kind == OrderMailKind.SHIPMENT,
-            confirmation.order_id == OrderMail.order_id,
-            confirmation.kind == OrderMailKind.CONFIRMATION,
-            confirmation.sent_at.is_(None),
+        pending_confirmations = select(OrderMail.order_id).where(
+            OrderMail.kind == OrderMailKind.CONFIRMATION,
+            OrderMail.sent_at.is_(None),
         )
 
-        ready = select(OrderMail).outerjoin(confirmation, awaiting_confirmation).where(
+        ready = select(OrderMail).where(
             OrderMail.sent_at.is_(None),
             OrderMail.next_attempt_at <= func.now(),
-            confirmation.order_id.is_(None),
+            or_(
+                OrderMail.kind != OrderMailKind.SHIPMENT,
+                OrderMail.order_id.not_in(pending_confirmations),
+            ),
         )
-        oldest = ready.order_by(OrderMail.next_attempt_at, OrderMail.order_id, OrderMail.kind)
-        return await self.db.scalar(oldest.limit(1).with_for_update(of=OrderMail, skip_locked=True))
+        query = (
+            ready.order_by(OrderMail.next_attempt_at, OrderMail.order_id, OrderMail.kind)
+            .limit(1)
+            .with_for_update(skip_locked=True)
+        )
+        return await self.db.scalar(query)
 
     async def get_order(self, order_id: int) -> Order:
         """Получить покупателя и состав заказа для письма."""
 
-        query = select(Order).where(Order.id == order_id).options(
-            joinedload(Order.buyer),
-            selectinload(Order.items).raiseload(OrderItem.product),
+        query = (
+            select(Order)
+            .where(Order.id == order_id)
+            .options(
+                joinedload(Order.buyer),
+                selectinload(Order.items).raiseload(OrderItem.product),
+            )
         )
         result = await self.db.execute(query)
         return result.scalar_one()

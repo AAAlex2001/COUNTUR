@@ -6,6 +6,7 @@ from decimal import Decimal
 from unittest.mock import AsyncMock
 
 import pytest
+from pydantic import ValidationError
 
 from app.catalog.admin_schemas import ProductCreateSchema, ProductUpdateSchema, SpecInSchema
 from app.catalog.exceptions import InvalidFilterError, InvalidProductError
@@ -236,3 +237,15 @@ def test_category_filter_options_keep_only_available_values() -> None:
     assert [(attribute.name, attribute.values) for attribute in filters.attributes] == [
         ("Количество ядер", ["8", "16"])
     ]
+
+
+def test_truncated_slug_does_not_end_or_join_with_a_hyphen() -> None:
+    from app.core.slugs import numbered_slug
+
+    assert numbered_slug("abc-d-ef", 6, 1) == "abc-d"
+    assert numbered_slug("abc-d-ef", 6, 2) == "abc-2"
+
+
+def test_blank_spec_value_is_rejected() -> None:
+    with pytest.raises(ValidationError):
+        SpecInSchema(attribute_id=10, value="   ")

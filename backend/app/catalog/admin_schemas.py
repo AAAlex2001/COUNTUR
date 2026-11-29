@@ -83,6 +83,8 @@ class BrandUpdateSchema(BaseModel):
 class SpecInSchema(BaseModel):
     """Значение характеристики при сохранении товара."""
 
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     attribute_id: int = Field(..., description="ID параметра категории")
     value: str = Field(..., min_length=1, max_length=255, description="Значение")
 

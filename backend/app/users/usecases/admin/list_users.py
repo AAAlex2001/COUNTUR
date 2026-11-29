@@ -1,5 +1,6 @@
 from app.users.admin_repo import AdminUserRepository
-from app.users.schemas import UserAdminListSchema, UserSchema
+from app.users.admin_schemas import UserAdminListSchema
+from app.users.schemas import UserSchema
 
 
 class ListUsersUseCase:

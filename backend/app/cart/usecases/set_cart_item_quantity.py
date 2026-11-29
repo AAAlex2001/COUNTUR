@@ -5,6 +5,7 @@ from app.cart.models import Cart
 from app.cart.repo import CartRepository
 from app.cart.schemas import CartSchema
 from app.cart.validators import validate_purchase
+from app.catalog.models import PublicationStatus
 
 
 class SetCartItemQuantityUseCase:
@@ -20,7 +21,7 @@ class SetCartItemQuantityUseCase:
 
         await self.cart.lock_cart(user_id)
         item = await self.cart.get_item(user_id, product_id)
-        if item is None:
+        if item is None or item.product.status != PublicationStatus.PUBLISHED:
             raise CartItemNotFoundError(product_id)
 
         validate_purchase(item.product, quantity)

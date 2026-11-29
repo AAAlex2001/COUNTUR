@@ -93,9 +93,7 @@ def upgrade() -> None:
         sa.UniqueConstraint("slug"),
         sa.UniqueConstraint("sku"),
         sa.CheckConstraint("price >= 0", name="ck_products_price"),
-        sa.CheckConstraint(
-            "old_price IS NULL OR old_price > price", name="ck_products_old_price"
-        ),
+        sa.CheckConstraint("old_price IS NULL OR old_price > price", name="ck_products_old_price"),
         sa.CheckConstraint(
             "stock_quantity IS NULL OR stock_quantity >= 0", name="ck_products_stock_quantity"
         ),

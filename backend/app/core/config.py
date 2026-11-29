@@ -1,3 +1,4 @@
+from functools import cache
 from pathlib import Path
 
 from pydantic import Field, SecretStr
@@ -57,15 +58,8 @@ class Settings(BaseSettings):
         )
 
 
-loaded_settings: Settings | None = None
-
-
+@cache
 def get_settings() -> Settings:
-    """Прочитать настройки при первом запуске приложения."""
+    """Прочитать настройки один раз за время работы приложения."""
 
-    global loaded_settings
-
-    if loaded_settings is None:
-        loaded_settings = Settings()
-
-    return loaded_settings
+    return Settings()

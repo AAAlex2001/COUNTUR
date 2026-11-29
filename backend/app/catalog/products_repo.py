@@ -53,9 +53,7 @@ class ProductRepository:
         query = select(Product).where(
             Product.slug == slug, Product.status == PublicationStatus.PUBLISHED
         )
-        result = await self.db.execute(query)
-
-        return result.scalar_one_or_none()
+        return await self.db.scalar(query)
 
     async def lock_published_by_id(self, product_id: int) -> Product | None:
         """Получить доступный на витрине товар перед сохранением выбора покупателя."""

@@ -1,4 +1,4 @@
-from sqlalchemy import delete, func, select, true
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.feedback.models import FeedbackMessage, FeedbackStatus
@@ -17,10 +17,12 @@ class AdminFeedbackRepository:
     ) -> list[FeedbackMessage]:
         """Получить страницу обращений."""
 
+        query = select(FeedbackMessage)
+        if status is not None:
+            query = query.where(FeedbackMessage.status == status)
+
         query = (
-            select(FeedbackMessage)
-            .where(FeedbackMessage.status == status if status else true())
-            .order_by(FeedbackMessage.created_at.desc(), FeedbackMessage.id.desc())
+            query.order_by(FeedbackMessage.created_at.desc(), FeedbackMessage.id.desc())
             .limit(limit)
             .offset(offset)
         )

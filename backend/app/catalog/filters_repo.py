@@ -41,9 +41,7 @@ class CatalogFilterRepository:
         if category_id is not None:
             query = query.where(Product.category_id == category_id)
 
-        result = await self.db.execute(query)
-
-        return list(result.scalars().all())
+        return list(await self.db.scalars(query))
 
     async def list_spec_values(self, category_id: int) -> list[tuple[int, str]]:
         """Пары (id параметра, значение) опубликованных товаров категории для фильтров."""

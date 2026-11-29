@@ -1,5 +1,5 @@
 from app.auth.repo import AuthSessionRepository
-from app.core.tokens import TokenRole
+from app.core.tokens import TokenRole, read_token
 
 
 class LogoutUseCase:
@@ -13,4 +13,8 @@ class LogoutUseCase:
     async def execute(self, token: str | None, role: TokenRole) -> None:
         """Завершить текущую сессию."""
 
-        await self.sessions.revoke_token(token, role)
+        claims = read_token(token, role)
+        if claims is None:
+            return
+
+        await self.sessions.revoke(claims)

@@ -15,10 +15,5 @@ class FeedbackRepository:
         """Создать обращение."""
 
         self.db.add(message)
-        return await self.save(message)
-
-    async def save(self, message: FeedbackMessage) -> FeedbackMessage:
-        """Сохранить обращение."""
-
         await self.db.commit()
         return message

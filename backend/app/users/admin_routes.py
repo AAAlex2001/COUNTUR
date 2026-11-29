@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query
 
 from app.admin.dependencies import require_admin
-from app.cart.schemas import CartPageSchema
+from app.cart.admin_schemas import CartPageSchema
 from app.catalog.product_details import ProductListSchema
 from app.orders.admin_schemas import OrderAdminListSchema
 from app.users.admin_dependencies import (
@@ -13,7 +13,8 @@ from app.users.admin_dependencies import (
     get_list_users_usecase,
     get_user_usecase,
 )
-from app.users.schemas import UserAdminListSchema, UserSchema
+from app.users.admin_schemas import UserAdminListSchema
+from app.users.schemas import UserSchema
 from app.users.usecases.admin.get_user import GetUserUseCase
 from app.users.usecases.admin.get_user_cart import GetUserCartUseCase
 from app.users.usecases.admin.list_user_favorites import ListUserFavoritesUseCase

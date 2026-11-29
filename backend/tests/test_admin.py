@@ -122,3 +122,17 @@ def test_token_requires_a_stored_session(session_is_stored: bool) -> None:
     active = asyncio.run(AuthSessionRepository(FakeSession(active_session_id)).is_active(claims))
 
     assert active is session_is_stored
+
+
+@pytest.mark.parametrize("requested_role", list(TokenRole))
+def test_logout_revokes_only_a_matching_session(requested_role: TokenRole) -> None:
+    from app.auth.usecases.logout import LogoutUseCase
+
+    token = create_token("admin", TokenRole.ADMIN)
+    sessions = AsyncMock(spec=AuthSessionRepository)
+    asyncio.run(LogoutUseCase(sessions).execute(token.value, requested_role))
+
+    if requested_role == TokenRole.ADMIN:
+        sessions.revoke.assert_awaited_once_with(read_token(token.value, requested_role))
+    else:
+        sessions.revoke.assert_not_awaited()

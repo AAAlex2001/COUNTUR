@@ -54,10 +54,3 @@ class CartSchema(BaseModel):
     items: list[CartItemSchema]
     total_quantity: int = Field(..., description="Сколько всего штук")
     total: Decimal = Field(..., description="Итоговая стоимость")
-
-
-class CartPageSchema(BaseModel):
-    """Страница корзины покупателя в админке."""
-
-    items: list[CartItemSchema]
-    total: int = Field(..., description="Сколько всего позиций в корзине")

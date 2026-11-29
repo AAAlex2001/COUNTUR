@@ -19,9 +19,7 @@ class AdminCategoryRepository:
         """Все категории по порядку вместе с параметрами."""
 
         stmt = select(Category).order_by(Category.sort_order, Category.name)
-        result = await self.db.execute(stmt)
-
-        return list(result.scalars().all())
+        return list(await self.db.scalars(stmt))
 
     async def get_by_id(self, category_id: int) -> Category | None:
         """Найти категорию."""

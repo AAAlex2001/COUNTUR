@@ -27,14 +27,10 @@ class CollectionRepository:
         if placement == "catalog":
             stmt = stmt.where(Collection.show_in_catalog.is_(True))
 
-        result = await self.db.execute(stmt)
-
-        return list(result.scalars().all())
+        return list(await self.db.scalars(stmt))
 
     async def get_active(self, slug: str) -> Collection | None:
         """Включённая подборка по slug. Выключенная считается ненайденной."""
 
         stmt = select(Collection).where(Collection.slug == slug, Collection.is_active.is_(True))
-        result = await self.db.execute(stmt)
-
-        return result.scalar_one_or_none()
+        return await self.db.scalar(stmt)

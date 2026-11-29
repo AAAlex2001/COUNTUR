@@ -35,6 +35,4 @@ class CategoryRepository:
         """Категория по адресу или None."""
 
         stmt = select(Category).where(Category.slug == slug)
-        result = await self.db.execute(stmt)
-
-        return result.scalar_one_or_none()
+        return await self.db.scalar(stmt)

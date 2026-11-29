@@ -34,9 +34,7 @@ class CartRepository:
             .where(CartItem.user_id == user_id, Product.status == PublicationStatus.PUBLISHED)
             .order_by(CartItem.created_at, CartItem.id)
         )
-        result = await self.db.execute(stmt)
-
-        return list(result.scalars().all())
+        return list(await self.db.scalars(stmt))
 
     async def get_item(self, user_id: int, product_id: int) -> CartItem | None:
         """Позиция с этим товаром в корзине покупателя или None."""
@@ -44,9 +42,7 @@ class CartRepository:
         stmt = select(CartItem).where(
             CartItem.user_id == user_id, CartItem.product_id == product_id
         )
-        result = await self.db.execute(stmt)
-
-        return result.scalar_one_or_none()
+        return await self.db.scalar(stmt)
 
     async def save_item(self, item: CartItem) -> None:
         """Сохранить позицию корзины."""

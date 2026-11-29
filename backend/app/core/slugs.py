@@ -1,6 +1,3 @@
-from collections.abc import Iterator
-from itertools import count
-
 from slugify import slugify
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,14 +11,12 @@ def make_slug(text: str) -> str:
     return slugify(text) or "item"
 
 
-def slug_candidates(wanted: str, limit: int) -> Iterator[str]:
-    """Предложить свободные варианты адреса."""
+def numbered_slug(wanted: str, limit: int, number: int) -> str:
+    """Первый адрес без номера, затем — с суффиксами -2, -3 и далее."""
 
-    yield wanted[:limit]
-
-    for number in count(2):
-        suffix = f"-{number}"
-        yield wanted[: limit - len(suffix)] + suffix
+    suffix = "" if number == 1 else f"-{number}"
+    prefix = wanted[: limit - len(suffix)].rstrip("-")
+    return prefix + suffix
 
 
 def violates_constraint(error: IntegrityError, constraint: str) -> bool:
@@ -36,13 +31,15 @@ async def save_slug(db: AsyncSession, record, wanted: str) -> None:
     column = record.__table__.c.slug
     constraint = f"{record.__tablename__}_slug_key"
 
-    for slug in slug_candidates(wanted, column.type.length):
+    number = 1
+    while True:
         try:
             async with db.begin_nested():
-                record.slug = slug
+                record.slug = numbered_slug(wanted, column.type.length, number)
                 db.add(record)
                 await db.flush()
             return
         except IntegrityError as error:
             if not violates_constraint(error, constraint):
                 raise
+            number += 1

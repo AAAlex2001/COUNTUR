@@ -1,5 +1,6 @@
 from app.cart.admin_repo import AdminCartRepository
-from app.cart.schemas import CartItemSchema, CartPageSchema
+from app.cart.admin_schemas import CartPageSchema
+from app.cart.schemas import CartItemSchema
 from app.users.admin_repo import AdminUserRepository
 from app.users.exceptions import UserNotFoundError
 

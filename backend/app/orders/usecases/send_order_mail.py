@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 def should_send(order: Order, job: OrderMail) -> bool:
     """Проверить актуальность письма."""
 
-    if not order.buyer.notify_orders:
+    if not order.buyer.notify_orders or order.status == OrderStatus.CANCELED:
         return False
 
     if job.kind == OrderMailKind.CONFIRMATION:

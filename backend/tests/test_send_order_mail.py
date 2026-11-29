@@ -69,9 +69,7 @@ def test_confirm_order_at_checkout_email(sender, order):
 
 def test_send_tracking_number_to_account_email(sender, order, buyer):
     order.customer_email = None
-    job = OrderMail(
-        order_id=order.id, kind="shipment", reference=order.tracking_number
-    )
+    job = OrderMail(order_id=order.id, kind="shipment", reference=order.tracking_number)
     sender.queue.get_order.return_value = order
     sender.queue.next_pending.return_value = job
 
@@ -88,6 +86,7 @@ def test_send_tracking_number_to_account_email(sender, order, buyer):
     ("kind", "subscribed", "status", "reference"),
     [
         ("confirmation", False, OrderStatus.NEW, ""),
+        ("confirmation", True, OrderStatus.CANCELED, ""),
         ("shipment", True, OrderStatus.CANCELED, "12345"),
         ("shipment", True, OrderStatus.NEW, "12345"),
         ("shipment", True, OrderStatus.SHIPPED, "old-track"),

@@ -17,9 +17,7 @@ class AdminCollectionRepository:
         """Все подборки для админки, включая выключенные."""
 
         stmt = select(Collection).order_by(Collection.sort_order, Collection.title)
-        result = await self.db.execute(stmt)
-
-        return list(result.scalars().all())
+        return list(await self.db.scalars(stmt))
 
     async def get_by_id(self, collection_id: int) -> Collection | None:
         """Найти подборку."""
@@ -40,9 +38,7 @@ class AdminCollectionRepository:
         """Создать подборку."""
 
         await save_slug(self.db, collection, collection.slug)
-        await self.db.commit()
-
-        return await self.reload(collection.id)
+        return await self.save(collection)
 
     async def save(self, collection: Collection) -> Collection:
         """Сохранить подборку."""
